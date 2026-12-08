@@ -1,17 +1,74 @@
-# kentbag
+# ŞehirCep
 
-A new Flutter project.
+**ŞehirCep**, vatandaşların şehirdeki altyapı ve çevre sorunlarını harita üzerinden fotoğraf ve konumla kolayca bildirebildiği, taleplerinin sürecini adım adım takip edebildiği ve cenaze/defin, nöbetçi eczane, acil toplanma alanları ile duyurular gibi temel belediye hizmetlerine tek bir arayüzden ulaşabildiği bir mobil vatandaş hizmetleri uygulamasıdır.
 
-## Getting Started
+Bu proje, bitirme projesi kapsamında **Flutter** ve **Firebase** kullanılarak **PDD (Prompt Driven Development)** yaklaşımıyla geliştirilmektedir.
 
-This project is a starting point for a Flutter application.
+## Teknolojiler
 
-A few resources to get you started if this is your first Flutter project:
+| Katman | Teknoloji |
+|---|---|
+| Mobil uygulama | Flutter, Dart |
+| Platform | Android, iOS |
+| Kimlik doğrulama | Firebase Authentication |
+| Veritabanı | Cloud Firestore |
+| Dosya depolama | Firebase Storage |
+| Yetkilendirme | Firestore Security Rules + rol tabanlı erişim |
+| Dokümantasyon | Markdown (PDD) |
 
-- [Learn Flutter](https://docs.flutter.dev/get-started/learn-flutter)
-- [Write your first Flutter app](https://docs.flutter.dev/get-started/codelab)
-- [Flutter learning resources](https://docs.flutter.dev/reference/learning-resources)
+## Kullanıcı Rolleri
 
-For help getting started with Flutter development, view the
-[online documentation](https://docs.flutter.dev/), which offers tutorials,
-samples, guidance on mobile development, and a full API reference.
+| Rol | Açıklama |
+|---|---|
+| Vatandaş | Talep/arıza bildirir, bildirimleri destekler, süreci takip eder |
+| Yönetici | Talepleri inceler, saha ekiplerine atar, içerik ve personel yönetir |
+| Saha Ekibi | Kendisine atanan görevleri yürütür, ilerleme ve kanıt ekler |
+
+## Ana Modüller
+
+- İstek, şikâyet ve arıza bildirimi (fotoğraf + konum + destekleme)
+- Saha görev yönetimi (atama, durum takibi, kalite kontrol)
+- Cenaze ve defin hizmet talepleri
+- Ulaşım, durak bilgileri ve ulaşım kartı
+- Duyurular, kesintiler ve bildirimler
+- Nöbetçi eczane ve acil toplanma alanları
+- Profil ve hesap yönetimi
+
+## Proje Yapısı
+
+```
+sehircep/
+├── docs/        # PDD dokümanları (gereksinimler, mimari, veri modeli, prompt'lar)
+├── lib/         # Flutter kaynak kodu
+├── test/        # Widget ve birim testleri
+├── assets/      # Görseller
+└── android/ ios/  # Platform dosyaları
+```
+
+PDD dokümantasyonunun içeriği için [docs/README.md](docs/README.md) dosyasına bakınız.
+
+## Çalıştırma
+
+```bash
+flutter pub get
+flutter run
+```
+
+Testler:
+
+```bash
+flutter test
+```
+
+## Proje Durumu
+
+- [x] Arayüz prototipi (vatandaş, yönetici ve saha ekibi akışları)
+- [x] Widget testleri
+- [ ] PDD dokümantasyonu
+- [ ] Firebase entegrasyonu (Auth, Firestore, Storage)
+- [ ] Rol tabanlı yetkilendirme ve Security Rules
+- [ ] Mimari düzenleme (katmanlı klasör yapısı)
+
+## Geliştirici
+
+Tayyip Şimşek
