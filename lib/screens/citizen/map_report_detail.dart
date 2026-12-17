@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 
+import 'package:kentbag/core/auth_gate.dart';
 import 'package:kentbag/screens/citizen/infrastructure_report.dart';
 
 const _teal = Color(0xFF07575E);
@@ -46,10 +47,14 @@ class MapReportDetailScreen extends StatefulWidget {
 class _MapReportDetailScreenState extends State<MapReportDetailScreen> {
   late bool _selected = widget.selected;
 
-  void _toggle() {
-    setState(() => _selected = !_selected);
-    widget.onToggle();
-  }
+  void _toggle() => requireSignIn(
+    context,
+    reason: SignInReason.support,
+    action: () {
+      setState(() => _selected = !_selected);
+      widget.onToggle();
+    },
+  );
 
   @override
   Widget build(BuildContext context) {
@@ -274,12 +279,16 @@ class _MapReportDetailScreenState extends State<MapReportDetailScreen> {
                         ),
                         if (resolved && widget.category != null)
                           TextButton(
-                            onPressed: () => Navigator.of(context).push(
-                              MaterialPageRoute<void>(
-                                builder: (_) => InfrastructureReportScreen(
-                                  previousReportTitle: widget.title,
-                                  previousReportAddress: widget.address,
-                                  previousReportCategory: widget.category,
+                            onPressed: () => requireSignIn(
+                              context,
+                              reason: SignInReason.report,
+                              action: () => Navigator.of(context).push(
+                                MaterialPageRoute<void>(
+                                  builder: (_) => InfrastructureReportScreen(
+                                    previousReportTitle: widget.title,
+                                    previousReportAddress: widget.address,
+                                    previousReportCategory: widget.category,
+                                  ),
                                 ),
                               ),
                             ),

@@ -1,6 +1,6 @@
 {
-    "name": "ŞEHİR",
-    "short_name": "ŞEHİR",
+    "name": "ŞehirCep",
+    "short_name": "ŞehirCep",
     "start_url": ".",
     "display": "standalone",
     "background_color": "#0175C2",

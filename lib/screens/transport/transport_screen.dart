@@ -3,6 +3,7 @@ import 'package:flutter/material.dart';
 import 'package:kentbag/screens/transport/transport_lines_screen.dart';
 import 'package:kentbag/screens/transport/transport_stops_screen.dart';
 import 'package:kentbag/screens/transport/transit_card_screen.dart';
+import 'package:kentbag/core/auth_gate.dart';
 import 'package:kentbag/providers/transit_card_store.dart';
 import 'package:kentbag/widgets/transit_card_visual.dart';
 
@@ -142,9 +143,13 @@ class TransportScreen extends StatelessWidget {
                         icon: Icons.credit_card_rounded,
                         title: 'Ulaşım Kartım',
                         subtitle: 'Kart ve bakiye bilgilerinize erişin',
-                        onTap: () => Navigator.of(context).push(
-                          MaterialPageRoute<void>(
-                            builder: (_) => const TransitCardScreen(),
+                        onTap: () => requireSignIn(
+                          context,
+                          reason: SignInReason.transitCard,
+                          action: () => Navigator.of(context).push(
+                            MaterialPageRoute<void>(
+                              builder: (_) => const TransitCardScreen(),
+                            ),
                           ),
                         ),
                         footer: store.hasCard

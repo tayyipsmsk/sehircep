@@ -2,8 +2,18 @@ import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:kentbag/providers/transit_card_store.dart';
 import 'package:kentbag/screens/transport/transport_screen.dart';
+import 'package:kentbag/providers/session_store.dart';
 
 void main() {
+  // Bu dosyadaki akışlar giriş yapmış bir vatandaşla çalışır.
+  setUp(
+    () => SessionStore.instance.signInCitizen(
+      email: 'vatandas@demo.com',
+      name: 'Ayşe Yılmaz',
+    ),
+  );
+  tearDown(SessionStore.instance.signOut);
+
   testWidgets('Demo kart eklenince ulaşım ana ekranında bakiye görünür', (
     tester,
   ) async {
@@ -15,9 +25,16 @@ void main() {
     addTearDown(tester.view.resetPhysicalSize);
     addTearDown(tester.view.resetDevicePixelRatio);
 
-    await tester.pumpWidget(MaterialApp(home: TransportScreen(
-      onMap: () {}, onReport: () {}, onRequests: () {}, onProfile: () {},
-    )));
+    await tester.pumpWidget(
+      MaterialApp(
+        home: TransportScreen(
+          onMap: () {},
+          onReport: () {},
+          onRequests: () {},
+          onProfile: () {},
+        ),
+      ),
+    );
     expect(store.hasCard, isFalse);
     expect(find.text('125,00 ₺'), findsNothing);
     await tester.ensureVisible(find.text('Ulaşım Kartım'));

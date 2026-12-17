@@ -1,5 +1,7 @@
 import 'package:flutter/material.dart';
 
+import 'package:kentbag/core/theme/app_brand.dart';
+
 class SmartCityLogo extends StatelessWidget {
   const SmartCityLogo({super.key, required this.size});
 
@@ -10,9 +12,7 @@ class SmartCityLogo extends StatelessWidget {
     return SizedBox(
       width: size,
       height: size,
-      child: CustomPaint(
-        painter: _SmartCityLogoPainter(const Color(0xFF0C5A5F)),
-      ),
+      child: CustomPaint(painter: _SmartCityLogoPainter(AppBrand.primaryDark)),
     );
   }
 }

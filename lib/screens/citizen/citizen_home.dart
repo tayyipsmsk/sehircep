@@ -10,7 +10,11 @@ import 'package:kentbag/providers/funeral_requests_store.dart';
 import 'package:kentbag/screens/funeral/funeral_services.dart';
 import 'package:kentbag/screens/citizen/my_requests_screen.dart';
 import 'package:kentbag/screens/citizen/notifications_screen.dart';
-import 'package:kentbag/screens/auth/login_screen.dart';
+import 'package:kentbag/core/auth_gate.dart';
+import 'package:kentbag/models/app_user.dart';
+import 'package:kentbag/core/navigation.dart';
+import 'package:kentbag/core/theme/app_brand.dart';
+import 'package:kentbag/providers/session_store.dart';
 
 const _teal = Color(0xFF07575E);
 const _background = Color(0xFFF1F7F6);
@@ -90,32 +94,55 @@ class _CitizenHomeScreenState extends State<CitizenHomeScreen> {
             MaterialPageRoute<void>(builder: (_) => const CitizenMapScreen()),
           ),
           onReport: _openInfrastructureReport,
-          onRequests: () => Navigator.of(context).push(
-            MaterialPageRoute<void>(builder: (_) => const MyRequestsScreen()),
-          ),
+          onRequests: _openMyRequests,
           onProfile: _profile,
         ),
       ),
     );
   }
 
-  void _profile() => Navigator.of(context).push(
-    MaterialPageRoute<void>(
-      builder: (_) => const ProfileScreen(
-        name: 'Ayşe Yılmaz',
-        roleLabel: 'Vatandaş hesabı',
-        initials: 'A',
+  void _profile() => requireSignIn(
+    context,
+    reason: SignInReason.profile,
+    action: () {
+      final name = SessionStore.instance.user!.name;
+      Navigator.of(context).push(
+        MaterialPageRoute<void>(
+          builder: (_) => ProfileScreen(
+            name: name,
+            roleLabel: 'Vatandaş hesabı',
+            initials: initialsOf(name),
+          ),
+        ),
+      );
+    },
+  );
+
+  void _openInfrastructureReport() => requireSignIn(
+    context,
+    reason: SignInReason.report,
+    action: () => Navigator.of(context).push(
+      MaterialPageRoute<void>(
+        builder: (_) => const InfrastructureReportScreen(),
       ),
     ),
   );
 
-  void _openInfrastructureReport() {
-    Navigator.of(context).push(
-      MaterialPageRoute<void>(
-        builder: (_) => const InfrastructureReportScreen(),
-      ),
-    );
-  }
+  void _openMyRequests() => requireSignIn(
+    context,
+    reason: SignInReason.requests,
+    action: () => Navigator.of(
+      context,
+    ).push(MaterialPageRoute<void>(builder: (_) => const MyRequestsScreen())),
+  );
+
+  void _openNotifications() => requireSignIn(
+    context,
+    reason: SignInReason.notifications,
+    action: () => Navigator.of(context).push(
+      MaterialPageRoute<void>(builder: (_) => const NotificationsScreen()),
+    ),
+  );
 
   void _openStory(int index) {
     Navigator.of(context).push(
@@ -127,9 +154,10 @@ class _CitizenHomeScreenState extends State<CitizenHomeScreen> {
 
   @override
   Widget build(BuildContext context) {
+    final user = SessionStore.instance.user;
     return Scaffold(
       backgroundColor: _background,
-      drawer: _CitizenDrawer(onFeature: _openFeature),
+      drawer: _CitizenDrawer(user: user, onFeature: _openFeature),
       body: SafeArea(
         child: Builder(
           builder: (context) => ListView(
@@ -144,7 +172,7 @@ class _CitizenHomeScreenState extends State<CitizenHomeScreen> {
                   ),
                   const Expanded(
                     child: Text(
-                      'ŞEHİR',
+                      AppBrand.appName,
                       maxLines: 1,
                       overflow: TextOverflow.ellipsis,
                       style: TextStyle(
@@ -156,31 +184,33 @@ class _CitizenHomeScreenState extends State<CitizenHomeScreen> {
                   ),
                   IconButton(
                     tooltip: 'Bildirimler',
-                    onPressed: () => Navigator.of(context).push(
-                      MaterialPageRoute<void>(
-                        builder: (_) => const NotificationsScreen(),
-                      ),
-                    ),
+                    onPressed: _openNotifications,
                     icon: const Icon(Icons.notifications_none_rounded),
                   ),
                   IconButton(
                     tooltip: 'Profil',
                     onPressed: _profile,
-                    icon: const CircleAvatar(
+                    icon: CircleAvatar(
                       radius: 18,
-                      backgroundColor: Color(0xFFD9E5E5),
-                      foregroundColor: Color(0xFF18282A),
-                      child: Text(
-                        'A',
-                        style: TextStyle(fontWeight: FontWeight.w700),
-                      ),
+                      backgroundColor: const Color(0xFFD9E5E5),
+                      foregroundColor: const Color(0xFF18282A),
+                      child: user == null
+                          ? const Icon(Icons.person_outline_rounded, size: 20)
+                          : Text(
+                              initialsOf(user.name),
+                              style: const TextStyle(
+                                fontWeight: FontWeight.w700,
+                              ),
+                            ),
                     ),
                   ),
                 ],
               ),
               const SizedBox(height: 8),
               Text(
-                'Günaydın, Ayşe',
+                user == null
+                    ? 'Hoş geldiniz'
+                    : 'Günaydın, ${user.name.split(' ').first}',
                 style: Theme.of(context).textTheme.headlineMedium?.copyWith(
                   color: Colors.black,
                   fontWeight: FontWeight.w800,
@@ -354,11 +384,7 @@ class _CitizenHomeScreenState extends State<CitizenHomeScreen> {
               _BottomItem(
                 icon: Icons.format_list_bulleted_rounded,
                 label: 'İşlemlerim',
-                onTap: () => Navigator.of(context).push(
-                  MaterialPageRoute<void>(
-                    builder: (_) => const MyRequestsScreen(),
-                  ),
-                ),
+                onTap: _openMyRequests,
               ),
               _BottomItem(
                 icon: Icons.person_outline_rounded,
@@ -374,7 +400,8 @@ class _CitizenHomeScreenState extends State<CitizenHomeScreen> {
 }
 
 class _CitizenDrawer extends StatelessWidget {
-  const _CitizenDrawer({required this.onFeature});
+  const _CitizenDrawer({required this.user, required this.onFeature});
+  final AppUser? user;
   final ValueChanged<String> onFeature;
 
   @override
@@ -393,19 +420,28 @@ class _CitizenDrawer extends StatelessWidget {
       child: SafeArea(
         child: Column(
           children: [
-            const ListTile(
-              contentPadding: EdgeInsets.fromLTRB(20, 16, 12, 12),
+            ListTile(
+              contentPadding: const EdgeInsets.fromLTRB(20, 16, 12, 12),
               leading: CircleAvatar(
                 radius: 25,
                 backgroundColor: _teal,
                 foregroundColor: Colors.white,
-                child: Text('A', style: TextStyle(fontSize: 22)),
+                child: user == null
+                    ? const Icon(Icons.person_outline_rounded)
+                    : Text(
+                        initialsOf(user!.name),
+                        style: const TextStyle(fontSize: 22),
+                      ),
               ),
               title: Text(
-                'Ayşe Yılmaz',
-                style: TextStyle(fontWeight: FontWeight.w800),
+                user?.name ?? 'Misafir',
+                style: const TextStyle(fontWeight: FontWeight.w800),
               ),
-              subtitle: Text('Vatandaş Hesabı'),
+              subtitle: Text(
+                user == null
+                    ? 'Tüm hizmetler için giriş yapın'
+                    : 'Vatandaş Hesabı',
+              ),
             ),
             const Divider(indent: 20, endIndent: 20),
             Expanded(
@@ -426,15 +462,15 @@ class _CitizenDrawer extends StatelessWidget {
             ),
             const Divider(indent: 20, endIndent: 20),
             ListTile(
-              leading: const Icon(Icons.logout_rounded, color: _teal),
-              title: const Text('Çıkış Yap'),
+              leading: Icon(
+                user == null ? Icons.login_rounded : Icons.logout_rounded,
+                color: _teal,
+              ),
+              title: Text(user == null ? 'Giriş Yap / Kayıt Ol' : 'Çıkış Yap'),
               onTap: () {
                 clearFuneralRequests();
                 clearInfrastructureRequests();
-                Navigator.of(context).pushAndRemoveUntil(
-                  MaterialPageRoute<void>(builder: (_) => const LoginScreen()),
-                  (route) => false,
-                );
+                returnToLogin(context);
               },
             ),
           ],

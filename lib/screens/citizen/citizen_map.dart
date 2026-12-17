@@ -1,10 +1,14 @@
 import 'package:flutter/material.dart';
 
-import 'package:kentbag/screens/citizen/citizen_home.dart' show CitizenHomeScreen;
-import 'package:kentbag/screens/citizen/infrastructure_report.dart' show InfrastructureReportScreen;
+import 'package:kentbag/screens/citizen/citizen_home.dart'
+    show CitizenHomeScreen;
+import 'package:kentbag/screens/citizen/infrastructure_report.dart'
+    show InfrastructureReportScreen;
 import 'package:kentbag/screens/citizen/map_report_detail.dart';
 import 'package:kentbag/screens/profile/profile_screen.dart';
 import 'package:kentbag/screens/citizen/my_requests_screen.dart';
+import 'package:kentbag/core/auth_gate.dart';
+import 'package:kentbag/providers/session_store.dart';
 
 const _teal = Color(0xFF07575E);
 
@@ -491,16 +495,24 @@ class _CitizenMapScreenState extends State<CitizenMapScreen> {
                               report: report,
                               supported: _supported.contains(report.id),
                               liked: _liked.contains(report.id),
-                              onSupport: () => setState(() {
-                                if (!_supported.add(report.id)) {
-                                  _supported.remove(report.id);
-                                }
-                              }),
-                              onLike: () => setState(() {
-                                if (!_liked.add(report.id)) {
-                                  _liked.remove(report.id);
-                                }
-                              }),
+                              onSupport: () => requireSignIn(
+                                context,
+                                reason: SignInReason.support,
+                                action: () => setState(() {
+                                  if (!_supported.add(report.id)) {
+                                    _supported.remove(report.id);
+                                  }
+                                }),
+                              ),
+                              onLike: () => requireSignIn(
+                                context,
+                                reason: SignInReason.support,
+                                action: () => setState(() {
+                                  if (!_liked.add(report.id)) {
+                                    _liked.remove(report.id);
+                                  }
+                                }),
+                              ),
                               onDirections: () => _message(
                                 'Yol tarifi harita bağlantısı eklendiğinde kullanılabilecek.',
                               ),
@@ -541,14 +553,29 @@ class _CitizenMapScreenState extends State<CitizenMapScreen> {
             ),
             _MapNavigationBar(
               onHome: _goHome,
-              onReport: () => _openPage(const InfrastructureReportScreen()),
-              onRequests: () => _openPage(const MyRequestsScreen()),
-              onProfile: () => _openPage(
-                const ProfileScreen(
-                  name: 'Ayşe Yılmaz',
-                  roleLabel: 'Vatandaş hesabı',
-                  initials: 'A',
-                ),
+              onReport: () => requireSignIn(
+                context,
+                reason: SignInReason.report,
+                action: () => _openPage(const InfrastructureReportScreen()),
+              ),
+              onRequests: () => requireSignIn(
+                context,
+                reason: SignInReason.requests,
+                action: () => _openPage(const MyRequestsScreen()),
+              ),
+              onProfile: () => requireSignIn(
+                context,
+                reason: SignInReason.profile,
+                action: () {
+                  final name = SessionStore.instance.user!.name;
+                  _openPage(
+                    ProfileScreen(
+                      name: name,
+                      roleLabel: 'Vatandaş hesabı',
+                      initials: initialsOf(name),
+                    ),
+                  );
+                },
               ),
             ),
           ],

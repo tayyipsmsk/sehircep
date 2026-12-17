@@ -9,6 +9,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:flutter/material.dart';
 
 import 'package:kentbag/app.dart';
+import 'package:kentbag/core/theme/app_brand.dart';
 import 'package:kentbag/screens/auth/citizen_registration_screen.dart';
 import 'package:kentbag/screens/citizen/my_requests_screen.dart';
 import 'package:kentbag/screens/citizen/citizen_home.dart';
@@ -19,8 +20,18 @@ import 'package:kentbag/providers/funeral_requests_store.dart';
 import 'package:kentbag/screens/funeral/funeral_services.dart';
 import 'package:kentbag/screens/profile/profile_screen.dart';
 import 'package:kentbag/providers/infrastructure_requests_store.dart';
+import 'package:kentbag/providers/session_store.dart';
 
 void main() {
+  // Bu dosyadaki akışlar giriş yapmış bir vatandaşla çalışır.
+  setUp(
+    () => SessionStore.instance.signInCitizen(
+      email: 'vatandas@demo.com',
+      name: 'Ayşe Yılmaz',
+    ),
+  );
+  tearDown(SessionStore.instance.signOut);
+
   testWidgets('Ana sayfa hava durumu, haber ve piyasa alanlarını gösterir', (
     tester,
   ) async {
@@ -153,34 +164,98 @@ void main() {
   ) async {
     await tester.pumpWidget(const SmartCityApp());
 
-    expect(find.text('ŞEHİR'), findsOneWidget);
+    expect(find.text(AppBrand.appName), findsOneWidget);
+    expect(find.text(AppBrand.tagline), findsOneWidget);
+    expect(find.text('Hoş geldiniz'), findsOneWidget);
     expect(find.text('Giriş yap'), findsOneWidget);
-    expect(find.text('Vize Demo Girişi'), findsOneWidget);
-    expect(find.text('Vatandaş olarak kayıt ol'), findsOneWidget);
+    expect(find.text('Demo hesaplarıyla hızlı giriş'), findsOneWidget);
+    expect(find.text('Kayıt olun'), findsOneWidget);
   });
 
   testWidgets('Vatandaş kaydı şifre görünürlüğünü ve onayı yönetir', (
     WidgetTester tester,
   ) async {
+    tester.view.physicalSize = const Size(400, 1400);
+    tester.view.devicePixelRatio = 1;
+    addTearDown(tester.view.resetPhysicalSize);
+    addTearDown(tester.view.resetDevicePixelRatio);
     await tester.pumpWidget(
       const MaterialApp(home: CitizenRegistrationScreen()),
     );
+    expect(find.text('Hesap oluşturun'), findsOneWidget);
     expect(find.text('Ad ve soyad'), findsOneWidget);
-    expect(find.text('Şifre tekrar'), findsNothing);
+    expect(find.text('Şifre (tekrar)'), findsOneWidget);
     expect(find.byIcon(Icons.visibility_off_outlined), findsOneWidget);
     await tester.tap(find.byTooltip('Şifreyi göster'));
     await tester.pump();
     expect(find.byIcon(Icons.visibility_outlined), findsOneWidget);
-    expect(
-      tester.widget<CheckboxListTile>(find.byType(CheckboxListTile)).value,
-      isFalse,
+    expect(tester.widget<Checkbox>(find.byType(Checkbox)).value, isFalse);
+    await tester.tap(find.byType(Checkbox));
+    await tester.pump();
+    expect(tester.widget<Checkbox>(find.byType(Checkbox)).value, isTrue);
+  });
+
+  testWidgets('Vatandaş kaydı alanları doğrular ve telefonu biçimlendirir', (
+    WidgetTester tester,
+  ) async {
+    tester.view.physicalSize = const Size(400, 1400);
+    tester.view.devicePixelRatio = 1;
+    addTearDown(tester.view.resetPhysicalSize);
+    addTearDown(tester.view.resetDevicePixelRatio);
+    await tester.pumpWidget(
+      const MaterialApp(home: CitizenRegistrationScreen()),
     );
-    await tester.tap(find.byType(CheckboxListTile));
+    Finder field(String label) => find.widgetWithText(TextFormField, label);
+
+    await tester.enterText(field('Ad ve soyad'), 'Ayşe');
+    await tester.enterText(field('E-posta adresi'), 'ayse@eposta');
+    await tester.enterText(field('Telefon numarası'), '05321234567');
+    await tester.enterText(field('Şifre'), 'abcdefgh');
+    await tester.enterText(field('Şifre (tekrar)'), 'farkli');
+    await tester.tap(find.text('Hesap oluştur'));
+    await tester.pump();
+
+    expect(find.text('0 532 123 45 67'), findsOneWidget);
+    expect(find.text('Adınızı ve soyadınızı birlikte girin.'), findsOneWidget);
+    expect(find.text('Geçerli bir e-posta adresi girin.'), findsOneWidget);
+    expect(
+      find.text('Şifreniz en az bir harf ve bir rakam içermeli.'),
+      findsOneWidget,
+    );
+    expect(find.text('Şifreler birbiriyle aynı değil.'), findsOneWidget);
+  });
+
+  testWidgets('Vatandaş kaydı KVKK onayı olmadan tamamlanmaz', (
+    WidgetTester tester,
+  ) async {
+    tester.view.physicalSize = const Size(400, 1400);
+    tester.view.devicePixelRatio = 1;
+    addTearDown(tester.view.resetPhysicalSize);
+    addTearDown(tester.view.resetDevicePixelRatio);
+    await tester.pumpWidget(
+      const MaterialApp(home: CitizenRegistrationScreen()),
+    );
+    Finder field(String label) => find.widgetWithText(TextFormField, label);
+
+    await tester.enterText(field('Ad ve soyad'), 'Ayşe Yılmaz');
+    await tester.enterText(field('E-posta adresi'), 'ayse@eposta.com');
+    await tester.enterText(field('Telefon numarası'), '05321234567');
+    await tester.enterText(field('Şifre'), 'sehir2026');
+    await tester.enterText(field('Şifre (tekrar)'), 'sehir2026');
+    await tester.tap(find.text('Hesap oluştur'));
     await tester.pump();
     expect(
-      tester.widget<CheckboxListTile>(find.byType(CheckboxListTile)).value,
-      isTrue,
+      find.textContaining('KVKK Aydınlatma Metni ve Kullanım Koşullarını'),
+      findsOneWidget,
     );
+    expect(find.byType(CitizenHomeScreen), findsNothing);
+
+    await tester.tap(find.byType(Checkbox));
+    await tester.pump();
+    await tester.tap(find.text('Hesap oluştur'));
+    await tester.pumpAndSettle();
+    expect(find.byType(CitizenHomeScreen), findsOneWidget);
+    expect(find.text('Hesabınız oluşturuldu, hoş geldiniz!'), findsOneWidget);
   });
 
   testWidgets('Vatandaş menüsü ve doğrudan arıza bildirimi açılır', (

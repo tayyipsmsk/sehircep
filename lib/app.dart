@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 
+import 'package:kentbag/core/theme/app_brand.dart';
 import 'package:kentbag/screens/auth/login_screen.dart';
 
 class SmartCityApp extends StatelessWidget {
@@ -7,14 +8,13 @@ class SmartCityApp extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    const brandColor = Color(0xFF0C6E73);
     return MaterialApp(
       debugShowCheckedModeBanner: false,
-      title: 'Akıllı Şehir',
+      title: AppBrand.appName,
       theme: ThemeData(
         useMaterial3: true,
-        colorScheme: ColorScheme.fromSeed(seedColor: brandColor),
-        scaffoldBackgroundColor: const Color(0xFFF7FAFA),
+        colorScheme: ColorScheme.fromSeed(seedColor: AppBrand.primary),
+        scaffoldBackgroundColor: AppBrand.background,
         inputDecorationTheme: InputDecorationTheme(
           filled: true,
           fillColor: Colors.white,
@@ -22,9 +22,9 @@ class SmartCityApp extends StatelessWidget {
             horizontal: 16,
             vertical: 16,
           ),
-          border: _fieldBorder(const Color(0xFFD5E1E1)),
-          enabledBorder: _fieldBorder(const Color(0xFFD5E1E1)),
-          focusedBorder: _fieldBorder(brandColor, width: 1.5),
+          border: _fieldBorder(AppBrand.fieldBorder),
+          enabledBorder: _fieldBorder(AppBrand.fieldBorder),
+          focusedBorder: _fieldBorder(AppBrand.primary, width: 1.5),
         ),
       ),
       home: const LoginScreen(),

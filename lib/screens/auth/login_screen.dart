@@ -2,7 +2,11 @@ import 'package:flutter/material.dart';
 
 import 'package:kentbag/core/access/access_rules.dart';
 import 'package:kentbag/core/navigation.dart';
+import 'package:kentbag/core/theme/app_brand.dart';
 import 'package:kentbag/providers/organization_store.dart';
+import 'package:kentbag/providers/session_store.dart';
+import 'package:kentbag/screens/admin/admin_widgets.dart'
+    show roleColor, roleIcon;
 import 'package:kentbag/screens/auth/citizen_registration_screen.dart';
 import 'package:kentbag/screens/citizen/citizen_home.dart';
 import 'package:kentbag/screens/field/field_operations_screen.dart';
@@ -36,7 +40,8 @@ class _LoginScreenState extends State<LoginScreen> {
     final email = _emailController.text.trim().toLowerCase();
     final user = OrganizationStore.instance.userByEmail(email);
     if (user == null) {
-      // Kayıtlı personel değilse vatandaş olarak devam eder.
+      // Kayıtlı personel değilse vatandaş hesabıyla devam eder.
+      SessionStore.instance.signInCitizen(email: email);
       Navigator.of(context).pushReplacement(
         MaterialPageRoute<void>(builder: (_) => const CitizenHomeScreen()),
       );
@@ -57,161 +62,223 @@ class _LoginScreenState extends State<LoginScreen> {
       );
       return;
     }
+    SessionStore.instance.signIn(user);
     Navigator.of(context).pushReplacement(
       MaterialPageRoute<void>(builder: (_) => homeForUser(user)),
     );
   }
 
+  /// Giriş yapmadan herkese açık hizmetlere göz atma.
+  void _continueAsGuest() {
+    SessionStore.instance.continueAsGuest();
+    Navigator.of(context).pushReplacement(
+      MaterialPageRoute<void>(builder: (_) => const CitizenHomeScreen()),
+    );
+  }
+
   @override
   Widget build(BuildContext context) {
+    final textTheme = Theme.of(context).textTheme;
     return Scaffold(
       body: SafeArea(
         child: Center(
           child: SingleChildScrollView(
-            padding: const EdgeInsets.fromLTRB(24, 32, 24, 24),
+            padding: const EdgeInsets.fromLTRB(24, 28, 24, 24),
             child: ConstrainedBox(
               constraints: const BoxConstraints(maxWidth: 440),
-              child: Form(
-                key: _formKey,
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.stretch,
-                  children: [
-                    const Center(child: SmartCityLogo(size: 136)),
-                    const SizedBox(height: 12),
-                    const Text(
-                      'ŞEHİR',
-                      textAlign: TextAlign.center,
-                      style: TextStyle(
-                        color: Color(0xFF111111),
-                        fontSize: 31,
-                        fontWeight: FontWeight.w800,
-                        letterSpacing: 1.2,
+              child: AutofillGroup(
+                child: Form(
+                  key: _formKey,
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.stretch,
+                    children: [
+                      const Center(child: SmartCityLogo(size: 84)),
+                      const SizedBox(height: 10),
+                      const Text(
+                        AppBrand.appName,
+                        textAlign: TextAlign.center,
+                        style: TextStyle(
+                          color: AppBrand.primaryDark,
+                          fontSize: 28,
+                          fontWeight: FontWeight.w800,
+                          letterSpacing: .3,
+                        ),
                       ),
-                    ),
-                    const SizedBox(height: 7),
-                    const Text(
-                      'Akıllı Şehir Yönetim Platformu',
-                      textAlign: TextAlign.center,
-                      style: TextStyle(
-                        color: Color(0xFF242424),
-                        fontSize: 16,
-                        fontStyle: FontStyle.italic,
+                      const SizedBox(height: 4),
+                      const Text(
+                        AppBrand.tagline,
+                        textAlign: TextAlign.center,
+                        style: TextStyle(color: AppBrand.muted, fontSize: 14),
                       ),
-                    ),
-                    const SizedBox(height: 42),
-                    TextFormField(
-                      controller: _emailController,
-                      keyboardType: TextInputType.emailAddress,
-                      textInputAction: TextInputAction.next,
-                      decoration: const InputDecoration(
-                        hintText: 'E-posta adresi',
-                        prefixIcon: Icon(Icons.mail_outline_rounded),
+                      const SizedBox(height: 34),
+                      Text(
+                        'Hoş geldiniz',
+                        style: textTheme.headlineSmall?.copyWith(
+                          color: AppBrand.ink,
+                          fontWeight: FontWeight.w800,
+                        ),
                       ),
-                      validator: (value) {
-                        if (value == null || value.trim().isEmpty) {
-                          return 'E-posta adresinizi girin.';
-                        }
-                        if (!value.contains('@')) {
-                          return 'Geçerli bir e-posta adresi girin.';
-                        }
-                        return null;
-                      },
-                    ),
-                    const SizedBox(height: 14),
-                    TextFormField(
-                      controller: _passwordController,
-                      obscureText: _obscurePassword,
-                      textInputAction: TextInputAction.done,
-                      onFieldSubmitted: (_) => _login(),
-                      decoration: InputDecoration(
-                        hintText: 'Şifre',
-                        prefixIcon: const Icon(Icons.lock_outline_rounded),
-                        suffixIcon: IconButton(
-                          tooltip: _obscurePassword
-                              ? 'Şifreyi göster'
-                              : 'Şifreyi gizle',
-                          onPressed: () => setState(
-                            () => _obscurePassword = !_obscurePassword,
+                      const SizedBox(height: 4),
+                      const Text(
+                        'Devam etmek için hesabınıza giriş yapın.',
+                        style: TextStyle(color: AppBrand.muted, fontSize: 14),
+                      ),
+                      const SizedBox(height: 20),
+                      TextFormField(
+                        controller: _emailController,
+                        keyboardType: TextInputType.emailAddress,
+                        textInputAction: TextInputAction.next,
+                        autofillHints: const [AutofillHints.email],
+                        decoration: const InputDecoration(
+                          labelText: 'E-posta adresi',
+                          prefixIcon: Icon(Icons.mail_outline_rounded),
+                        ),
+                        validator: (value) {
+                          if (value == null || value.trim().isEmpty) {
+                            return 'E-posta adresinizi girin.';
+                          }
+                          if (!value.contains('@')) {
+                            return 'Geçerli bir e-posta adresi girin.';
+                          }
+                          return null;
+                        },
+                      ),
+                      const SizedBox(height: 14),
+                      TextFormField(
+                        controller: _passwordController,
+                        obscureText: _obscurePassword,
+                        textInputAction: TextInputAction.done,
+                        autofillHints: const [AutofillHints.password],
+                        onFieldSubmitted: (_) => _login(),
+                        decoration: InputDecoration(
+                          labelText: 'Şifre',
+                          prefixIcon: const Icon(Icons.lock_outline_rounded),
+                          suffixIcon: IconButton(
+                            tooltip: _obscurePassword
+                                ? 'Şifreyi göster'
+                                : 'Şifreyi gizle',
+                            onPressed: () => setState(
+                              () => _obscurePassword = !_obscurePassword,
+                            ),
+                            icon: Icon(
+                              _obscurePassword
+                                  ? Icons.visibility_off_outlined
+                                  : Icons.visibility_outlined,
+                            ),
                           ),
-                          icon: Icon(
-                            _obscurePassword
-                                ? Icons.visibility_off_outlined
-                                : Icons.visibility_outlined,
+                        ),
+                        validator: (value) {
+                          if (value == null || value.isEmpty) {
+                            return 'Şifrenizi girin.';
+                          }
+                          if (value.length < 6) {
+                            return 'Şifre en az 6 karakter olmalı.';
+                          }
+                          return null;
+                        },
+                      ),
+                      Align(
+                        alignment: Alignment.centerRight,
+                        child: TextButton(
+                          onPressed: () => ScaffoldMessenger.of(context)
+                              .showSnackBar(
+                                const SnackBar(
+                                  content: Text(
+                                    'Şifre yenileme ekranı sonraki adımda eklenecek.',
+                                  ),
+                                ),
+                              ),
+                          child: const Text('Şifremi unuttum'),
+                        ),
+                      ),
+                      const SizedBox(height: 6),
+                      SizedBox(
+                        height: 54,
+                        child: FilledButton(
+                          onPressed: _login,
+                          style: FilledButton.styleFrom(
+                            backgroundColor: AppBrand.primary,
+                            shape: RoundedRectangleBorder(
+                              borderRadius: BorderRadius.circular(22),
+                            ),
+                            textStyle: const TextStyle(
+                              fontSize: 16,
+                              fontWeight: FontWeight.w700,
+                            ),
+                          ),
+                          child: const Text('Giriş yap'),
+                        ),
+                      ),
+                      const SizedBox(height: 10),
+                      SizedBox(
+                        height: 50,
+                        child: OutlinedButton.icon(
+                          onPressed: _continueAsGuest,
+                          icon: const Icon(Icons.explore_outlined, size: 20),
+                          label: const Text('Misafir olarak devam et'),
+                          style: OutlinedButton.styleFrom(
+                            foregroundColor: AppBrand.primary,
+                            side: const BorderSide(color: AppBrand.fieldBorder),
+                            shape: RoundedRectangleBorder(
+                              borderRadius: BorderRadius.circular(22),
+                            ),
+                            textStyle: const TextStyle(
+                              fontSize: 15,
+                              fontWeight: FontWeight.w600,
+                            ),
                           ),
                         ),
                       ),
-                      validator: (value) {
-                        if (value == null || value.isEmpty) {
-                          return 'Şifrenizi girin.';
-                        }
-                        if (value.length < 6) {
-                          return 'Şifre en az 6 karakter olmalı.';
-                        }
-                        return null;
-                      },
-                    ),
-                    Align(
-                      alignment: Alignment.centerRight,
-                      child: TextButton(
-                        onPressed: () => ScaffoldMessenger.of(context)
-                            .showSnackBar(
-                              const SnackBar(
-                                content: Text(
-                                  'Şifre yenileme ekranı sonraki adımda eklenecek.',
+                      const SizedBox(height: 8),
+                      Center(
+                        child: Wrap(
+                          crossAxisAlignment: WrapCrossAlignment.center,
+                          children: [
+                            const Text(
+                              'Hesabınız yok mu?',
+                              style: TextStyle(color: AppBrand.ink),
+                            ),
+                            TextButton(
+                              onPressed: () => Navigator.of(context).push(
+                                MaterialPageRoute<void>(
+                                  builder: (_) =>
+                                      const CitizenRegistrationScreen(),
+                                ),
+                              ),
+                              child: const Text(
+                                'Kayıt olun',
+                                style: TextStyle(fontWeight: FontWeight.w700),
+                              ),
+                            ),
+                          ],
+                        ),
+                      ),
+                      const SizedBox(height: 22),
+                      Row(
+                        children: [
+                          const Expanded(child: Divider()),
+                          Flexible(
+                            flex: 8,
+                            child: Padding(
+                              padding: const EdgeInsets.symmetric(
+                                horizontal: 12,
+                              ),
+                              child: Text(
+                                'Demo hesaplarıyla hızlı giriş',
+                                textAlign: TextAlign.center,
+                                style: textTheme.bodySmall?.copyWith(
+                                  color: AppBrand.muted,
                                 ),
                               ),
                             ),
-                        child: const Text('Şifremi unuttum'),
-                      ),
-                    ),
-                    const SizedBox(height: 8),
-                    SizedBox(
-                      height: 54,
-                      child: FilledButton(
-                        onPressed: _login,
-                        style: FilledButton.styleFrom(
-                          shape: RoundedRectangleBorder(
-                            borderRadius: BorderRadius.circular(22),
                           ),
-                        ),
-                        child: const Text('Giriş yap'),
-                      ),
-                    ),
-                    const SizedBox(height: 24),
-                    Row(
-                      children: [
-                        const Expanded(child: Divider()),
-                        Padding(
-                          padding: const EdgeInsets.symmetric(horizontal: 12),
-                          child: Text(
-                            'Vize Demo Girişi',
-                            style: Theme.of(context).textTheme.bodySmall,
-                          ),
-                        ),
-                        const Expanded(child: Divider()),
-                      ],
-                    ),
-                    const SizedBox(height: 16),
-                    _DemoRoleGrid(onSelect: _enter),
-                    const SizedBox(height: 38),
-                    Center(
-                      child: Wrap(
-                        crossAxisAlignment: WrapCrossAlignment.center,
-                        children: [
-                          const Text('Hesabın yok mu? '),
-                          TextButton(
-                            onPressed: () => Navigator.of(context).push(
-                              MaterialPageRoute<void>(
-                                builder: (_) =>
-                                    const CitizenRegistrationScreen(),
-                              ),
-                            ),
-                            child: const Text('Vatandaş olarak kayıt ol'),
-                          ),
+                          const Expanded(child: Divider()),
                         ],
                       ),
-                    ),
-                  ],
+                      const SizedBox(height: 14),
+                      _DemoRoleGrid(onSelect: _enter),
+                    ],
+                  ),
                 ),
               ),
             ),
@@ -254,29 +321,29 @@ class _DemoRoleGrid extends StatelessWidget {
         if (OrganizationStore.instance.userByEmail(email) case final user?)
           (title, user),
     ];
-    Widget button((String, AppUser) entry) => DemoRoleButton(
-      title: entry.$1,
-      person: entry.$2.name,
-      onPressed: () => onSelect(entry.$2),
-    );
-    return Column(
-      children: [
-        for (var i = 0; i < users.length; i += 3) ...[
-          if (i > 0) const SizedBox(height: 8),
-          Row(
-            children: [
-              for (var j = i; j < i + 3; j++) ...[
-                if (j > i) const SizedBox(width: 8),
-                Expanded(
-                  child: j < users.length
-                      ? button(users[j])
-                      : const SizedBox.shrink(),
+    return LayoutBuilder(
+      builder: (context, box) {
+        // İki sütunlu düzen; dar ekranda tek sütuna iner.
+        final columns = box.maxWidth < 300 ? 1 : 2;
+        final width = (box.maxWidth - (columns - 1) * 8) / columns;
+        return Wrap(
+          spacing: 8,
+          runSpacing: 8,
+          children: [
+            for (final (title, user) in users)
+              SizedBox(
+                width: width,
+                child: DemoRoleButton(
+                  title: title,
+                  person: user.name,
+                  icon: roleIcon(user.role),
+                  color: roleColor(user.role),
+                  onPressed: () => onSelect(user),
                 ),
-              ],
-            ],
-          ),
-        ],
-      ],
+              ),
+          ],
+        );
+      },
     );
   }
 }

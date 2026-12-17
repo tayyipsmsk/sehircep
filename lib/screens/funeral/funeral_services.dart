@@ -1,12 +1,12 @@
 import 'package:flutter/material.dart';
 
+import 'package:kentbag/core/auth_gate.dart';
 import 'package:kentbag/models/funeral_request.dart';
 
 export 'package:kentbag/models/funeral_request.dart';
 
 const _teal = Color(0xFF07575E);
 const _background = Color(0xFFF7FAFA);
-
 
 class FuneralServicesScreen extends StatefulWidget {
   const FuneralServicesScreen({
@@ -238,7 +238,11 @@ class _FuneralServicesScreenState extends State<FuneralServicesScreen> {
                       width: double.infinity,
                       height: 52,
                       child: FilledButton(
-                        onPressed: _reviewRequest,
+                        onPressed: () => requireSignIn(
+                          context,
+                          reason: SignInReason.funeral,
+                          action: _reviewRequest,
+                        ),
                         style: FilledButton.styleFrom(backgroundColor: _teal),
                         child: const Text('Talep Oluştur'),
                       ),
