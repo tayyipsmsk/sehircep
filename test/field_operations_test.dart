@@ -1,7 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
-import 'package:kentbag/field_operations_screen.dart';
-import 'package:kentbag/operations_store.dart';
+import 'package:kentbag/screens/field/field_operations_screen.dart';
+import 'package:kentbag/providers/operations_store.dart';
 
 void main() {
   setUp(() => OperationsStore.instance.reset());

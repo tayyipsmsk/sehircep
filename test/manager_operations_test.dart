@@ -1,10 +1,10 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
-import 'package:kentbag/manager_operations_screen.dart';
-import 'package:kentbag/operations_store.dart';
-import 'package:kentbag/infrastructure_requests_store.dart';
-import 'package:kentbag/funeral_requests_store.dart';
-import 'package:kentbag/funeral_services.dart';
+import 'package:kentbag/screens/manager/manager_operations_screen.dart';
+import 'package:kentbag/providers/operations_store.dart';
+import 'package:kentbag/providers/infrastructure_requests_store.dart';
+import 'package:kentbag/providers/funeral_requests_store.dart';
+import 'package:kentbag/screens/funeral/funeral_services.dart';
 
 void main() {
   setUp(() => OperationsStore.instance.reset());
@@ -26,12 +26,15 @@ void main() {
 
   Future<void> openTicket(WidgetTester tester, String title) async {
     final target = find.text(title);
-    await tester.scrollUntilVisible(
-      target,
-      160,
-      scrollable: recentScrollable(),
-    );
-    await tester.pumpAndSettle();
+    // Aynı talebin birden çok işlem satırı listede olabilir; görünürse kaydırma gerekmez.
+    if (target.evaluate().isEmpty) {
+      await tester.scrollUntilVisible(
+        target,
+        160,
+        scrollable: recentScrollable(),
+      );
+      await tester.pumpAndSettle();
+    }
     await tester.ensureVisible(target.first);
     await tester.pumpAndSettle();
     if (target.first.hitTestable().evaluate().isEmpty) {

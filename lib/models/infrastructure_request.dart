@@ -17,15 +17,3 @@ class InfrastructureRequest {
   final DateTime createdAt;
   final String? previousReportTitle;
 }
-
-final infrastructureRequests = ValueNotifier<List<InfrastructureRequest>>(
-  const <InfrastructureRequest>[],
-);
-
-void addInfrastructureRequest(InfrastructureRequest request) {
-  infrastructureRequests.value = [request, ...infrastructureRequests.value];
-}
-
-void clearInfrastructureRequests() {
-  infrastructureRequests.value = const <InfrastructureRequest>[];
-}

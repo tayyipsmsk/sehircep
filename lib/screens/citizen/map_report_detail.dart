@@ -1,6 +1,6 @@
 import 'package:flutter/material.dart';
 
-import 'infrastructure_report.dart';
+import 'package:kentbag/screens/citizen/infrastructure_report.dart';
 
 const _teal = Color(0xFF07575E);
 const _green = Color(0xFF399B67);

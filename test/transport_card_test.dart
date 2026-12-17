@@ -1,7 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
-import 'package:kentbag/transit_card_store.dart';
-import 'package:kentbag/transport_screen.dart';
+import 'package:kentbag/providers/transit_card_store.dart';
+import 'package:kentbag/screens/transport/transport_screen.dart';
 
 void main() {
   testWidgets('Demo kart eklenince ulaşım ana ekranında bakiye görünür', (

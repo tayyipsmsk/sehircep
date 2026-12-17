@@ -8,15 +8,17 @@
 import 'package:flutter_test/flutter_test.dart';
 import 'package:flutter/material.dart';
 
-import 'package:kentbag/main.dart';
-import 'package:kentbag/citizen_home.dart';
-import 'package:kentbag/infrastructure_report.dart';
-import 'package:kentbag/citizen_map.dart';
-import 'package:kentbag/map_report_detail.dart';
-import 'package:kentbag/funeral_requests_store.dart';
-import 'package:kentbag/funeral_services.dart';
-import 'package:kentbag/profile_screen.dart';
-import 'package:kentbag/infrastructure_requests_store.dart';
+import 'package:kentbag/app.dart';
+import 'package:kentbag/screens/auth/citizen_registration_screen.dart';
+import 'package:kentbag/screens/citizen/my_requests_screen.dart';
+import 'package:kentbag/screens/citizen/citizen_home.dart';
+import 'package:kentbag/screens/citizen/infrastructure_report.dart';
+import 'package:kentbag/screens/citizen/citizen_map.dart';
+import 'package:kentbag/screens/citizen/map_report_detail.dart';
+import 'package:kentbag/providers/funeral_requests_store.dart';
+import 'package:kentbag/screens/funeral/funeral_services.dart';
+import 'package:kentbag/screens/profile/profile_screen.dart';
+import 'package:kentbag/providers/infrastructure_requests_store.dart';
 
 void main() {
   testWidgets('Ana sayfa hava durumu, haber ve piyasa alanlarını gösterir', (

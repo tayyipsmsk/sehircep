@@ -1,12 +1,13 @@
 import 'package:flutter/material.dart';
 
-import 'citizen_home.dart' show CitizenHomeScreen;
-import 'citizen_map.dart' show CitizenMapScreen;
-import 'funeral_requests_store.dart' show clearFuneralRequests;
-import 'infrastructure_report.dart' show InfrastructureReportScreen;
-import 'infrastructure_requests_store.dart' show clearInfrastructureRequests;
-import 'main.dart' show LoginScreen, MyRequestsScreen;
-import 'profile_support_screens.dart'
+import 'package:kentbag/screens/citizen/citizen_home.dart' show CitizenHomeScreen;
+import 'package:kentbag/screens/citizen/citizen_map.dart' show CitizenMapScreen;
+import 'package:kentbag/providers/funeral_requests_store.dart' show clearFuneralRequests;
+import 'package:kentbag/screens/citizen/infrastructure_report.dart' show InfrastructureReportScreen;
+import 'package:kentbag/providers/infrastructure_requests_store.dart' show clearInfrastructureRequests;
+import 'package:kentbag/screens/auth/login_screen.dart';
+import 'package:kentbag/screens/citizen/my_requests_screen.dart';
+import 'package:kentbag/screens/profile/profile_support_screens.dart'
     show ChangePasswordScreen, PrivacyPermissionsScreen, HelpSupportScreen;
 
 const _petrol = Color(0xFF07575E);

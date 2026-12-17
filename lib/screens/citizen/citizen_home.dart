@@ -1,14 +1,16 @@
 import 'package:flutter/material.dart';
 
-import 'citizen_map.dart';
-import 'city_stories.dart';
-import 'transport_screen.dart';
-import 'infrastructure_report.dart';
-import 'profile_screen.dart';
-import 'infrastructure_requests_store.dart';
-import 'funeral_requests_store.dart';
-import 'funeral_services.dart';
-import 'main.dart' show MyRequestsScreen, NotificationsScreen, LoginScreen;
+import 'package:kentbag/screens/citizen/citizen_map.dart';
+import 'package:kentbag/screens/citizen/city_stories.dart';
+import 'package:kentbag/screens/transport/transport_screen.dart';
+import 'package:kentbag/screens/citizen/infrastructure_report.dart';
+import 'package:kentbag/screens/profile/profile_screen.dart';
+import 'package:kentbag/providers/infrastructure_requests_store.dart';
+import 'package:kentbag/providers/funeral_requests_store.dart';
+import 'package:kentbag/screens/funeral/funeral_services.dart';
+import 'package:kentbag/screens/citizen/my_requests_screen.dart';
+import 'package:kentbag/screens/citizen/notifications_screen.dart';
+import 'package:kentbag/screens/auth/login_screen.dart';
 
 const _teal = Color(0xFF07575E);
 const _background = Color(0xFFF1F7F6);

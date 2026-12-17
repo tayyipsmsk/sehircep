@@ -1,6 +1,6 @@
 import 'package:flutter/foundation.dart';
 
-import 'funeral_services.dart';
+import 'package:kentbag/screens/funeral/funeral_services.dart';
 
 /// Demo talepler yalnızca uygulama açıkken bellekte tutulur.
 final funeralRequests = ValueNotifier<List<FuneralRequest>>(

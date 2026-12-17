@@ -1,0 +1,44 @@
+/// Uygulamadaki kullanıcı rolleri. Firestore'a geçişte `roles` koleksiyonunun
+/// belge kimlikleri bu adlarla aynı olacaktır.
+enum UserRole {
+  systemAdmin(
+    'Sistem Yöneticisi',
+    'Kullanıcı, rol ve birim yönetimi; tüm talepler',
+  ),
+  unitManager(
+    'Birim Yöneticisi',
+    'Yalnızca kendi biriminin taleplerini yönetir',
+  ),
+  fieldTeam('Saha Ekibi', 'Yalnızca kendi ekibine atanan görevleri yürütür'),
+  citizen('Vatandaş', 'Talep oluşturur, destekler, kendi kayıtlarını görür'),
+  observer('Gözlemci', 'Rapor ve istatistikleri okur, değişiklik yapamaz');
+
+  const UserRole(this.label, this.description);
+  final String label;
+  final String description;
+
+  /// Bu roldeki kullanıcının bir birime/ekibe bağlı olması zorunludur.
+  bool get needsDepartment =>
+      this == UserRole.unitManager || this == UserRole.fieldTeam;
+}
+
+/// İşlem bazında yetkiler. Ekranlar ve [OperationsStore] yalnızca bu listeye
+/// bakarak karar verir; rol adlarına göre dağınık kontrol yapılmaz.
+enum Permission {
+  viewAllTickets('Tüm talepleri görüntüleme', 'Talepler'),
+  viewDepartmentTickets('Kendi biriminin taleplerini görüntüleme', 'Talepler'),
+  viewTeamTasks('Kendi ekibine atanan görevleri görüntüleme', 'Talepler'),
+  assignTickets('Talebi ekibe atama', 'Talepler'),
+  reviewTickets('Tamamlanmayı onaylama / ekibe geri gönderme', 'Talepler'),
+  workOnTasks('Görevi başlatma / onaya gönderme', 'Talepler'),
+  createRequests('Arıza ve hizmet talebi oluşturma', 'Vatandaş işlemleri'),
+  supportReports('Bildirimi destekleme', 'Vatandaş işlemleri'),
+  viewStatistics('Operasyon özeti ve istatistikleri görüntüleme', 'Raporlama'),
+  manageUsers('Kullanıcı yönetimi', 'Yönetim'),
+  manageRoles('Rol ve yetki yönetimi', 'Yönetim'),
+  manageDepartments('Birim ve ekip yönetimi', 'Yönetim');
+
+  const Permission(this.label, this.group);
+  final String label;
+  final String group;
+}

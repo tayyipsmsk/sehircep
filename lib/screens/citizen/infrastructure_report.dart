@@ -1,6 +1,6 @@
 import 'package:flutter/material.dart';
 
-import 'infrastructure_requests_store.dart';
+import 'package:kentbag/providers/infrastructure_requests_store.dart';
 
 const _teal = Color(0xFF07575E);
 const _background = Color(0xFFF1F7F6);

@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 
-import 'operations_store.dart';
+import 'package:kentbag/core/access/access_rules.dart';
+import 'package:kentbag/providers/operations_store.dart';
 
 const _ink = Color(0xFF102F31);
 const _teal = Color(0xFF07575E);
@@ -8,10 +9,25 @@ const _muted = Color(0xFF64797A);
 const _bg = Color(0xFFF2F7F6);
 const _line = Color(0xFFDDE9E6);
 
-/// Atanan operasyonların yalnızca demo oturumundaki saha görünümü.
+/// Varsayılan kullanıcı: birimi belirtilmemiş saha görevlisi, tüm ekiplerin
+/// görevlerini görür (testler ve önizleme için).
+const _allTeamsUser = AppUser(
+  id: 'demo-field',
+  name: 'Saha Görevlisi',
+  email: 'usta@demo.com',
+  role: UserRole.fieldTeam,
+);
+
+/// Saha ekibinin görev ekranı. Kullanıcı yalnızca kendi ekibine atanmış
+/// görevleri görür ve yürütür. Veriler demo oturumundadır.
 class FieldOperationsScreen extends StatelessWidget {
-  const FieldOperationsScreen({super.key, required this.onLogout});
+  const FieldOperationsScreen({
+    super.key,
+    required this.onLogout,
+    this.user = _allTeamsUser,
+  });
   final ValueChanged<BuildContext> onLogout;
+  final AppUser user;
 
   @override
   Widget build(BuildContext context) {
@@ -35,11 +51,11 @@ class FieldOperationsScreen extends StatelessWidget {
                       child: Icon(Icons.engineering_outlined, color: _teal),
                     ),
                     const SizedBox(width: 10),
-                    const Expanded(
+                    Expanded(
                       child: Column(
                         crossAxisAlignment: CrossAxisAlignment.start,
                         children: [
-                          Text(
+                          const Text(
                             'Saha Görevlisi',
                             style: TextStyle(
                               color: Colors.white,
@@ -48,8 +64,12 @@ class FieldOperationsScreen extends StatelessWidget {
                             ),
                           ),
                           Text(
-                            'Demo · Tüm ekipler',
-                            style: TextStyle(
+                            user.department == null
+                                ? 'Demo · Tüm ekipler'
+                                : '${user.name} · ${user.department}',
+                            maxLines: 1,
+                            overflow: TextOverflow.ellipsis,
+                            style: const TextStyle(
                               color: Color(0xFFC4E6DF),
                               fontSize: 12,
                             ),
@@ -71,10 +91,10 @@ class FieldOperationsScreen extends StatelessWidget {
             ),
             Expanded(
               child: ListenableBuilder(
-                listenable: store,
+                listenable: Listenable.merge([store, AccessControl.instance]),
                 builder: (context, _) {
                   final jobs = {
-                    for (final t in store.tickets)
+                    for (final t in store.ticketsFor(user))
                       if (t.assignedTeam.isNotEmpty) t.id: t,
                   };
                   final history = store.fieldActivities.where(
@@ -128,13 +148,13 @@ class FieldOperationsScreen extends StatelessWidget {
                                         onTap: () => Navigator.of(context).push(
                                           MaterialPageRoute<void>(
                                             builder: (_) =>
-                                                _GroupPage(group: group),
+                                                _GroupPage(group: group, user: user),
                                           ),
                                         ),
                                       ),
                                       SizedBox(height: gap),
                                     ],
-                                    _CurrentTask(ticket: current),
+                                    _CurrentTask(ticket: current, user: user),
                                   ],
                                 ),
                               ),
@@ -162,6 +182,7 @@ class FieldOperationsScreen extends StatelessWidget {
                                         return _ActivityTile(
                                           ticket: t,
                                           activity: a,
+                                          user: user,
                                         );
                                       },
                                     ),
@@ -187,9 +208,11 @@ const _sectionStyle = TextStyle(
   fontWeight: FontWeight.w800,
 );
 
-void _openTask(BuildContext context, OperationTicket ticket) =>
+void _openTask(BuildContext context, OperationTicket ticket, AppUser user) =>
     Navigator.of(context).push(
-      MaterialPageRoute<void>(builder: (_) => _TaskDetail(ticketId: ticket.id)),
+      MaterialPageRoute<void>(
+        builder: (_) => _TaskDetail(ticketId: ticket.id, user: user),
+      ),
     );
 
 enum _TaskGroup {
@@ -210,16 +233,21 @@ enum _TaskGroup {
 }
 
 class _ActivityTile extends StatelessWidget {
-  const _ActivityTile({required this.ticket, required this.activity});
+  const _ActivityTile({
+    required this.ticket,
+    required this.activity,
+    required this.user,
+  });
   final OperationTicket ticket;
   final OperationActivity activity;
+  final AppUser user;
   @override
   Widget build(BuildContext context) => Material(
     color: Colors.white,
     borderRadius: BorderRadius.circular(14),
     child: InkWell(
       borderRadius: BorderRadius.circular(14),
-      onTap: () => _openTask(context, ticket),
+      onTap: () => _openTask(context, ticket, user),
       child: Padding(
         padding: const EdgeInsets.all(13),
         child: Row(
@@ -336,8 +364,9 @@ class _GroupTile extends StatelessWidget {
 }
 
 class _CurrentTask extends StatelessWidget {
-  const _CurrentTask({required this.ticket});
+  const _CurrentTask({required this.ticket, required this.user});
   final OperationTicket? ticket;
+  final AppUser user;
   @override
   Widget build(BuildContext context) {
     final t = ticket;
@@ -346,7 +375,7 @@ class _CurrentTask extends StatelessWidget {
       borderRadius: BorderRadius.circular(18),
       child: InkWell(
         key: const ValueKey('field-current'),
-        onTap: t == null ? null : () => _openTask(context, t),
+        onTap: t == null ? null : () => _openTask(context, t, user),
         borderRadius: BorderRadius.circular(18),
         child: Padding(
           padding: const EdgeInsets.all(14),
@@ -434,8 +463,9 @@ class _FocusLine extends StatelessWidget {
 }
 
 class _GroupPage extends StatefulWidget {
-  const _GroupPage({required this.group});
+  const _GroupPage({required this.group, required this.user});
   final _TaskGroup group;
+  final AppUser user;
   @override
   State<_GroupPage> createState() => _GroupPageState();
 }
@@ -458,7 +488,8 @@ class _GroupPageState extends State<_GroupPage> {
         listenable: OperationsStore.instance,
         builder: (context, _) {
           final jobs =
-              OperationsStore.instance.tickets
+              OperationsStore.instance
+                  .ticketsFor(widget.user)
                   .where(
                     (t) =>
                         t.assignedTeam.isNotEmpty &&
@@ -503,7 +534,7 @@ class _GroupPageState extends State<_GroupPage> {
               for (final ticket in jobs) ...[
                 _TaskCard(
                   ticket: ticket,
-                  onTap: () => _openTask(context, ticket),
+                  onTap: () => _openTask(context, ticket, widget.user),
                 ),
                 const SizedBox(height: 8),
               ],
@@ -705,8 +736,9 @@ class _SmallTag extends StatelessWidget {
 }
 
 class _TaskDetail extends StatefulWidget {
-  const _TaskDetail({required this.ticketId});
+  const _TaskDetail({required this.ticketId, required this.user});
   final String ticketId;
+  final AppUser user;
   @override
   State<_TaskDetail> createState() => _TaskDetailState();
 }
@@ -750,7 +782,7 @@ class _TaskDetailState extends State<_TaskDetail> {
       ),
     );
     if (!mounted || approved != true) return;
-    final sent = _store.submitForApproval(ticket.id, text);
+    final sent = _store.submitForApproval(ticket.id, text, by: widget.user);
     ScaffoldMessenger.of(context).showSnackBar(
       SnackBar(
         content: Text(
@@ -778,9 +810,9 @@ class _TaskDetailState extends State<_TaskDetail> {
       child: AnimatedBuilder(
         animation: _store,
         builder: (context, _) {
-          final matches = _store.tickets.where(
-            (item) => item.id == widget.ticketId,
-          );
+          final matches = _store
+              .ticketsFor(widget.user)
+              .where((item) => item.id == widget.ticketId);
           if (matches.isEmpty) {
             return const Center(child: Text('Görev bulunamadı.'));
           }
@@ -996,12 +1028,19 @@ class _TaskDetailState extends State<_TaskDetail> {
                 ),
               ],
               const SizedBox(height: 16),
-              if (ticket.status == OperationStatus.assigned)
+              if (!widget.user.can(Permission.workOnTasks))
+                const Center(
+                  child: Text(
+                    'Bu rolün görev üzerinde işlem yetkisi yok.',
+                    style: TextStyle(color: _muted, fontWeight: FontWeight.w700),
+                  ),
+                )
+              else if (ticket.status == OperationStatus.assigned)
                 SizedBox(
                   width: double.infinity,
                   child: FilledButton.icon(
                     onPressed: () {
-                      final started = _store.start(ticket.id);
+                      final started = _store.start(ticket.id, by: widget.user);
                       if (!started) {
                         ScaffoldMessenger.of(context).showSnackBar(
                           const SnackBar(

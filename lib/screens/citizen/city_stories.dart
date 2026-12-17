@@ -2,25 +2,10 @@ import 'dart:async';
 
 import 'package:flutter/material.dart';
 
-/// Görülme bilgisi bu uygulama oturumu boyunca saklanır.
-class CityStoryStore extends ChangeNotifier {
-  CityStoryStore._();
-  static final CityStoryStore instance = CityStoryStore._();
+import 'package:kentbag/providers/city_story_store.dart';
 
-  final Set<int> _viewed = <int>{};
+export 'package:kentbag/providers/city_story_store.dart';
 
-  bool isViewed(int index) => _viewed.contains(index);
-
-  void markViewed(int index) {
-    if (_viewed.add(index)) notifyListeners();
-  }
-
-  void reset() {
-    if (_viewed.isEmpty) return;
-    _viewed.clear();
-    notifyListeners();
-  }
-}
 
 class _Story {
   const _Story(

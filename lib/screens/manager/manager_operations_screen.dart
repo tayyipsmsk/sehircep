@@ -1,17 +1,35 @@
 import 'package:flutter/gestures.dart' show PointerDeviceKind;
 import 'package:flutter/material.dart';
 
-import 'operations_store.dart';
+import 'package:kentbag/core/access/access_rules.dart';
+import 'package:kentbag/providers/operations_store.dart';
+import 'package:kentbag/providers/organization_store.dart';
+import 'package:kentbag/screens/admin/admin_console_screen.dart';
 
 const _teal = Color(0xFF07575E);
 const _ink = Color(0xFF14383B);
 const _muted = Color(0xFF647779);
 const _page = Color(0xFFF2F7F6);
 
-/// Belediye operasyonlarına yönelik yönetici ekranı. Veriler demo oturumundadır.
+/// Varsayılan kullanıcı: tüm birimleri gören yönetici (testler ve önizleme için).
+const _fullAccessUser = AppUser(
+  id: 'demo-admin',
+  name: 'Yönetici',
+  email: 'admin@demo.com',
+  role: UserRole.systemAdmin,
+);
+
+/// Belediye operasyon paneli. Sistem Yöneticisi, Birim Yöneticisi ve Gözlemci
+/// aynı paneli kullanır; görünen talepler ve butonlar [user] yetkilerine göre
+/// belirlenir. Veriler demo oturumundadır.
 class ManagerOperationsScreen extends StatefulWidget {
-  const ManagerOperationsScreen({super.key, required this.onLogout});
+  const ManagerOperationsScreen({
+    super.key,
+    required this.onLogout,
+    this.user = _fullAccessUser,
+  });
   final ValueChanged<BuildContext> onLogout;
+  final AppUser user;
 
   @override
   State<ManagerOperationsScreen> createState() =>
@@ -23,7 +41,7 @@ class _ManagerOperationsScreenState extends State<ManagerOperationsScreen> {
 
   void _open(OperationTicket ticket) => Navigator.of(context).push(
     MaterialPageRoute<void>(
-      builder: (_) => _ManagerTicketDetail(id: ticket.id),
+      builder: (_) => _ManagerTicketDetail(id: ticket.id, user: widget.user),
     ),
   );
 
@@ -45,6 +63,7 @@ class _ManagerOperationsScreenState extends State<ManagerOperationsScreen> {
           title: title,
           status: status,
           onlyOpen: onlyOpen,
+          user: widget.user,
         ),
       ),
     );
@@ -55,15 +74,16 @@ class _ManagerOperationsScreenState extends State<ManagerOperationsScreen> {
     backgroundColor: _page,
     body: SafeArea(
       child: AnimatedBuilder(
-        animation: _store,
+        animation: Listenable.merge([_store, AccessControl.instance]),
         builder: (context, _) {
-          final tickets = _store.tickets;
+          final tickets = _store.ticketsFor(widget.user);
           final height = MediaQuery.sizeOf(context).height;
           final short =
               height / MediaQuery.textScalerOf(context).scale(1) < 600;
           return Column(
             children: [
               _ManagerHeader(
+                user: widget.user,
                 short: short,
                 onLogout: () => widget.onLogout(context),
               ),
@@ -71,7 +91,7 @@ class _ManagerOperationsScreenState extends State<ManagerOperationsScreen> {
                 child: LayoutBuilder(
                   builder: (context, constraints) => _overview(
                     tickets,
-                    compact: short || constraints.maxHeight < 650,
+                    compact: short || constraints.maxHeight < 700,
                     short: short,
                   ),
                 ),
@@ -103,7 +123,12 @@ class _ManagerOperationsScreenState extends State<ManagerOperationsScreen> {
     final inProgress = tickets
         .where((t) => t.status == OperationStatus.inProgress)
         .toList();
-    final recent = _store.activities.take(5).toList();
+    final visibleIds = {for (final t in tickets) t.id};
+    final recent = _store.activities
+        .where((a) => visibleIds.contains(a.ticketId))
+        .take(5)
+        .toList();
+    final showStats = widget.user.can(Permission.viewStatistics);
     return Padding(
       padding: EdgeInsets.fromLTRB(
         short ? 12 : 18,
@@ -148,6 +173,7 @@ class _ManagerOperationsScreenState extends State<ManagerOperationsScreen> {
               style: TextStyle(color: _muted, fontSize: 13),
             ),
           ],
+          if (showStats) ...[
           SizedBox(height: compact ? 8 : 16),
           Row(
             children: [
@@ -207,6 +233,7 @@ class _ManagerOperationsScreenState extends State<ManagerOperationsScreen> {
               ),
             ],
           ),
+          ],
           SizedBox(height: compact ? 12 : 20),
           Text(
             'Son İşlemler',
@@ -440,10 +467,12 @@ class _ManagerRecordsPage extends StatefulWidget {
     required this.title,
     required this.status,
     required this.onlyOpen,
+    required this.user,
   });
   final String title;
   final OperationStatus? status;
   final bool onlyOpen;
+  final AppUser user;
 
   @override
   State<_ManagerRecordsPage> createState() => _ManagerRecordsPageState();
@@ -490,7 +519,7 @@ class _ManagerRecordsPageState extends State<_ManagerRecordsPage> {
     body: AnimatedBuilder(
       animation: _store,
       builder: (context, _) {
-        final tickets = _filtered(_store.tickets);
+        final tickets = _filtered(_store.ticketsFor(widget.user));
         return ListView(
           padding: const EdgeInsets.fromLTRB(18, 8, 18, 28),
           children: [
@@ -556,7 +585,8 @@ class _ManagerRecordsPageState extends State<_ManagerRecordsPage> {
                     ticket: ticket,
                     onTap: () => Navigator.of(context).push(
                       MaterialPageRoute<void>(
-                        builder: (_) => _ManagerTicketDetail(id: ticket.id),
+                        builder: (_) =>
+                            _ManagerTicketDetail(id: ticket.id, user: widget.user),
                       ),
                     ),
                   ),
@@ -571,9 +601,33 @@ class _ManagerRecordsPageState extends State<_ManagerRecordsPage> {
 }
 
 class _ManagerHeader extends StatelessWidget {
-  const _ManagerHeader({required this.onLogout, required this.short});
+  const _ManagerHeader({
+    required this.user,
+    required this.onLogout,
+    required this.short,
+  });
+  final AppUser user;
   final VoidCallback onLogout;
   final bool short;
+
+  String get _title => switch (user.role) {
+    UserRole.systemAdmin => 'Sistem Yönetimi',
+    UserRole.unitManager => 'Birim Yönetimi',
+    UserRole.observer => 'Gözlemci Paneli',
+    _ => 'Yönetici Paneli',
+  };
+
+  String get _scope => switch (user.role) {
+    UserRole.unitManager => user.department ?? 'Birim atanmadı',
+    UserRole.observer => 'Salt okunur · Tüm birimler',
+    _ => 'Tüm birimler',
+  };
+
+  bool get _canManage =>
+      user.can(Permission.manageUsers) ||
+      user.can(Permission.manageRoles) ||
+      user.can(Permission.manageDepartments);
+
   @override
   Widget build(BuildContext context) => Container(
     width: double.infinity,
@@ -594,7 +648,9 @@ class _ManagerHeader extends StatelessWidget {
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
               Text(
-                'Yönetici Paneli',
+                _title,
+                maxLines: 1,
+                overflow: TextOverflow.ellipsis,
                 style: TextStyle(
                   color: Colors.white,
                   fontSize: short ? 18 : 20,
@@ -604,12 +660,27 @@ class _ManagerHeader extends StatelessWidget {
               ),
               const SizedBox(height: 3),
               Text(
-                short ? 'ŞEHİR' : 'ŞEHİR · Belediye Operasyonları',
+                short ? _scope : '${user.name} · $_scope',
+                maxLines: 1,
+                overflow: TextOverflow.ellipsis,
                 style: const TextStyle(color: Colors.white70, fontSize: 12),
               ),
             ],
           ),
         ),
+        if (_canManage)
+          IconButton(
+            onPressed: () => Navigator.of(context).push(
+              MaterialPageRoute<void>(
+                builder: (_) => AdminConsoleScreen(user: user),
+              ),
+            ),
+            tooltip: 'Yönetim',
+            icon: const Icon(
+              Icons.manage_accounts_outlined,
+              color: Colors.white,
+            ),
+          ),
         IconButton(
           onPressed: onLogout,
           tooltip: 'Çıkış Yap',
@@ -979,46 +1050,28 @@ class _DemoNotice extends StatelessWidget {
 }
 
 class _ManagerTicketDetail extends StatelessWidget {
-  const _ManagerTicketDetail({required this.id});
+  const _ManagerTicketDetail({required this.id, required this.user});
   final String id;
+  final AppUser user;
 
-  static const _teams = <String>[
-    'Fen İşleri',
-    'Elektrik ve Aydınlatma',
-    'Temizlik İşleri',
-    'Su ve Kanalizasyon',
-    'Park ve Bahçeler',
-    'Veteriner İşleri',
-    'Cenaze Hizmetleri',
-  ];
-
-  String _suggestedTeam(OperationTicket ticket) {
-    if (ticket.kind == OperationKind.funeral) return 'Cenaze Hizmetleri';
-    final category = ticket.category.toLowerCase();
-    if (category.contains('aydınlatma') || category.contains('elektrik')) {
-      return 'Elektrik ve Aydınlatma';
-    }
-    if (category.contains('çöp') ||
-        category.contains('temizlik') ||
-        category.contains('çevre')) {
-      return 'Temizlik İşleri';
-    }
-    if (category.contains('su') || category.contains('kanal')) {
-      return 'Su ve Kanalizasyon';
-    }
-    if (category.contains('park') ||
-        category.contains('bahçe') ||
-        category.contains('yeşil')) {
-      return 'Park ve Bahçeler';
-    }
-    if (category.contains('hayvan')) return 'Veteriner İşleri';
-    return 'Fen İşleri';
+  /// Tüm talepleri görebilen kullanıcı her birime, birim yöneticisi yalnızca
+  /// kendi birimine atama yapabilir.
+  List<String> get _teams {
+    final all = OrganizationStore.instance.departments;
+    if (user.can(Permission.viewAllTickets)) return all;
+    final own = user.department;
+    return [if (own != null && all.contains(own)) own];
   }
 
   Future<void> _assign(BuildContext context, OperationTicket ticket) async {
-    var selected = _teams.contains(ticket.assignedTeam)
+    final teams = _teams;
+    if (teams.isEmpty) return;
+    final suggested = suggestedDepartment(ticket);
+    var selected = teams.contains(ticket.assignedTeam)
         ? ticket.assignedTeam
-        : _suggestedTeam(ticket);
+        : teams.contains(suggested)
+        ? suggested
+        : teams.first;
     final team = await showDialog<String>(
       context: context,
       builder: (ctx) => StatefulBuilder(
@@ -1046,7 +1099,7 @@ class _ManagerTicketDetail extends StatelessWidget {
                 ),
                 isExpanded: true,
                 items: [
-                  for (final item in _teams)
+                  for (final item in teams)
                     DropdownMenuItem(
                       value: item,
                       child: Text(
@@ -1080,7 +1133,7 @@ class _ManagerTicketDetail extends StatelessWidget {
         ),
       ),
     );
-    if (team != null) OperationsStore.instance.assign(id, team);
+    if (team != null) OperationsStore.instance.assign(id, team, by: user);
   }
 
   Future<void> _returnForWork(BuildContext context) async {
@@ -1118,7 +1171,7 @@ class _ManagerTicketDetail extends StatelessWidget {
       ),
     );
     if (note != null && note.isNotEmpty) {
-      OperationsStore.instance.returnForWork(id, note);
+      OperationsStore.instance.returnForWork(id, note, by: user);
     }
   }
 
@@ -1127,16 +1180,24 @@ class _ManagerTicketDetail extends StatelessWidget {
     backgroundColor: _page,
     appBar: AppBar(backgroundColor: _page, title: const Text('Talep Detayı')),
     body: AnimatedBuilder(
-      animation: OperationsStore.instance,
+      animation: Listenable.merge([
+        OperationsStore.instance,
+        AccessControl.instance,
+      ]),
       builder: (context, _) {
-        final matches = OperationsStore.instance.tickets.where(
-          (t) => t.id == id,
-        );
+        final matches = OperationsStore.instance
+            .ticketsFor(user)
+            .where((t) => t.id == id);
         if (matches.isEmpty) {
           return const Center(child: Text('Talep bulunamadı.'));
         }
         final ticket = matches.first;
         final funeral = ticket.kind == OperationKind.funeral;
+        final canAssign = canActOnTicket(user, ticket, Permission.assignTickets);
+        final canReview = canActOnTicket(user, ticket, Permission.reviewTickets);
+        final readOnly =
+            !user.can(Permission.assignTickets) &&
+            !user.can(Permission.reviewTickets);
         return ListView(
           padding: const EdgeInsets.fromLTRB(18, 8, 18, 28),
           children: [
@@ -1291,16 +1352,20 @@ class _ManagerTicketDetail extends StatelessWidget {
               ],
             ),
             const SizedBox(height: 16),
-            if (ticket.status == OperationStatus.received ||
-                ticket.status == OperationStatus.assigned)
+            if (readOnly)
+              const _ReadOnlyNotice()
+            else if (canAssign &&
+                (ticket.status == OperationStatus.received ||
+                    ticket.status == OperationStatus.assigned))
               FilledButton.icon(
                 onPressed: () => _assign(context, ticket),
                 icon: const Icon(Icons.group_add_outlined),
                 label: const Text('Ekip Görevlendir'),
               ),
-            if (ticket.status == OperationStatus.awaitingApproval) ...[
+            if (canReview &&
+                ticket.status == OperationStatus.awaitingApproval) ...[
               FilledButton.icon(
-                onPressed: () => OperationsStore.instance.approve(id),
+                onPressed: () => OperationsStore.instance.approve(id, by: user),
                 icon: const Icon(Icons.check_circle_outline),
                 label: const Text('Tamamlanmayı Onayla'),
               ),
@@ -1404,6 +1469,31 @@ class _InfoLine extends StatelessWidget {
                 ),
               ),
             ],
+          ),
+        ),
+      ],
+    ),
+  );
+}
+
+class _ReadOnlyNotice extends StatelessWidget {
+  const _ReadOnlyNotice();
+  @override
+  Widget build(BuildContext context) => Container(
+    padding: const EdgeInsets.all(12),
+    decoration: BoxDecoration(
+      color: Colors.white,
+      borderRadius: BorderRadius.circular(13),
+      border: Border.all(color: const Color(0xFFD5E4E1)),
+    ),
+    child: const Row(
+      children: [
+        Icon(Icons.visibility_outlined, color: _teal, size: 20),
+        SizedBox(width: 8),
+        Expanded(
+          child: Text(
+            'Bu rol yalnızca görüntüleme yetkisine sahiptir; talepte değişiklik yapamaz.',
+            style: TextStyle(color: _ink, fontSize: 12, height: 1.3),
           ),
         ),
       ],

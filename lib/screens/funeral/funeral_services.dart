@@ -1,39 +1,12 @@
 import 'package:flutter/material.dart';
 
+import 'package:kentbag/models/funeral_request.dart';
+
+export 'package:kentbag/models/funeral_request.dart';
+
 const _teal = Color(0xFF07575E);
 const _background = Color(0xFFF7FAFA);
 
-/// A request stored only for the current demo session.
-@immutable
-class FuneralRequest {
-  const FuneralRequest({
-    required this.id,
-    required this.deceasedName,
-    required this.relationship,
-    required this.locationType,
-    required this.locationAddress,
-    required this.services,
-    required this.applicantName,
-    required this.phone,
-    required this.notes,
-    required this.tentAddress,
-    required this.tentDetails,
-    required this.createdAt,
-  });
-
-  final String id;
-  final String deceasedName;
-  final String relationship;
-  final String locationType;
-  final String locationAddress;
-  final List<String> services;
-  final String applicantName;
-  final String phone;
-  final String notes;
-  final String tentAddress;
-  final String tentDetails;
-  final DateTime createdAt;
-}
 
 class FuneralServicesScreen extends StatefulWidget {
   const FuneralServicesScreen({

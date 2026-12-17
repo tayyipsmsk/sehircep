@@ -1,18 +1,11 @@
 import 'package:flutter/foundation.dart';
 
-import 'funeral_requests_store.dart';
-import 'infrastructure_requests_store.dart';
+import 'package:kentbag/core/access/access_rules.dart';
+import 'package:kentbag/models/operation_ticket.dart';
+import 'package:kentbag/providers/funeral_requests_store.dart';
+import 'package:kentbag/providers/infrastructure_requests_store.dart';
 
-/// Bu durumlar yalnızca gösterim içindir; gerçek bir belediye servisine bağlı değildir.
-enum OperationKind { infrastructure, funeral }
-
-enum OperationStatus {
-  received,
-  assigned,
-  inProgress,
-  awaitingApproval,
-  completed,
-}
+export 'package:kentbag/models/operation_ticket.dart';
 
 const _ongoingExamples = [
   (id: 'demo-drain', title: 'Yağmur ızgarası temizliği', category: 'Su & Kanalizasyon',
@@ -28,72 +21,6 @@ const _ongoingExamples = [
    note: 'Alçalan dallar parkın yürüyüş yolunu kapatıyor.',
    fieldAction: 'Budama alanı güvenliğe alındı', minute: 15),
 ];
-
-/// Bir oturumda kaydedilen gerçek veya açıkça işaretlenmiş örnek işlem.
-@immutable
-class OperationActivity {
-  const OperationActivity({
-    required this.ticketId,
-    required this.label,
-    required this.time,
-    required this.isSample,
-  });
-
-  final String ticketId;
-  final String label;
-  final DateTime time;
-  final bool isSample;
-}
-
-/// Vatandaş ekranlarında bulunan alanları değiştirmeden oluşturulan işlem görünümü.
-@immutable
-class OperationTicket {
-  const OperationTicket({
-    required this.id,
-    required this.kind,
-    required this.title,
-    required this.category,
-    required this.address,
-    required this.description,
-    required this.createdAt,
-    required this.services,
-    required this.contactName,
-    required this.contactPhone,
-    required this.isSample,
-    required this.status,
-    required this.assignedTeam,
-    required this.staffNote,
-    required this.managerNote,
-    required this.locationType,
-    required this.tentAddress,
-    required this.tentDetails,
-    required this.deceasedName,
-    required this.relationship,
-    required this.previousReportTitle,
-  });
-
-  final String id;
-  final OperationKind kind;
-  final String title;
-  final String category;
-  final String address;
-  final String description;
-  final DateTime createdAt;
-  final List<String> services;
-  final String contactName;
-  final String contactPhone;
-  final bool isSample;
-  final OperationStatus status;
-  final String assignedTeam;
-  final String staffNote;
-  final String managerNote;
-  final String locationType;
-  final String tentAddress;
-  final String tentDetails;
-  final String deceasedName;
-  final String relationship;
-  final String? previousReportTitle;
-}
 
 class _Progress {
   _Progress({
@@ -336,6 +263,13 @@ class OperationsStore extends ChangeNotifier {
     ]);
   }
 
+  bool _allowed(AppUser? actor, OperationTicket ticket, Permission action) =>
+      actor == null || canActOnTicket(actor, ticket, action);
+
+  /// Kullanıcının görebildiği talepler.
+  List<OperationTicket> ticketsFor(AppUser user) =>
+      tickets.where((t) => canViewTicket(user, t)).toList(growable: false);
+
   OperationTicket? _find(String id) {
     for (final ticket in tickets) {
       if (ticket.id == id) return ticket;
@@ -346,9 +280,12 @@ class OperationsStore extends ChangeNotifier {
   /// Önceden silinmiş vatandaş kayıtları için null döner.
   OperationTicket? ticketById(String id) => _find(id);
 
-  bool assign(String id, String team) {
+  /// [by] verilirse işlem yetkisi ve talebi görme hakkı kontrol edilir
+  /// (Firestore'da aynı kural Security Rules ile uygulanacaktır).
+  bool assign(String id, String team, {AppUser? by}) {
     final ticket = _find(id);
     if (ticket == null ||
+        !_allowed(by, ticket, Permission.assignTickets) ||
         team.trim().isEmpty ||
         ticket.status == OperationStatus.completed) {
       return false;
@@ -361,9 +298,11 @@ class OperationsStore extends ChangeNotifier {
     return true;
   }
 
-  bool start(String id) {
+  bool start(String id, {AppUser? by}) {
     final ticket = _find(id);
-    if (ticket == null || ticket.status != OperationStatus.assigned) {
+    if (ticket == null ||
+        !_allowed(by, ticket, Permission.workOnTasks) ||
+        ticket.status != OperationStatus.assigned) {
       return false;
     }
     _progress[id]!.status = OperationStatus.inProgress;
@@ -372,9 +311,10 @@ class OperationsStore extends ChangeNotifier {
     return true;
   }
 
-  bool submitForApproval(String id, String note) {
+  bool submitForApproval(String id, String note, {AppUser? by}) {
     final ticket = _find(id);
     if (ticket == null ||
+        !_allowed(by, ticket, Permission.workOnTasks) ||
         ticket.status != OperationStatus.inProgress ||
         note.trim().isEmpty) {
       return false;
@@ -387,9 +327,11 @@ class OperationsStore extends ChangeNotifier {
     return true;
   }
 
-  bool approve(String id) {
+  bool approve(String id, {AppUser? by}) {
     final ticket = _find(id);
-    if (ticket == null || ticket.status != OperationStatus.awaitingApproval) {
+    if (ticket == null ||
+        !_allowed(by, ticket, Permission.reviewTickets) ||
+        ticket.status != OperationStatus.awaitingApproval) {
       return false;
     }
     _progress[id]!.status = OperationStatus.completed;
@@ -398,9 +340,10 @@ class OperationsStore extends ChangeNotifier {
     return true;
   }
 
-  bool returnForWork(String id, String note) {
+  bool returnForWork(String id, String note, {AppUser? by}) {
     final ticket = _find(id);
     if (ticket == null ||
+        !_allowed(by, ticket, Permission.reviewTickets) ||
         ticket.status != OperationStatus.awaitingApproval ||
         note.trim().isEmpty) {
       return false;

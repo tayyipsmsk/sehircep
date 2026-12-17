@@ -1,7 +1,7 @@
 import 'package:flutter/material.dart';
 
-import 'transit_card_store.dart';
-import 'transit_card_visual.dart';
+import 'package:kentbag/providers/transit_card_store.dart';
+import 'package:kentbag/widgets/transit_card_visual.dart';
 
 const _teal = Color(0xFF07575E);
 const _ink = Color(0xFF062E30);

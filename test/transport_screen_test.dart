@@ -1,6 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
-import 'package:kentbag/transport_screen.dart';
+import 'package:kentbag/screens/transport/transport_screen.dart';
 
 void main() {
   testWidgets('Ulaşım giriş ekranı üç hizmeti dar ekranda gösterir', (tester) async {

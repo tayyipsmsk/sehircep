@@ -1,25 +1,114 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
-import 'package:kentbag/main.dart';
-import 'package:kentbag/manager_operations_screen.dart';
-import 'package:kentbag/field_operations_screen.dart';
+import 'package:kentbag/app.dart';
+import 'package:kentbag/core/access/access_rules.dart';
+import 'package:kentbag/providers/operations_store.dart';
+import 'package:kentbag/providers/organization_store.dart';
+import 'package:kentbag/screens/admin/admin_console_screen.dart';
+import 'package:kentbag/screens/admin/user_management_screen.dart';
+import 'package:kentbag/screens/auth/login_screen.dart';
+import 'package:kentbag/screens/citizen/citizen_home.dart';
+import 'package:kentbag/screens/field/field_operations_screen.dart';
+import 'package:kentbag/screens/manager/manager_operations_screen.dart';
 
 void main() {
-  testWidgets('Demo girişinden yönetici ekranı açılır ve çıkış yapılır', (tester) async {
+  setUp(() {
+    OperationsStore.instance.reset();
+    AccessControl.instance.reset();
+    OrganizationStore.instance.reset();
+  });
+
+  Future<void> tapRole(WidgetTester tester, String title) async {
     await tester.pumpWidget(const SmartCityApp());
-    await tester.scrollUntilVisible(find.text('Yönetici'), 200, scrollable: find.byType(Scrollable).first);
-    await tester.tap(find.text('Yönetici'));
+    await tester.scrollUntilVisible(
+      find.text(title),
+      200,
+      scrollable: find.byType(Scrollable).first,
+    );
+    await tester.tap(find.text(title));
     await tester.pumpAndSettle();
+  }
+
+  testWidgets('Giriş ekranında beş rol için hızlı giriş butonu vardır', (
+    tester,
+  ) async {
+    await tester.pumpWidget(const SmartCityApp());
+    for (final title in [
+      'Vatandaş',
+      'Sistem Yöneticisi',
+      'Birim Yöneticisi',
+      'Saha Ekibi',
+      'Gözlemci',
+    ]) {
+      expect(find.text(title), findsOneWidget, reason: title);
+    }
+  });
+
+  testWidgets('Sistem Yöneticisi paneli açar, yönetime girer ve çıkar', (
+    tester,
+  ) async {
+    await tapRole(tester, 'Sistem Yöneticisi');
     expect(find.byType(ManagerOperationsScreen), findsOneWidget);
+    expect(find.text('Sistem Yönetimi'), findsOneWidget);
+    await tester.tap(find.byTooltip('Yönetim'));
+    await tester.pumpAndSettle();
+    expect(find.byType(AdminConsoleScreen), findsOneWidget);
+    await tester.tap(find.byKey(const ValueKey('admin-users')));
+    await tester.pumpAndSettle();
+    expect(find.byType(UserManagementScreen), findsOneWidget);
+    expect(find.text('Zeynep D.'), findsOneWidget);
+    await tester.pageBack();
+    await tester.pumpAndSettle();
+    await tester.pageBack();
+    await tester.pumpAndSettle();
     await tester.tap(find.byTooltip('Çıkış Yap'));
     await tester.pumpAndSettle();
     expect(find.byType(LoginScreen), findsOneWidget);
   });
-  testWidgets('Demo girişinden saha ekranı açılır', (tester) async {
-    await tester.pumpWidget(const SmartCityApp());
-    await tester.scrollUntilVisible(find.text('Saha Ekibi'), 200, scrollable: find.byType(Scrollable).first);
-    await tester.tap(find.text('Saha Ekibi'));
-    await tester.pumpAndSettle();
+
+  testWidgets(
+    'Birim Yöneticisi yalnızca kendi birimini görür, yönetime giremez',
+    (tester) async {
+      await tapRole(tester, 'Birim Yöneticisi');
+      expect(find.text('Birim Yönetimi'), findsOneWidget);
+      expect(find.byTooltip('Yönetim'), findsNothing);
+      final unit = OrganizationStore.instance.userByEmail('yonetici@demo.com')!;
+      final visible = OperationsStore.instance.ticketsFor(unit);
+      expect(visible, isNotEmpty);
+      expect(
+        visible.every((t) => responsibleDepartment(t) == 'Fen İşleri'),
+        isTrue,
+      );
+    },
+  );
+
+  testWidgets('Saha Ekibi kendi ekibinin ekranını açar', (tester) async {
+    await tapRole(tester, 'Saha Ekibi');
     expect(find.byType(FieldOperationsScreen), findsOneWidget);
+    expect(find.textContaining('Fen İşleri'), findsWidgets);
+  });
+
+  testWidgets('Gözlemci salt okunur paneli görür', (tester) async {
+    await tapRole(tester, 'Gözlemci');
+    expect(find.text('Gözlemci Paneli'), findsOneWidget);
+    expect(find.byTooltip('Yönetim'), findsNothing);
+  });
+
+  testWidgets('Vatandaş hızlı girişi ana sayfayı açar', (tester) async {
+    await tapRole(tester, 'Vatandaş');
+    expect(find.byType(CitizenHomeScreen), findsOneWidget);
+  });
+
+  testWidgets('Pasif hesap e-postayla giriş yapamaz', (tester) async {
+    final org = OrganizationStore.instance;
+    final user = org.userByEmail('usta@demo.com')!;
+    expect(org.updateUser(user.copyWith(active: false)), isNull);
+    await tester.pumpWidget(const SmartCityApp());
+    await tester.enterText(find.byType(TextFormField).at(0), 'usta@demo.com');
+    await tester.enterText(find.byType(TextFormField).at(1), '123456');
+    await tester.tap(find.text('Giriş yap'));
+    await tester.pumpAndSettle();
+    expect(find.byType(LoginScreen), findsOneWidget);
+    expect(find.textContaining('pasif'), findsOneWidget);
   });
 }

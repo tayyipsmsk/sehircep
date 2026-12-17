@@ -1,10 +1,10 @@
 import 'package:flutter/material.dart';
 
-import 'citizen_home.dart' show CitizenHomeScreen;
-import 'infrastructure_report.dart' show InfrastructureReportScreen;
-import 'map_report_detail.dart';
-import 'profile_screen.dart';
-import 'main.dart' show MyRequestsScreen;
+import 'package:kentbag/screens/citizen/citizen_home.dart' show CitizenHomeScreen;
+import 'package:kentbag/screens/citizen/infrastructure_report.dart' show InfrastructureReportScreen;
+import 'package:kentbag/screens/citizen/map_report_detail.dart';
+import 'package:kentbag/screens/profile/profile_screen.dart';
+import 'package:kentbag/screens/citizen/my_requests_screen.dart';
 
 const _teal = Color(0xFF07575E);
 
