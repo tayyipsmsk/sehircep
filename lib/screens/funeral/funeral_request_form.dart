@@ -5,6 +5,7 @@ import 'package:kentbag/models/funeral_request.dart';
 import 'package:kentbag/providers/session_store.dart';
 import 'package:kentbag/screens/citizen/my_requests_screen.dart';
 import 'package:kentbag/screens/funeral/funeral_widgets.dart';
+import 'package:kentbag/widgets/app_surfaces.dart';
 import 'package:kentbag/widgets/report_status_chip.dart';
 
 /// Cenaze ve defin talebi: vefat eden kişi, hizmetler, iletişim ve onay.
@@ -330,7 +331,7 @@ class _FuneralRequestFormScreenState extends State<FuneralRequestFormScreen> {
       runSpacing: 8,
       children: [
         for (final relationship in _relationships)
-          FuneralChoiceChip(
+          AppChoiceChip(
             label: relationship,
             selected: _relationship == relationship,
             onSelected: () => setState(() => _relationship = relationship),
@@ -345,7 +346,7 @@ class _FuneralRequestFormScreenState extends State<FuneralRequestFormScreen> {
       runSpacing: 8,
       children: [
         for (final (location, icon) in _locations)
-          FuneralChoiceChip(
+          AppChoiceChip(
             label: location,
             icon: icon,
             selected: _locationType == location,
@@ -439,11 +440,11 @@ class _FuneralRequestFormScreenState extends State<FuneralRequestFormScreen> {
       ),
     ),
     const SizedBox(height: 14),
-    FuneralPanel(
+    AppPanel(
       padding: const EdgeInsets.fromLTRB(14, 12, 8, 12),
       child: Row(
         children: [
-          const FuneralTintedIcon(Icons.feed_outlined, size: 40),
+          const TintedIcon(Icons.feed_outlined, size: 40),
           const SizedBox(width: 12),
           const Expanded(
             child: Column(
@@ -478,7 +479,7 @@ class _FuneralRequestFormScreenState extends State<FuneralRequestFormScreen> {
       ),
     ),
     const SizedBox(height: 14),
-    FuneralPanel(
+    AppPanel(
       padding: const EdgeInsets.fromLTRB(14, 14, 14, 10),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
@@ -492,22 +493,22 @@ class _FuneralRequestFormScreenState extends State<FuneralRequestFormScreen> {
             ),
           ),
           const SizedBox(height: 6),
-          FuneralInfoRow(
+          InfoRow(
             icon: Icons.person_outline_rounded,
             label: 'Vefat eden',
             value: _deceasedController.text.trim(),
           ),
-          FuneralInfoRow(
+          InfoRow(
             icon: Icons.family_restroom_outlined,
             label: 'Yakınlık',
             value: _relationship ?? '',
           ),
-          FuneralInfoRow(
+          InfoRow(
             icon: Icons.location_on_outlined,
             label: 'Bulunduğu yer',
             value: '$_locationType · ${_addressController.text.trim()}',
           ),
-          FuneralInfoRow(
+          InfoRow(
             icon: Icons.checklist_rounded,
             label: 'Hizmetler',
             value: _services
@@ -516,7 +517,7 @@ class _FuneralRequestFormScreenState extends State<FuneralRequestFormScreen> {
                 .join('\n'),
           ),
           if (_tentSelected)
-            FuneralInfoRow(
+            InfoRow(
               icon: Icons.festival_outlined,
               label: 'Taziye adresi',
               value: _tentAddressController.text.trim(),

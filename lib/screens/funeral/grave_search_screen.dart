@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 
 import 'package:kentbag/core/theme/app_brand.dart';
 import 'package:kentbag/screens/funeral/funeral_widgets.dart';
+import 'package:kentbag/widgets/app_surfaces.dart';
 import 'package:kentbag/widgets/empty_state_view.dart';
 
 /// İsimle mezar yeri arama. Giriş yapmadan kullanılabilir.
@@ -128,7 +129,7 @@ class _GraveSearchScreenState extends State<GraveSearchScreen> {
                   runSpacing: 8,
                   children: [
                     for (final cemetery in _cemeteries)
-                      FuneralChoiceChip(
+                      AppChoiceChip(
                         label: cemetery,
                         selected: _cemetery == cemetery,
                         onSelected: () => setState(() => _cemetery = cemetery),
@@ -136,9 +137,7 @@ class _GraveSearchScreenState extends State<GraveSearchScreen> {
                   ],
                 ),
                 const SizedBox(height: 10),
-                const FuneralSampleBadge(
-                  'Örnek kayıtları görmek için “örnek” yazın.',
-                ),
+                const SampleNote('Örnek kayıtları görmek için “örnek” yazın.'),
                 const SizedBox(height: 8),
                 if (!searching)
                   const EmptyStateView(
@@ -209,7 +208,7 @@ class _GraveCard extends StatelessWidget {
   final _Grave grave;
 
   @override
-  Widget build(BuildContext context) => FuneralPanel(
+  Widget build(BuildContext context) => AppPanel(
     margin: const EdgeInsets.only(bottom: 12),
     child: Column(
       crossAxisAlignment: CrossAxisAlignment.start,

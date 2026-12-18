@@ -111,5 +111,5 @@ abstract final class SignInReason {
   static const funeral =
       'Cenaze hizmeti talebi oluşturmak için hesabınızla giriş yapmanız gerekir. Vefat ilanlarını ve mezar yeri aramasını giriş yapmadan kullanabilirsiniz.';
   static const transitCard =
-      'Ulaşım kartınızı ve bakiyenizi görmek için hesabınızla giriş yapın.';
+      'Ulaşım kartınızı ve bakiyenizi görmek için hesabınızla giriş yapın. Hatları ve durakları giriş yapmadan kullanabilirsiniz.';
 }

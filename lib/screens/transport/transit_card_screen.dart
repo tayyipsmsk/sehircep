@@ -1,14 +1,12 @@
 import 'package:flutter/material.dart';
 
+import 'package:kentbag/core/theme/app_brand.dart';
 import 'package:kentbag/providers/transit_card_store.dart';
+import 'package:kentbag/screens/transport/transport_widgets.dart';
+import 'package:kentbag/widgets/app_surfaces.dart';
 import 'package:kentbag/widgets/transit_card_visual.dart';
 
-const _teal = Color(0xFF07575E);
-const _ink = Color(0xFF062E30);
-const _mint = Color(0xFFD8F2EA);
-const _background = Color(0xFFECF8F4);
-
-/// Ulaşım kartı, gerçek servis bağlanana kadar oturumluk demo verisi kullanır.
+/// Ulaşım kartı; gerçek kart servisi bağlanana kadar örnek veri kullanır.
 class TransitCardScreen extends StatelessWidget {
   const TransitCardScreen({super.key});
 
@@ -16,8 +14,11 @@ class TransitCardScreen extends StatelessWidget {
     final remove = await showDialog<bool>(
       context: context,
       builder: (context) => AlertDialog(
-        title: const Text('Örnek kartı kaldır'),
-        content: const Text('Demo kartı bu oturumdan kaldırmak ister misiniz?'),
+        title: const Text('Kartı kaldır'),
+        content: const Text(
+          'Kart hesabınızdan kaldırılacak. İstediğiniz zaman yeniden '
+          'ekleyebilirsiniz.',
+        ),
         actions: [
           TextButton(
             onPressed: () => Navigator.pop(context, false),
@@ -35,51 +36,20 @@ class TransitCardScreen extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) => Scaffold(
-    backgroundColor: _background,
+    backgroundColor: AppBrand.background,
+    appBar: transportAppBar('Ulaşım Kartım'),
     body: SafeArea(
-      child: Column(
-        children: [
-          Padding(
-            padding: const EdgeInsets.fromLTRB(8, 4, 18, 8),
-            child: Row(
-              children: [
-                IconButton(
-                  tooltip: 'Geri',
-                  onPressed: () => Navigator.of(context).pop(),
-                  icon: const Icon(Icons.arrow_back_rounded, color: _ink),
-                ),
-                const Expanded(
-                  child: Text(
-                    'Ulaşım Kartım',
-                    maxLines: 1,
-                    overflow: TextOverflow.ellipsis,
-                    style: TextStyle(
-                      color: _ink,
-                      fontSize: 23,
-                      fontWeight: FontWeight.w800,
-                    ),
-                  ),
-                ),
-                const Text(
-                  'ŞEHİR',
-                  style: TextStyle(
-                    color: _teal,
-                    fontSize: 19,
-                    fontWeight: FontWeight.w900,
-                  ),
-                ),
-              ],
-            ),
+      top: false,
+      child: Center(
+        child: ConstrainedBox(
+          constraints: const BoxConstraints(maxWidth: 600),
+          child: ListenableBuilder(
+            listenable: TransitCardStore.instance,
+            builder: (context, _) => TransitCardStore.instance.hasCard
+                ? _AddedCard(onManage: () => _manageCard(context))
+                : const _EmptyCard(),
           ),
-          Expanded(
-            child: AnimatedBuilder(
-              animation: TransitCardStore.instance,
-              builder: (context, _) => TransitCardStore.instance.hasCard
-                  ? _AddedCard(onManage: () => _manageCard(context))
-                  : const _EmptyCard(),
-            ),
-          ),
-        ],
+        ),
       ),
     ),
   );
@@ -87,10 +57,11 @@ class TransitCardScreen extends StatelessWidget {
 
 class _EmptyCard extends StatelessWidget {
   const _EmptyCard();
+
   @override
   Widget build(BuildContext context) => LayoutBuilder(
     builder: (context, constraints) => SingleChildScrollView(
-      padding: const EdgeInsets.fromLTRB(20, 12, 20, 28),
+      padding: const EdgeInsets.fromLTRB(24, 12, 24, 28),
       child: ConstrainedBox(
         constraints: BoxConstraints(minHeight: constraints.maxHeight - 40),
         child: Column(
@@ -98,47 +69,54 @@ class _EmptyCard extends StatelessWidget {
           children: [
             Image.asset(
               'assets/images/transit_card_empty.png',
-              height: 190,
+              height: 180,
               fit: BoxFit.contain,
             ),
-            const SizedBox(height: 25),
+            const SizedBox(height: 24),
             const Text(
               'Henüz kart eklenmedi',
               textAlign: TextAlign.center,
               style: TextStyle(
-                color: _ink,
-                fontSize: 24,
+                color: AppBrand.ink,
+                fontSize: 22,
                 fontWeight: FontWeight.w800,
               ),
             ),
-            const SizedBox(height: 14),
+            const SizedBox(height: 10),
             const Text(
-              'Ulaşım kartınızı ekleyerek bilgilerinizi görüntüleyin.',
+              'Ulaşım kartınızı ekleyerek bakiyenizi ve son işlemlerinizi '
+              'görüntüleyin.',
               textAlign: TextAlign.center,
               style: TextStyle(
-                color: Color(0xFF526061),
-                fontSize: 15,
+                color: AppBrand.muted,
+                fontSize: 14.5,
                 height: 1.4,
               ),
             ),
-            const SizedBox(height: 25),
+            const SizedBox(height: 24),
             SizedBox(
               width: double.infinity,
               child: FilledButton.icon(
                 onPressed: () => TransitCardStore.instance.addDemoCard(),
                 icon: const Icon(Icons.add_card_rounded),
-                label: const Text('Kart Ekle'),
+                label: const Text(
+                  'Kart Ekle',
+                  style: TextStyle(fontWeight: FontWeight.w800),
+                ),
                 style: FilledButton.styleFrom(
-                  backgroundColor: _teal,
-                  padding: const EdgeInsets.symmetric(vertical: 16),
+                  backgroundColor: AppBrand.primaryDark,
+                  padding: const EdgeInsets.symmetric(vertical: 15),
+                  shape: RoundedRectangleBorder(
+                    borderRadius: BorderRadius.circular(14),
+                  ),
                 ),
               ),
             ),
             const SizedBox(height: 10),
             const Text(
-              'Demo için örnek kart eklenir.',
+              'Şimdilik örnek bir kart eklenir.',
               textAlign: TextAlign.center,
-              style: TextStyle(color: Color(0xFF526061), fontSize: 12),
+              style: TextStyle(color: AppBrand.muted, fontSize: 12),
             ),
           ],
         ),
@@ -149,34 +127,45 @@ class _EmptyCard extends StatelessWidget {
 
 class _AddedCard extends StatelessWidget {
   const _AddedCard({required this.onManage});
+
   final VoidCallback onManage;
+
+  /// Örnek son işlemler: (başlık, ayrıntı, zaman, tutar, yükleme mi).
+  static const _transactions = [
+    ('Biniş', '101 · Merkez – Üniversite', 'Bugün 08.12', '−17,50 ₺', false),
+    ('Biniş', '102 · Meydan – Hastane', 'Dün 17.40', '−17,50 ₺', false),
+    ('Bakiye yükleme', 'Mobil uygulama', '2 gün önce', '+100,00 ₺', true),
+  ];
 
   @override
   Widget build(BuildContext context) => ListView(
-    padding: const EdgeInsets.fromLTRB(16, 10, 16, 26),
+    padding: const EdgeInsets.fromLTRB(20, 8, 20, 26),
     children: [
       TransitCardVisual(balanceLabel: TransitCardStore.instance.balanceLabel),
-      const SizedBox(height: 16),
+      const SizedBox(height: 14),
       Row(
         children: [
           Expanded(
-            child: _ActionCard(
+            child: _ActionButton(
               icon: Icons.add_card_rounded,
               title: 'Bakiye Yükle',
               onTap: () {
-                ScaffoldMessenger.of(context).showSnackBar(
-                  const SnackBar(
-                    content: Text(
-                      'Bakiye yüklemek için ulaşım kartı ve ödeme bağlantısı gerekli. Demo bakiyesi değişmez.',
+                ScaffoldMessenger.of(context)
+                  ..hideCurrentSnackBar()
+                  ..showSnackBar(
+                    const SnackBar(
+                      content: Text(
+                        'Bakiye yükleme, ödeme altyapısı bağlandığında '
+                        'kullanılabilecek.',
+                      ),
                     ),
-                  ),
-                );
+                  );
               },
             ),
           ),
-          const SizedBox(width: 12),
+          const SizedBox(width: 10),
           Expanded(
-            child: _ActionCard(
+            child: _ActionButton(
               icon: Icons.settings_outlined,
               title: 'Kartı Yönet',
               onTap: onManage,
@@ -188,91 +177,150 @@ class _AddedCard extends StatelessWidget {
       const Text(
         'Son İşlemler',
         style: TextStyle(
-          color: _ink,
-          fontSize: 20,
+          color: AppBrand.ink,
+          fontSize: 18,
           fontWeight: FontWeight.w800,
         ),
       ),
       const SizedBox(height: 10),
-      Container(
-        width: double.infinity,
-        padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 24),
-        decoration: BoxDecoration(
-          color: Colors.white,
-          borderRadius: BorderRadius.circular(16),
-          border: Border.all(color: const Color(0xFFD4E2DE)),
-        ),
-        child: const Column(
+      AppPanel(
+        padding: const EdgeInsets.fromLTRB(14, 4, 14, 4),
+        child: Column(
           children: [
-            Icon(
-              Icons.directions_bus_filled_outlined,
-              color: Color(0xFF9EABAA),
-              size: 36,
-            ),
-            SizedBox(height: 8),
-            Text(
-              'İşlem bilgisi henüz görüntülenemiyor.',
-              textAlign: TextAlign.center,
-              style: TextStyle(color: Color(0xFF526061), fontSize: 14),
-            ),
-          ],
-        ),
-      ),
-      const SizedBox(height: 14),
-      Container(
-        padding: const EdgeInsets.all(13),
-        decoration: BoxDecoration(
-          color: _mint,
-          borderRadius: BorderRadius.circular(12),
-        ),
-        child: const Row(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            Icon(Icons.info_outline_rounded, color: _teal, size: 22),
-            SizedBox(width: 10),
-            Expanded(
-              child: Text(
-                'Kart ve bakiye örnektir. Gerçek bakiye ve işlemler için bağlantı gerekli.',
-                style: TextStyle(color: _ink, fontSize: 13, height: 1.3),
+            for (var i = 0; i < _transactions.length; i++)
+              _TransactionRow(
+                title: _transactions[i].$1,
+                detail: _transactions[i].$2,
+                time: _transactions[i].$3,
+                amount: _transactions[i].$4,
+                topUp: _transactions[i].$5,
+                divider: i > 0,
               ),
-            ),
           ],
         ),
       ),
+      const SizedBox(height: 10),
+      const SampleNote('Kart, bakiye ve işlemler örnektir.'),
     ],
   );
 }
 
-class _ActionCard extends StatelessWidget {
-  const _ActionCard({
+class _TransactionRow extends StatelessWidget {
+  const _TransactionRow({
+    required this.title,
+    required this.detail,
+    required this.time,
+    required this.amount,
+    required this.topUp,
+    required this.divider,
+  });
+
+  final String title;
+  final String detail;
+  final String time;
+  final String amount;
+  final bool topUp;
+  final bool divider;
+
+  @override
+  Widget build(BuildContext context) => Container(
+    padding: const EdgeInsets.symmetric(vertical: 11),
+    decoration: BoxDecoration(
+      border: divider
+          ? const Border(top: BorderSide(color: AppBrand.cardBorder))
+          : null,
+    ),
+    child: Row(
+      children: [
+        TintedIcon(
+          topUp
+              ? Icons.account_balance_wallet_outlined
+              : Icons.directions_bus_outlined,
+          size: 38,
+        ),
+        const SizedBox(width: 12),
+        Expanded(
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Text(
+                title,
+                style: const TextStyle(
+                  color: AppBrand.ink,
+                  fontSize: 14,
+                  fontWeight: FontWeight.w800,
+                ),
+              ),
+              const SizedBox(height: 1),
+              Text(
+                detail,
+                maxLines: 1,
+                overflow: TextOverflow.ellipsis,
+                style: const TextStyle(color: AppBrand.muted, fontSize: 12),
+              ),
+            ],
+          ),
+        ),
+        const SizedBox(width: 8),
+        Column(
+          crossAxisAlignment: CrossAxisAlignment.end,
+          children: [
+            Text(
+              amount,
+              style: TextStyle(
+                color: topUp ? const Color(0xFF398B61) : AppBrand.ink,
+                fontSize: 14,
+                fontWeight: FontWeight.w800,
+              ),
+            ),
+            const SizedBox(height: 1),
+            Text(
+              time,
+              style: const TextStyle(color: AppBrand.muted, fontSize: 11.5),
+            ),
+          ],
+        ),
+      ],
+    ),
+  );
+}
+
+class _ActionButton extends StatelessWidget {
+  const _ActionButton({
     required this.icon,
     required this.title,
     required this.onTap,
   });
+
   final IconData icon;
   final String title;
   final VoidCallback onTap;
+
   @override
   Widget build(BuildContext context) => Material(
-    color: Colors.white,
-    borderRadius: BorderRadius.circular(15),
-    elevation: 1,
+    color: AppBrand.card,
+    shape: RoundedRectangleBorder(
+      borderRadius: BorderRadius.circular(16),
+      side: const BorderSide(color: AppBrand.cardBorder),
+    ),
     child: InkWell(
-      borderRadius: BorderRadius.circular(15),
+      borderRadius: BorderRadius.circular(16),
       onTap: onTap,
       child: Padding(
-        padding: const EdgeInsets.symmetric(horizontal: 4, vertical: 16),
-        child: Column(
+        padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 14),
+        child: Row(
+          mainAxisAlignment: MainAxisAlignment.center,
           children: [
-            Icon(icon, color: _ink, size: 29),
-            const SizedBox(height: 6),
-            Text(
-              title,
-              textAlign: TextAlign.center,
-              style: const TextStyle(
-                color: _ink,
-                fontWeight: FontWeight.w800,
-                fontSize: 14,
+            Icon(icon, color: AppBrand.primaryDark, size: 22),
+            const SizedBox(width: 8),
+            Flexible(
+              child: Text(
+                title,
+                style: const TextStyle(
+                  color: AppBrand.ink,
+                  fontWeight: FontWeight.w800,
+                  fontSize: 14,
+                ),
               ),
             ),
           ],

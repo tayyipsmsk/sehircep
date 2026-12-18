@@ -1,47 +1,22 @@
 import 'package:flutter/material.dart';
 
-const _teal = Color(0xFF07575E);
-const _ink = Color(0xFF062E30);
-const _mint = Color(0xFFD8F2EA);
-const _background = Color(0xFFECF8F4);
+import 'package:kentbag/core/theme/app_brand.dart';
+import 'package:kentbag/screens/transport/transport_line_detail.dart';
+import 'package:kentbag/screens/transport/transport_samples.dart';
+import 'package:kentbag/screens/transport/transport_widgets.dart';
+import 'package:kentbag/widgets/app_surfaces.dart';
+import 'package:kentbag/widgets/empty_state_view.dart';
 
-// Konumlar, duraklar ve hatlar yalnızca arayüzü göstermek için örnektir.
-class _Stop {
-  const _Stop(this.name, this.x, this.y);
-  final String name;
-  final double x;
-  final double y;
+/// Durağa gelen bir hat: yönü ve örnek varış süresi.
+class _Arrival {
+  const _Arrival(this.line, {required this.returnTrip, required this.minutes});
+
+  final TransitLine line;
+  final bool returnTrip;
+  final int minutes;
 }
 
-const _stops = [
-  _Stop('Merkez Meydanı', .18, .71),
-  _Stop('Belediye', .47, .52),
-  _Stop('Üniversite', .78, .27),
-  _Stop('Şehir Hastanesi', .77, .70),
-];
-
-class _Line {
-  const _Line(this.name, this.stops);
-  final String name;
-  final List<String> stops;
-}
-
-const _lines = [
-  _Line('101 · Merkez – Üniversite', [
-    'Merkez Meydanı',
-    'Belediye',
-    'Üniversite',
-  ]),
-  _Line('102 · Meydan – Hastane', [
-    'Merkez Meydanı',
-    'Belediye',
-    'Şehir Hastanesi',
-  ]),
-];
-
-String _searchKey(String text) =>
-    text.replaceAll('İ', 'i').replaceAll('I', 'ı').toLowerCase();
-
+/// Biniş (ve isteğe bağlı iniş) durağı seçilerek gelen hatlar listelenir.
 class TransportStopsScreen extends StatefulWidget {
   const TransportStopsScreen({super.key});
 
@@ -53,8 +28,8 @@ class _TransportStopsScreenState extends State<TransportStopsScreen> {
   final _search = TextEditingController();
   final _resultsKey = GlobalKey();
   String _query = '';
-  _Stop? _boarding;
-  _Stop? _destination;
+  TransitStop? _boarding;
+  TransitStop? _destination;
   bool _selectDestination = false;
   bool _showResults = false;
 
@@ -64,12 +39,16 @@ class _TransportStopsScreenState extends State<TransportStopsScreen> {
     super.dispose();
   }
 
-  void _select(_Stop stop) {
+  void _select(TransitStop stop) {
     if ((_selectDestination && _boarding == stop) ||
         (!_selectDestination && _destination == stop)) {
-      ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(content: Text('Biniş ve iniş durakları farklı olmalı.')),
-      );
+      ScaffoldMessenger.of(context)
+        ..hideCurrentSnackBar()
+        ..showSnackBar(
+          const SnackBar(
+            content: Text('Biniş ve iniş durakları farklı olmalı.'),
+          ),
+        );
       return;
     }
     setState(() {
@@ -77,6 +56,8 @@ class _TransportStopsScreenState extends State<TransportStopsScreen> {
         _destination = stop;
       } else {
         _boarding = stop;
+        // Biniş seçildikten sonra sıradaki seçim iniş durağıdır.
+        if (_destination == null) _selectDestination = true;
       }
       _showResults = false;
       _query = '';
@@ -85,14 +66,35 @@ class _TransportStopsScreenState extends State<TransportStopsScreen> {
     FocusScope.of(context).unfocus();
   }
 
-  List<_Line> get _matchingLines => _lines.where((line) {
-    if (_boarding == null || !line.stops.contains(_boarding!.name)) {
-      return false;
+  /// Seçilen durağa gelen hatlar, en yakın varıştan başlayarak.
+  List<_Arrival> get _arrivals {
+    final boarding = _boarding;
+    if (boarding == null) return const [];
+    final result = <_Arrival>[];
+    for (final line in transitLines) {
+      final from = line.stops.indexOf(boarding.name);
+      if (from == -1) continue;
+      final directions = <bool>[];
+      if (_destination != null) {
+        final to = line.stops.indexOf(_destination!.name);
+        if (to == -1) continue;
+        directions.add(to < from);
+      } else {
+        if (from < line.stops.length - 1) directions.add(false);
+        if (from > 0) directions.add(true);
+      }
+      for (final returnTrip in directions) {
+        var minutes =
+            (line.sampleArrivalMinutes + (returnTrip ? 6 : 0) + from * 3) %
+            line.headwayMinutes;
+        if (minutes == 0) minutes = line.headwayMinutes;
+        result.add(_Arrival(line, returnTrip: returnTrip, minutes: minutes));
+      }
     }
-    return _destination == null || line.stops.contains(_destination!.name);
-  }).toList();
+    return result..sort((a, b) => a.minutes.compareTo(b.minutes));
+  }
 
-  void _showMatchingLines() {
+  void _showArrivals() {
     FocusScope.of(context).unfocus();
     setState(() => _showResults = true);
     WidgetsBinding.instance.addPostFrameCallback((_) {
@@ -107,86 +109,54 @@ class _TransportStopsScreenState extends State<TransportStopsScreen> {
 
   @override
   Widget build(BuildContext context) {
-    final matches = _stops
-        .where((s) => _searchKey(s.name).contains(_searchKey(_query.trim())))
+    final query = transitSearchKey(_query);
+    final matches = transitStops
+        .where((stop) => transitSearchKey(stop.name).contains(query))
         .toList();
     return Scaffold(
-      backgroundColor: _background,
+      backgroundColor: AppBrand.background,
+      appBar: transportAppBar('Duraklar'),
       body: SafeArea(
-        child: Column(
-          children: [
-            Padding(
-              padding: const EdgeInsets.fromLTRB(8, 4, 18, 8),
-              child: Row(
-                children: [
-                  IconButton(
-                    tooltip: 'Geri',
-                    onPressed: () => Navigator.of(context).pop(),
-                    icon: const Icon(Icons.arrow_back_rounded, color: _ink),
-                  ),
-                  const Expanded(
-                    child: Text(
-                      'Duraklar',
-                      style: TextStyle(
-                        color: _ink,
-                        fontSize: 23,
-                        fontWeight: FontWeight.w800,
-                      ),
-                    ),
-                  ),
-                  const Text(
-                    'ŞEHİR',
-                    style: TextStyle(
-                      color: _teal,
-                      fontSize: 19,
-                      fontWeight: FontWeight.w900,
-                    ),
-                  ),
-                ],
-              ),
-            ),
-            Expanded(
-              child: ListView(
-                padding: const EdgeInsets.fromLTRB(16, 4, 16, 24),
-                children: [
-                  TextField(
-                    controller: _search,
-                    onChanged: (value) => setState(() => _query = value),
-                    decoration: InputDecoration(
-                      hintText: 'Durak ara',
-                      prefixIcon: const Icon(Icons.search_rounded),
-                      filled: true,
-                      fillColor: Colors.white,
-                      border: OutlineInputBorder(
-                        borderRadius: BorderRadius.circular(14),
-                        borderSide: const BorderSide(color: Color(0xFFCADBD7)),
-                      ),
-                      enabledBorder: OutlineInputBorder(
-                        borderRadius: BorderRadius.circular(14),
-                        borderSide: const BorderSide(color: Color(0xFFCADBD7)),
-                      ),
-                    ),
-                  ),
-                  if (_query.trim().isNotEmpty)
-                    Container(
-                      margin: const EdgeInsets.only(top: 6),
-                      decoration: BoxDecoration(
-                        color: Colors.white,
-                        borderRadius: BorderRadius.circular(14),
-                      ),
-                      child: matches.isEmpty
-                          ? const Padding(
-                              padding: EdgeInsets.all(14),
-                              child: Text('Eşleşen örnek durak bulunamadı.'),
-                            )
-                          : Column(
+        top: false,
+        child: Center(
+          child: ConstrainedBox(
+            constraints: const BoxConstraints(maxWidth: 600),
+            child: ListView(
+              padding: const EdgeInsets.fromLTRB(20, 4, 20, 24),
+              children: [
+                TextField(
+                  controller: _search,
+                  onChanged: (value) => setState(() => _query = value),
+                  decoration: transportSearchDecoration('Durak ara'),
+                ),
+                if (query.isNotEmpty)
+                  AppPanel(
+                    margin: const EdgeInsets.only(top: 6),
+                    padding: const EdgeInsets.symmetric(vertical: 4),
+                    child: matches.isEmpty
+                        ? const Padding(
+                            padding: EdgeInsets.all(14),
+                            child: Text(
+                              'Bu adla bir durak bulunamadı.',
+                              style: TextStyle(color: AppBrand.muted),
+                            ),
+                          )
+                        : Material(
+                            type: MaterialType.transparency,
+                            child: Column(
                               children: [
                                 for (final stop in matches)
                                   ListTile(
-                                    title: Text(stop.name),
                                     leading: const Icon(
                                       Icons.place_outlined,
-                                      color: _teal,
+                                      color: AppBrand.primaryDark,
+                                    ),
+                                    title: Text(
+                                      stop.name,
+                                      style: const TextStyle(
+                                        color: AppBrand.ink,
+                                        fontWeight: FontWeight.w700,
+                                      ),
                                     ),
                                     subtitle: Text(
                                       _selectDestination
@@ -197,297 +167,208 @@ class _TransportStopsScreenState extends State<TransportStopsScreen> {
                                   ),
                               ],
                             ),
-                    ),
-                  const SizedBox(height: 12),
-                  ClipRRect(
-                    borderRadius: BorderRadius.circular(16),
-                    child: SizedBox(
-                      height: 240,
-                      child: LayoutBuilder(
-                        builder: (context, constraints) => Stack(
-                          fit: StackFit.expand,
-                          children: [
-                            Image.asset(
-                              'assets/images/transport_route_map.png',
-                              fit: BoxFit.cover,
-                            ),
-                            if (_boarding != null &&
-                                _destination != null &&
-                                _matchingLines.isNotEmpty)
-                              Positioned.fill(
-                                child: CustomPaint(
-                                  painter: _ExampleRoutePainter(
-                                    _boarding!,
-                                    _destination!,
-                                  ),
-                                ),
-                              ),
-                            const Positioned(
-                              top: 10,
-                              left: 10,
-                              child: _Badge('Örnek harita'),
-                            ),
-                            for (final stop in _stops)
-                              Positioned(
-                                left: (constraints.maxWidth * stop.x - 47)
-                                    .clamp(2.0, constraints.maxWidth - 96),
-                                top: constraints.maxHeight * stop.y - 46,
-                                child: Container(
-                                  width: 94,
-                                  padding: const EdgeInsets.symmetric(
-                                    horizontal: 3,
-                                    vertical: 2,
-                                  ),
-                                  decoration: BoxDecoration(
-                                    color: Colors.white.withValues(alpha: .92),
-                                    borderRadius: BorderRadius.circular(5),
-                                  ),
-                                  child: Text(
-                                    stop.name,
-                                    maxLines: 1,
-                                    textAlign: TextAlign.center,
-                                    overflow: TextOverflow.ellipsis,
-                                    style: const TextStyle(
-                                      color: _ink,
-                                      fontSize: 10,
-                                      fontWeight: FontWeight.w700,
-                                    ),
-                                  ),
-                                ),
-                              ),
-                            for (final stop in _stops)
-                              Positioned(
-                                left: constraints.maxWidth * stop.x - 21,
-                                top: constraints.maxHeight * stop.y - 21,
-                                child: Tooltip(
-                                  message: stop.name,
-                                  child: Semantics(
-                                    button: true,
-                                    label: '${stop.name} durağını seç',
-                                    child: InkWell(
-                                      onTap: () => _select(stop),
-                                      borderRadius: BorderRadius.circular(30),
-                                      child: Container(
-                                        width: 42,
-                                        height: 42,
-                                        decoration: BoxDecoration(
-                                          color:
-                                              stop == _boarding ||
-                                                  stop == _destination
-                                              ? _teal
-                                              : Colors.white,
-                                          shape: BoxShape.circle,
-                                          border: Border.all(
-                                            color: _teal,
-                                            width: 2,
-                                          ),
-                                          boxShadow: const [
-                                            BoxShadow(
-                                              color: Color(0x30000000),
-                                              blurRadius: 4,
-                                            ),
-                                          ],
-                                        ),
-                                        child: Icon(
-                                          stop == _destination
-                                              ? Icons.flag_rounded
-                                              : Icons.directions_bus_rounded,
-                                          color:
-                                              stop == _boarding ||
-                                                  stop == _destination
-                                              ? Colors.white
-                                              : _teal,
-                                          size: 22,
-                                        ),
-                                      ),
-                                    ),
-                                  ),
-                                ),
-                              ),
-                          ],
-                        ),
+                          ),
+                  ),
+                const SizedBox(height: 12),
+                _StopsMap(
+                  boarding: _boarding,
+                  destination: _destination,
+                  showRoute:
+                      _boarding != null &&
+                      _destination != null &&
+                      _arrivals.isNotEmpty,
+                  onSelect: _select,
+                ),
+                const SizedBox(height: 8),
+                Text(
+                  _selectDestination
+                      ? 'Haritadan veya aramadan iniş durağını seçin.'
+                      : 'Haritadan veya aramadan biniş durağını seçin.',
+                  style: const TextStyle(color: AppBrand.muted, fontSize: 13),
+                ),
+                const SizedBox(height: 12),
+                _StopField(
+                  title: 'Biniş durağı',
+                  value: _boarding?.name ?? 'Haritadan seçin',
+                  icon: Icons.directions_bus_rounded,
+                  selected: !_selectDestination,
+                  onTap: () => setState(() => _selectDestination = false),
+                  onClear: _boarding == null
+                      ? null
+                      : () => setState(() {
+                          _boarding = null;
+                          _selectDestination = false;
+                          _showResults = false;
+                        }),
+                ),
+                const SizedBox(height: 10),
+                _StopField(
+                  title: 'İniş durağı (isteğe bağlı)',
+                  value: _destination?.name ?? 'Haritadan seçin',
+                  icon: Icons.flag_rounded,
+                  selected: _selectDestination,
+                  onTap: () => setState(() => _selectDestination = true),
+                  onClear: _destination == null
+                      ? null
+                      : () => setState(() {
+                          _destination = null;
+                          _showResults = false;
+                        }),
+                ),
+                const SizedBox(height: 12),
+                const SampleNote(
+                  'Biniş durağını seçmeniz yeterli. İniş durağı da seçerseniz '
+                  'yalnızca o yöne giden hatlar listelenir.',
+                ),
+                const SizedBox(height: 14),
+                SizedBox(
+                  width: double.infinity,
+                  child: FilledButton.icon(
+                    style: FilledButton.styleFrom(
+                      backgroundColor: AppBrand.primaryDark,
+                      padding: const EdgeInsets.symmetric(vertical: 15),
+                      shape: RoundedRectangleBorder(
+                        borderRadius: BorderRadius.circular(14),
                       ),
                     ),
+                    onPressed: _boarding == null ? null : _showArrivals,
+                    icon: const Icon(Icons.directions_bus_rounded),
+                    label: const Text(
+                      'Durağa Gelen Otobüsleri Gör',
+                      style: TextStyle(fontWeight: FontWeight.w800),
+                    ),
                   ),
-                  const SizedBox(height: 8),
+                ),
+                if (_showResults) ...[
+                  const SizedBox(height: 16),
+                  _ArrivalsPanel(
+                    key: _resultsKey,
+                    stop: _boarding!.name,
+                    arrivals: _arrivals,
+                  ),
+                ],
+              ],
+            ),
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+class _ArrivalsPanel extends StatelessWidget {
+  const _ArrivalsPanel({super.key, required this.stop, required this.arrivals});
+
+  final String stop;
+  final List<_Arrival> arrivals;
+
+  @override
+  Widget build(BuildContext context) => AppPanel(
+    child: Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        const Text(
+          'Gelen Otobüsler',
+          style: TextStyle(
+            color: AppBrand.ink,
+            fontSize: 17,
+            fontWeight: FontWeight.w800,
+          ),
+        ),
+        const SizedBox(height: 2),
+        Text(
+          '$stop durağı',
+          style: const TextStyle(color: AppBrand.muted, fontSize: 13),
+        ),
+        if (arrivals.isEmpty)
+          const EmptyStateView(
+            icon: Icons.alt_route_rounded,
+            title: 'Bu duraklar arasında hat yok',
+            message:
+                'Başka bir iniş durağı seçin ya da yalnızca biniş '
+                'durağıyla arayın.',
+          )
+        else ...[
+          const SizedBox(height: 10),
+          for (final arrival in arrivals) _ArrivalRow(arrival: arrival),
+          const SizedBox(height: 8),
+          const SampleNote(
+            'Örnek varış süreleri gösterilmektedir; canlı veri bağlandığında '
+            'güncellenecek.',
+          ),
+        ],
+      ],
+    ),
+  );
+}
+
+class _ArrivalRow extends StatelessWidget {
+  const _ArrivalRow({required this.arrival});
+
+  final _Arrival arrival;
+
+  @override
+  Widget build(BuildContext context) {
+    final line = arrival.line;
+    return InkWell(
+      borderRadius: BorderRadius.circular(12),
+      onTap: () => Navigator.of(context).push(
+        MaterialPageRoute<void>(
+          builder: (_) => TransportLineDetailScreen(
+            line: line,
+            initialReturnTrip: arrival.returnTrip,
+          ),
+        ),
+      ),
+      child: Container(
+        padding: const EdgeInsets.symmetric(vertical: 10),
+        decoration: const BoxDecoration(
+          border: Border(top: BorderSide(color: AppBrand.cardBorder)),
+        ),
+        child: Row(
+          children: [
+            TransportLineBadge(line.number, size: 42),
+            const SizedBox(width: 12),
+            Expanded(
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
                   Text(
-                    _selectDestination
-                        ? 'Haritadan veya aramadan iniş durağını seçin.'
-                        : 'Haritadan veya aramadan biniş durağını seçin.',
+                    line.name,
                     style: const TextStyle(
-                      color: Color(0xFF526061),
-                      fontSize: 13,
+                      color: AppBrand.ink,
+                      fontSize: 14.5,
+                      fontWeight: FontWeight.w800,
                     ),
                   ),
-                  const SizedBox(height: 12),
-                  _StopField(
-                    title: 'Biniş durağı',
-                    value: _boarding?.name ?? 'Haritadan seçin',
-                    icon: Icons.directions_bus_rounded,
-                    selected: !_selectDestination,
-                    onTap: () => setState(() => _selectDestination = false),
-                    onClear: _boarding == null
-                        ? null
-                        : () => setState(() {
-                            _boarding = null;
-                            _selectDestination = false;
-                            _showResults = false;
-                          }),
-                  ),
-                  const SizedBox(height: 10),
-                  _StopField(
-                    title: 'İniş durağı (isteğe bağlı)',
-                    value: _destination?.name ?? 'Haritadan seçin',
-                    icon: Icons.flag_rounded,
-                    selected: _selectDestination,
-                    onTap: () => setState(() => _selectDestination = true),
-                    onClear: _destination == null
-                        ? null
-                        : () => setState(() {
-                            _destination = null;
-                            _showResults = false;
-                          }),
-                  ),
-                  const SizedBox(height: 12),
-                  Container(
-                    padding: const EdgeInsets.all(14),
-                    decoration: BoxDecoration(
-                      color: _mint,
-                      borderRadius: BorderRadius.circular(14),
-                    ),
-                    child: const Row(
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      children: [
-                        Icon(Icons.info_outline_rounded, color: _teal),
-                        SizedBox(width: 10),
-                        Expanded(
-                          child: Text(
-                            'Yalnızca biniş durağını seçerek o duraktan geçen hatları görebilir, isterseniz iniş durağı da seçebilirsiniz.',
-                            style: TextStyle(
-                              color: _ink,
-                              fontSize: 13,
-                              height: 1.3,
-                            ),
-                          ),
-                        ),
-                      ],
+                  const SizedBox(height: 2),
+                  Text(
+                    line.directionLabel(returnTrip: arrival.returnTrip),
+                    style: const TextStyle(
+                      color: AppBrand.muted,
+                      fontSize: 12.5,
                     ),
                   ),
-                  const SizedBox(height: 14),
-                  SizedBox(
-                    width: double.infinity,
-                    child: FilledButton.icon(
-                      style: FilledButton.styleFrom(
-                        backgroundColor: _teal,
-                        padding: const EdgeInsets.symmetric(vertical: 15),
-                      ),
-                      onPressed: _boarding == null ? null : _showMatchingLines,
-                      icon: const Icon(Icons.directions_bus_rounded),
-                      label: const Text('Durağa Gelen Otobüsleri Gör'),
-                    ),
-                  ),
-                  if (_showResults) ...[
-                    const SizedBox(height: 16),
-                    Container(
-                      key: _resultsKey,
-                      padding: const EdgeInsets.all(14),
-                      decoration: BoxDecoration(
-                        color: Colors.white,
-                        borderRadius: BorderRadius.circular(16),
-                      ),
-                      child: Column(
-                        crossAxisAlignment: CrossAxisAlignment.start,
-                        children: [
-                          const Text(
-                            'Uygun Hatlar',
-                            style: TextStyle(
-                              color: _ink,
-                              fontWeight: FontWeight.w800,
-                              fontSize: 18,
-                            ),
-                          ),
-                          const SizedBox(height: 8),
-                          Container(
-                            width: double.infinity,
-                            padding: const EdgeInsets.all(10),
-                            decoration: BoxDecoration(
-                              color: const Color(0xFFE0F0F8),
-                              borderRadius: BorderRadius.circular(10),
-                            ),
-                            child: const Text(
-                              'Canlı veriler bağlantı bekliyor.',
-                              style: TextStyle(color: _ink, fontSize: 13),
-                            ),
-                          ),
-                          const SizedBox(height: 8),
-                          if (_matchingLines.isEmpty)
-                            const Padding(
-                              padding: EdgeInsets.symmetric(vertical: 12),
-                              child: Text(
-                                'Bu duraklar arasında örnek hat bulunamadı.',
-                              ),
-                            )
-                          else
-                            for (final line in _matchingLines)
-                              Padding(
-                                padding: const EdgeInsets.only(top: 8),
-                                child: Container(
-                                  padding: const EdgeInsets.all(10),
-                                  decoration: BoxDecoration(
-                                    border: Border.all(
-                                      color: const Color(0xFFD4E2DE),
-                                    ),
-                                    borderRadius: BorderRadius.circular(12),
-                                  ),
-                                  child: Row(
-                                    children: [
-                                      const Icon(
-                                        Icons.directions_bus_rounded,
-                                        color: _teal,
-                                      ),
-                                      const SizedBox(width: 8),
-                                      Expanded(
-                                        child: Column(
-                                          crossAxisAlignment:
-                                              CrossAxisAlignment.start,
-                                          children: [
-                                            Text(
-                                              line.name,
-                                              style: const TextStyle(
-                                                color: _ink,
-                                                fontWeight: FontWeight.w700,
-                                              ),
-                                            ),
-                                            Text(
-                                              _destination == null
-                                                  ? 'Örnek'
-                                                  : 'Örnek · ${line.stops.indexOf(_boarding!.name) < line.stops.indexOf(_destination!.name) ? 'Gidiş' : 'Dönüş'}',
-                                              style: const TextStyle(
-                                                color: _teal,
-                                                fontSize: 12,
-                                              ),
-                                            ),
-                                          ],
-                                        ),
-                                      ),
-                                      const SizedBox(width: 6),
-                                      const Text(
-                                        '-- dk',
-                                        style: TextStyle(
-                                          color: _teal,
-                                          fontWeight: FontWeight.w700,
-                                        ),
-                                      ),
-                                    ],
-                                  ),
-                                ),
-                              ),
-                        ],
-                      ),
-                    ),
-                  ],
                 ],
               ),
+            ),
+            const SizedBox(width: 8),
+            Column(
+              crossAxisAlignment: CrossAxisAlignment.end,
+              children: [
+                Text(
+                  '${arrival.minutes} dk',
+                  style: const TextStyle(
+                    color: AppBrand.primaryDark,
+                    fontSize: 18,
+                    fontWeight: FontWeight.w900,
+                  ),
+                ),
+                Text(
+                  'sonraki ${arrival.minutes + line.headwayMinutes} dk',
+                  style: const TextStyle(color: AppBrand.muted, fontSize: 11),
+                ),
+              ],
             ),
           ],
         ),
@@ -496,66 +377,190 @@ class _TransportStopsScreenState extends State<TransportStopsScreen> {
   }
 }
 
+/// Durakların seçildiği örnek harita.
+class _StopsMap extends StatelessWidget {
+  const _StopsMap({
+    required this.boarding,
+    required this.destination,
+    required this.showRoute,
+    required this.onSelect,
+  });
+
+  final TransitStop? boarding;
+  final TransitStop? destination;
+  final bool showRoute;
+  final ValueChanged<TransitStop> onSelect;
+
+  @override
+  Widget build(BuildContext context) => ClipRRect(
+    borderRadius: BorderRadius.circular(18),
+    child: SizedBox(
+      height: 240,
+      child: LayoutBuilder(
+        builder: (context, constraints) => Stack(
+          fit: StackFit.expand,
+          children: [
+            Image.asset(
+              'assets/images/transport_route_map.png',
+              fit: BoxFit.cover,
+            ),
+            if (showRoute)
+              Positioned.fill(
+                child: CustomPaint(
+                  painter: _ExampleRoutePainter(boarding!, destination!),
+                ),
+              ),
+            Positioned(
+              top: 10,
+              left: 10,
+              child: Container(
+                padding: const EdgeInsets.symmetric(
+                  horizontal: 10,
+                  vertical: 5,
+                ),
+                decoration: BoxDecoration(
+                  color: AppBrand.softTint,
+                  borderRadius: BorderRadius.circular(20),
+                ),
+                child: const Text(
+                  'Örnek harita',
+                  style: TextStyle(
+                    color: AppBrand.primaryDark,
+                    fontSize: 12,
+                    fontWeight: FontWeight.w700,
+                  ),
+                ),
+              ),
+            ),
+            for (final stop in transitStops)
+              Positioned(
+                left: (constraints.maxWidth * stop.x - 47).clamp(
+                  2.0,
+                  constraints.maxWidth - 96,
+                ),
+                top: constraints.maxHeight * stop.y - 46,
+                child: Container(
+                  width: 94,
+                  padding: const EdgeInsets.symmetric(
+                    horizontal: 3,
+                    vertical: 2,
+                  ),
+                  decoration: BoxDecoration(
+                    color: Colors.white.withValues(alpha: .92),
+                    borderRadius: BorderRadius.circular(5),
+                  ),
+                  child: Text(
+                    stop.name,
+                    maxLines: 1,
+                    textAlign: TextAlign.center,
+                    overflow: TextOverflow.ellipsis,
+                    style: const TextStyle(
+                      color: AppBrand.ink,
+                      fontSize: 10,
+                      fontWeight: FontWeight.w700,
+                    ),
+                  ),
+                ),
+              ),
+            for (final stop in transitStops)
+              Positioned(
+                left: constraints.maxWidth * stop.x - 21,
+                top: constraints.maxHeight * stop.y - 21,
+                child: _StopPin(
+                  stop: stop,
+                  selected: stop == boarding || stop == destination,
+                  isDestination: stop == destination,
+                  onTap: () => onSelect(stop),
+                ),
+              ),
+          ],
+        ),
+      ),
+    ),
+  );
+}
+
+class _StopPin extends StatelessWidget {
+  const _StopPin({
+    required this.stop,
+    required this.selected,
+    required this.isDestination,
+    required this.onTap,
+  });
+
+  final TransitStop stop;
+  final bool selected;
+  final bool isDestination;
+  final VoidCallback onTap;
+
+  @override
+  Widget build(BuildContext context) => Tooltip(
+    message: stop.name,
+    child: Semantics(
+      button: true,
+      label: '${stop.name} durağını seç',
+      child: InkWell(
+        onTap: onTap,
+        borderRadius: BorderRadius.circular(30),
+        child: Container(
+          width: 42,
+          height: 42,
+          decoration: BoxDecoration(
+            color: selected ? AppBrand.primaryDark : Colors.white,
+            shape: BoxShape.circle,
+            border: Border.all(color: AppBrand.primaryDark, width: 2),
+            boxShadow: const [
+              BoxShadow(color: Color(0x30000000), blurRadius: 4),
+            ],
+          ),
+          child: Icon(
+            isDestination ? Icons.flag_rounded : Icons.directions_bus_rounded,
+            color: selected ? Colors.white : AppBrand.primaryDark,
+            size: 22,
+          ),
+        ),
+      ),
+    ),
+  );
+}
+
 /// Yalnızca örnek duraklar arasındaki şematik bağlantıyı çizer.
 class _ExampleRoutePainter extends CustomPainter {
   const _ExampleRoutePainter(this.start, this.end);
-  final _Stop start;
-  final _Stop end;
+
+  final TransitStop start;
+  final TransitStop end;
+
   @override
   void paint(Canvas canvas, Size size) {
-    Offset point(_Stop stop) =>
+    Offset point(TransitStop stop) =>
         Offset(size.width * stop.x, size.height * stop.y);
+    final hub = transitStops[1];
     final path = Path()..moveTo(point(start).dx, point(start).dy);
     // Her iki örnek hat da Belediye üzerinden geçer.
-    if (start != _stops[1] && end != _stops[1]) {
-      final middle = point(_stops[1]);
-      path.lineTo(middle.dx, middle.dy);
+    if (start != hub && end != hub) {
+      path.lineTo(point(hub).dx, point(hub).dy);
     }
     path.lineTo(point(end).dx, point(end).dy);
-    canvas.drawPath(
-      path,
-      Paint()
-        ..color = Colors.white
-        ..strokeWidth = 9
-        ..style = PaintingStyle.stroke
-        ..strokeCap = StrokeCap.round
-        ..strokeJoin = StrokeJoin.round,
-    );
-    canvas.drawPath(
-      path,
-      Paint()
-        ..color = _teal
-        ..strokeWidth = 5
-        ..style = PaintingStyle.stroke
-        ..strokeCap = StrokeCap.round
-        ..strokeJoin = StrokeJoin.round,
-    );
+    for (final (color, width) in [
+      (Colors.white, 9.0),
+      (AppBrand.primaryDark, 5.0),
+    ]) {
+      canvas.drawPath(
+        path,
+        Paint()
+          ..color = color
+          ..strokeWidth = width
+          ..style = PaintingStyle.stroke
+          ..strokeCap = StrokeCap.round
+          ..strokeJoin = StrokeJoin.round,
+      );
+    }
   }
 
   @override
   bool shouldRepaint(covariant _ExampleRoutePainter oldDelegate) =>
       start != oldDelegate.start || end != oldDelegate.end;
-}
-
-class _Badge extends StatelessWidget {
-  const _Badge(this.text);
-  final String text;
-  @override
-  Widget build(BuildContext context) => Container(
-    padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
-    decoration: BoxDecoration(
-      color: _mint,
-      borderRadius: BorderRadius.circular(20),
-    ),
-    child: Text(
-      text,
-      style: const TextStyle(
-        color: _teal,
-        fontSize: 12,
-        fontWeight: FontWeight.w700,
-      ),
-    ),
-  );
 }
 
 class _StopField extends StatelessWidget {
@@ -567,31 +572,32 @@ class _StopField extends StatelessWidget {
     required this.onTap,
     required this.onClear,
   });
+
   final String title;
   final String value;
   final IconData icon;
   final bool selected;
   final VoidCallback onTap;
   final VoidCallback? onClear;
+
   @override
   Widget build(BuildContext context) => Material(
-    color: Colors.white,
-    borderRadius: BorderRadius.circular(14),
+    color: AppBrand.card,
+    shape: RoundedRectangleBorder(
+      borderRadius: BorderRadius.circular(16),
+      side: BorderSide(
+        color: selected ? AppBrand.primaryDark : AppBrand.cardBorder,
+        width: selected ? 1.6 : 1,
+      ),
+    ),
     child: InkWell(
       onTap: onTap,
-      borderRadius: BorderRadius.circular(14),
-      child: Container(
+      borderRadius: BorderRadius.circular(16),
+      child: Padding(
         padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
-        decoration: BoxDecoration(
-          border: Border.all(color: selected ? _teal : const Color(0xFFD4E2DE)),
-          borderRadius: BorderRadius.circular(14),
-        ),
         child: Row(
           children: [
-            CircleAvatar(
-              backgroundColor: _mint,
-              child: Icon(icon, color: _teal),
-            ),
+            TintedIcon(icon, size: 40),
             const SizedBox(width: 12),
             Expanded(
               child: Column(
@@ -599,16 +605,13 @@ class _StopField extends StatelessWidget {
                 children: [
                   Text(
                     title,
-                    style: const TextStyle(
-                      color: Color(0xFF526061),
-                      fontSize: 12,
-                    ),
+                    style: const TextStyle(color: AppBrand.muted, fontSize: 12),
                   ),
                   const SizedBox(height: 2),
                   Text(
                     value,
                     style: const TextStyle(
-                      color: _ink,
+                      color: AppBrand.ink,
                       fontWeight: FontWeight.w700,
                       fontSize: 15,
                     ),
@@ -620,10 +623,10 @@ class _StopField extends StatelessWidget {
               IconButton(
                 tooltip: '$title temizle',
                 onPressed: onClear,
-                icon: const Icon(Icons.close_rounded, color: _ink),
+                icon: const Icon(Icons.close_rounded, color: AppBrand.muted),
               )
             else
-              const Icon(Icons.chevron_right_rounded, color: _ink),
+              const Icon(Icons.chevron_right_rounded, color: AppBrand.muted),
           ],
         ),
       ),

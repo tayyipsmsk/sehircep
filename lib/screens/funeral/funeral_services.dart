@@ -7,6 +7,7 @@ import 'package:kentbag/providers/session_store.dart';
 import 'package:kentbag/screens/funeral/funeral_notices_screen.dart';
 import 'package:kentbag/screens/funeral/funeral_request_form.dart';
 import 'package:kentbag/screens/funeral/funeral_widgets.dart';
+import 'package:kentbag/widgets/app_surfaces.dart';
 import 'package:kentbag/screens/funeral/grave_search_screen.dart';
 
 export 'package:kentbag/models/funeral_request.dart';
@@ -68,7 +69,7 @@ class FuneralServicesScreen extends StatelessWidget {
                     ),
                   ),
                   const SizedBox(height: 12),
-                  _ServiceCard(
+                  ServiceCard(
                     icon: Icons.volunteer_activism_outlined,
                     title: 'Cenaze ve Defin Talebi',
                     subtitle:
@@ -86,7 +87,7 @@ class FuneralServicesScreen extends StatelessWidget {
                       ),
                     ),
                   ),
-                  _ServiceCard(
+                  ServiceCard(
                     icon: Icons.feed_outlined,
                     title: 'Vefat İlanları',
                     subtitle:
@@ -94,7 +95,7 @@ class FuneralServicesScreen extends StatelessWidget {
                         'adresleri.',
                     onTap: () => _push(context, const FuneralNoticesScreen()),
                   ),
-                  _ServiceCard(
+                  ServiceCard(
                     icon: Icons.travel_explore,
                     title: 'Mezar Yeri Bul',
                     subtitle:
@@ -113,96 +114,6 @@ class FuneralServicesScreen extends StatelessWidget {
   }
 }
 
-class _ServiceCard extends StatelessWidget {
-  const _ServiceCard({
-    required this.icon,
-    required this.title,
-    required this.subtitle,
-    required this.onTap,
-    this.badge,
-  });
-
-  final IconData icon;
-  final String title;
-  final String subtitle;
-  final VoidCallback onTap;
-  final String? badge;
-
-  @override
-  Widget build(BuildContext context) => Padding(
-    padding: const EdgeInsets.only(bottom: 10),
-    child: Material(
-      color: AppBrand.card,
-      shape: RoundedRectangleBorder(
-        borderRadius: BorderRadius.circular(18),
-        side: const BorderSide(color: AppBrand.cardBorder),
-      ),
-      child: InkWell(
-        onTap: onTap,
-        borderRadius: BorderRadius.circular(18),
-        child: Padding(
-          padding: const EdgeInsets.all(16),
-          child: Row(
-            children: [
-              FuneralTintedIcon(icon, size: 48),
-              const SizedBox(width: 14),
-              Expanded(
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Text(
-                      title,
-                      style: const TextStyle(
-                        color: AppBrand.ink,
-                        fontSize: 15.5,
-                        fontWeight: FontWeight.w800,
-                      ),
-                    ),
-                    const SizedBox(height: 3),
-                    Text(
-                      subtitle,
-                      style: const TextStyle(
-                        color: AppBrand.muted,
-                        fontSize: 12.5,
-                        height: 1.3,
-                      ),
-                    ),
-                    if (badge != null) ...[
-                      const SizedBox(height: 8),
-                      Row(
-                        children: [
-                          const Icon(
-                            Icons.lock_outline_rounded,
-                            size: 14,
-                            color: funeralTeal,
-                          ),
-                          const SizedBox(width: 4),
-                          Flexible(
-                            child: Text(
-                              badge!,
-                              style: const TextStyle(
-                                color: funeralTeal,
-                                fontSize: 12,
-                                fontWeight: FontWeight.w700,
-                              ),
-                            ),
-                          ),
-                        ],
-                      ),
-                    ],
-                  ],
-                ),
-              ),
-              const SizedBox(width: 4),
-              const Icon(Icons.chevron_right_rounded, color: AppBrand.muted),
-            ],
-          ),
-        ),
-      ),
-    ),
-  );
-}
-
 /// Talebin birim ve ekip arasında nasıl ilerlediğini kısaca anlatır.
 class _HowItWorks extends StatelessWidget {
   const _HowItWorks();
@@ -214,7 +125,7 @@ class _HowItWorks extends StatelessWidget {
   ];
 
   @override
-  Widget build(BuildContext context) => FuneralPanel(
+  Widget build(BuildContext context) => AppPanel(
     child: Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [

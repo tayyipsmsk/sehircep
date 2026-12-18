@@ -14,7 +14,7 @@ void main() {
   );
   tearDown(SessionStore.instance.signOut);
 
-  testWidgets('Demo kart eklenince ulaşım ana ekranında bakiye görünür', (
+  testWidgets('Kart eklenince ulaşım ana ekranında bakiye özeti görünür', (
     tester,
   ) async {
     final store = TransitCardStore.instance;
@@ -36,6 +36,7 @@ void main() {
       ),
     );
     expect(store.hasCard, isFalse);
+    expect(find.text('Giriş gerekir'), findsNothing);
     expect(find.text('125,00 ₺'), findsNothing);
     await tester.ensureVisible(find.text('Ulaşım Kartım'));
     await tester.tap(find.text('Ulaşım Kartım'));
@@ -45,34 +46,40 @@ void main() {
     await tester.tap(find.text('Kart Ekle'));
     await tester.pumpAndSettle();
     expect(store.hasCard, isTrue);
-    expect(find.text('Örnek kart · Demo'), findsWidgets);
-    expect(find.text('125,00 ₺'), findsWidgets);
+    expect(find.text('Örnek kart'), findsOneWidget);
+    expect(find.text('125,00 ₺'), findsOneWidget);
+    await tester.scrollUntilVisible(
+      find.text('Kart, bakiye ve işlemler örnektir.'),
+      150,
+      scrollable: find.byType(Scrollable).first,
+    );
+    expect(find.text('Son İşlemler'), findsOneWidget);
+    expect(find.text('+100,00 ₺'), findsOneWidget);
 
-    await tester.tap(find.byTooltip('Geri'));
+    await tester.pageBack();
     await tester.pumpAndSettle();
     await tester.scrollUntilVisible(
       find.text('125,00 ₺'),
       150,
       scrollable: find.byType(Scrollable).first,
     );
-    expect(find.text('125,00 ₺'), findsOneWidget);
-    expect(find.text('Örnek kart · Demo'), findsWidgets);
-    await tester.tap(find.text('Ulaşım Kartım').first);
+    expect(find.text('Kart •••• 1234'), findsOneWidget);
+    await tester.ensureVisible(find.text('125,00 ₺'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('125,00 ₺'));
     await tester.pumpAndSettle();
     expect(find.text('Kartı Yönet'), findsOneWidget);
-    await tester.tap(find.byTooltip('Geri'));
-    await tester.pumpAndSettle();
-    await tester.ensureVisible(find.text('Örnek kart · Demo'));
-    await tester.tap(find.text('Örnek kart · Demo'));
-    await tester.pumpAndSettle();
-    await tester.ensureVisible(find.text('Bakiye Yükle'));
+
     await tester.tap(find.text('Bakiye Yükle'));
     await tester.pump();
-    expect(find.textContaining('Demo bakiyesi değişmez.'), findsOneWidget);
+    expect(
+      find.textContaining('ödeme altyapısı bağlandığında'),
+      findsOneWidget,
+    );
     expect(store.balanceLabel, '125,00 ₺');
     await tester.tap(find.text('Kartı Yönet'));
     await tester.pumpAndSettle();
-    expect(find.text('Örnek kartı kaldır'), findsOneWidget);
+    expect(find.text('Kartı kaldır'), findsOneWidget);
     await tester.tap(find.text('Kartı Kaldır'));
     await tester.pumpAndSettle();
     expect(store.hasCard, isFalse);

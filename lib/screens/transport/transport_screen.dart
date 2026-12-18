@@ -1,17 +1,16 @@
 import 'package:flutter/material.dart';
 
+import 'package:kentbag/core/auth_gate.dart';
+import 'package:kentbag/core/theme/app_brand.dart';
+import 'package:kentbag/providers/session_store.dart';
+import 'package:kentbag/providers/transit_card_store.dart';
+import 'package:kentbag/screens/transport/transit_card_screen.dart';
 import 'package:kentbag/screens/transport/transport_lines_screen.dart';
 import 'package:kentbag/screens/transport/transport_stops_screen.dart';
-import 'package:kentbag/screens/transport/transit_card_screen.dart';
-import 'package:kentbag/core/auth_gate.dart';
-import 'package:kentbag/providers/transit_card_store.dart';
-import 'package:kentbag/widgets/transit_card_visual.dart';
+import 'package:kentbag/screens/transport/transport_widgets.dart';
+import 'package:kentbag/widgets/app_surfaces.dart';
 
-const _teal = Color(0xFF07575E);
-const _ink = Color(0xFF062E30);
-const _background = Color(0xFFECF8F4);
-
-/// Ulaşım modülünün giriş ekranı. Alt hizmetler daha sonra eklenecektir.
+/// Ulaşım modülünün giriş ekranı: hatlar, duraklar ve ulaşım kartı.
 class TransportScreen extends StatelessWidget {
   const TransportScreen({
     super.key,
@@ -31,139 +30,78 @@ class TransportScreen extends StatelessWidget {
     action();
   }
 
+  void _push(BuildContext context, Widget page) =>
+      Navigator.of(context).push(MaterialPageRoute<void>(builder: (_) => page));
+
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      backgroundColor: _background,
+      backgroundColor: AppBrand.background,
+      appBar: transportAppBar('Ulaşım & Akıllı Durak'),
       body: SafeArea(
-        child: Column(
-          children: [
-            Padding(
-              padding: const EdgeInsets.fromLTRB(8, 4, 18, 8),
-              child: Row(
-                children: [
-                  IconButton(
-                    tooltip: 'Geri',
-                    onPressed: () => Navigator.of(context).pop(),
-                    icon: const Icon(Icons.arrow_back_rounded, color: _ink),
-                  ),
-                  const SizedBox(width: 4),
-                  const Expanded(
-                    child: FittedBox(
-                      fit: BoxFit.scaleDown,
-                      alignment: Alignment.centerLeft,
-                      child: Text(
-                        'Ulaşım & Akıllı Durak',
-                        maxLines: 1,
-                        style: TextStyle(
-                          color: _ink,
-                          fontSize: 22,
-                          fontWeight: FontWeight.w800,
-                        ),
+        top: false,
+        child: Center(
+          child: ConstrainedBox(
+            constraints: const BoxConstraints(maxWidth: 600),
+            child: ListenableBuilder(
+              listenable: Listenable.merge([
+                SessionStore.instance,
+                TransitCardStore.instance,
+              ]),
+              builder: (context, _) {
+                final guest = SessionStore.instance.isGuest;
+                final card = TransitCardStore.instance;
+                return ListView(
+                  padding: const EdgeInsets.fromLTRB(20, 4, 20, 24),
+                  children: [
+                    const _Hero(),
+                    const SizedBox(height: 22),
+                    const Text(
+                      'Hizmetler',
+                      style: TextStyle(
+                        color: AppBrand.ink,
+                        fontSize: 18,
+                        fontWeight: FontWeight.w800,
                       ),
                     ),
-                  ),
-                  const SizedBox(width: 8),
-                  const Text(
-                    'ŞEHİR',
-                    style: TextStyle(
-                      color: _teal,
-                      fontSize: 19,
-                      fontWeight: FontWeight.w900,
+                    const SizedBox(height: 12),
+                    ServiceCard(
+                      icon: Icons.route_rounded,
+                      title: 'Hatlar',
+                      subtitle:
+                          'Güzergâhları, durakları ve sefer saatlerini '
+                          'inceleyin.',
+                      onTap: () => _push(context, const TransportLinesScreen()),
                     ),
-                  ),
-                ],
-              ),
+                    ServiceCard(
+                      icon: Icons.directions_bus_outlined,
+                      title: 'Duraklar',
+                      subtitle:
+                          'Durağınızı seçin, gelen otobüsleri ve varış '
+                          'sürelerini görün.',
+                      onTap: () => _push(context, const TransportStopsScreen()),
+                    ),
+                    ServiceCard(
+                      icon: Icons.credit_card_rounded,
+                      title: 'Ulaşım Kartım',
+                      subtitle:
+                          'Kartınızı ekleyin, bakiyenizi ve son '
+                          'işlemlerinizi görün.',
+                      badge: guest ? 'Giriş gerekir' : null,
+                      footer: !guest && card.hasCard
+                          ? _CardSummary(balance: card.balanceLabel)
+                          : null,
+                      onTap: () => requireSignIn(
+                        context,
+                        reason: SignInReason.transitCard,
+                        action: () => _push(context, const TransitCardScreen()),
+                      ),
+                    ),
+                  ],
+                );
+              },
             ),
-            Expanded(
-              child: ListView(
-                padding: const EdgeInsets.fromLTRB(16, 0, 16, 24),
-                children: [
-                  ClipRRect(
-                    borderRadius: BorderRadius.circular(16),
-                    child: SizedBox(
-                      height: 150,
-                      child: Stack(
-                        fit: StackFit.expand,
-                        children: [
-                          Image.asset(
-                            'assets/images/transport_hero.png',
-                            fit: BoxFit.cover,
-                          ),
-                          const Align(
-                            alignment: Alignment.topLeft,
-                            child: Padding(
-                              padding: EdgeInsets.fromLTRB(14, 20, 0, 0),
-                              child: FractionallySizedBox(
-                                widthFactor: .54,
-                                child: Text(
-                                  'Şehir içi ulaşım için ihtiyacınız olan her şey',
-                                  style: TextStyle(
-                                    color: _ink,
-                                    fontSize: 20,
-                                    height: 1.15,
-                                    fontWeight: FontWeight.w800,
-                                  ),
-                                ),
-                              ),
-                            ),
-                          ),
-                        ],
-                      ),
-                    ),
-                  ),
-                  const SizedBox(height: 16),
-                  _TransportCard(
-                    icon: Icons.route_rounded,
-                    title: 'Hatlar',
-                    subtitle: 'Hatları ve güzergâhları inceleyin',
-                    onTap: () => Navigator.of(context).push(
-                      MaterialPageRoute<void>(
-                        builder: (_) => const TransportLinesScreen(),
-                      ),
-                    ),
-                  ),
-                  const SizedBox(height: 12),
-                  _TransportCard(
-                    icon: Icons.directions_bus_outlined,
-                    title: 'Duraklar',
-                    subtitle: 'Durakları ve yaklaşan araçları görün',
-                    onTap: () => Navigator.of(context).push(
-                      MaterialPageRoute<void>(
-                        builder: (_) => const TransportStopsScreen(),
-                      ),
-                    ),
-                  ),
-                  const SizedBox(height: 12),
-                  AnimatedBuilder(
-                    animation: TransitCardStore.instance,
-                    builder: (context, _) {
-                      final store = TransitCardStore.instance;
-                      return _TransportCard(
-                        icon: Icons.credit_card_rounded,
-                        title: 'Ulaşım Kartım',
-                        subtitle: 'Kart ve bakiye bilgilerinize erişin',
-                        onTap: () => requireSignIn(
-                          context,
-                          reason: SignInReason.transitCard,
-                          action: () => Navigator.of(context).push(
-                            MaterialPageRoute<void>(
-                              builder: (_) => const TransitCardScreen(),
-                            ),
-                          ),
-                        ),
-                        footer: store.hasCard
-                            ? TransitCardVisual(
-                                balanceLabel: store.balanceLabel,
-                              )
-                            : null,
-                      );
-                    },
-                  ),
-                ],
-              ),
-            ),
-          ],
+          ),
         ),
       ),
       bottomNavigationBar: SafeArea(
@@ -188,7 +126,7 @@ class TransportScreen extends StatelessWidget {
                   mainAxisSize: MainAxisSize.min,
                   children: [
                     Material(
-                      color: _teal,
+                      color: AppBrand.primaryDark,
                       shape: const CircleBorder(),
                       child: InkWell(
                         customBorder: const CircleBorder(),
@@ -227,79 +165,90 @@ class TransportScreen extends StatelessWidget {
   }
 }
 
-class _TransportCard extends StatelessWidget {
-  const _TransportCard({
-    required this.icon,
-    required this.title,
-    required this.subtitle,
-    required this.onTap,
-    this.footer,
-  });
-  final IconData icon;
-  final String title;
-  final String subtitle;
-  final VoidCallback onTap;
-  final Widget? footer;
+class _Hero extends StatelessWidget {
+  const _Hero();
 
   @override
-  Widget build(BuildContext context) => Material(
-    color: Colors.white,
+  Widget build(BuildContext context) => ClipRRect(
     borderRadius: BorderRadius.circular(18),
-    elevation: 2,
-    shadowColor: const Color(0x240E5750),
-    child: InkWell(
-      onTap: onTap,
-      borderRadius: BorderRadius.circular(18),
-      child: Padding(
-        padding: const EdgeInsets.all(16),
-        child: Column(
-          mainAxisSize: MainAxisSize.min,
-          crossAxisAlignment: CrossAxisAlignment.stretch,
-          children: [
-            Row(
-              children: [
-                Container(
-                  width: 64,
-                  height: 64,
-                  decoration: BoxDecoration(
-                    color: const Color(0xFFD8F2EA),
-                    borderRadius: BorderRadius.circular(15),
-                  ),
-                  child: Icon(icon, color: _teal, size: 36),
-                ),
-                const SizedBox(width: 15),
-                Expanded(
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      Text(
-                        title,
-                        style: const TextStyle(
-                          color: _ink,
-                          fontSize: 20,
-                          fontWeight: FontWeight.w800,
-                        ),
-                      ),
-                      const SizedBox(height: 4),
-                      Text(
-                        subtitle,
-                        style: const TextStyle(
-                          color: Color(0xFF526061),
-                          fontSize: 13,
-                          height: 1.25,
-                        ),
-                      ),
-                    ],
+    child: SizedBox(
+      height: 140,
+      child: Stack(
+        fit: StackFit.expand,
+        children: [
+          Image.asset('assets/images/transport_hero.png', fit: BoxFit.cover),
+          const Align(
+            alignment: Alignment.topLeft,
+            child: Padding(
+              padding: EdgeInsets.fromLTRB(16, 18, 0, 0),
+              child: FractionallySizedBox(
+                widthFactor: .55,
+                child: Text(
+                  'Şehir içi ulaşım için ihtiyacınız olan her şey',
+                  style: TextStyle(
+                    color: AppBrand.ink,
+                    fontSize: 19,
+                    height: 1.15,
+                    fontWeight: FontWeight.w800,
                   ),
                 ),
-                const SizedBox(width: 4),
-                const Icon(Icons.chevron_right_rounded, color: _ink),
-              ],
+              ),
             ),
-            if (footer != null) ...[const SizedBox(height: 16), footer!],
+          ),
+        ],
+      ),
+    ),
+  );
+}
+
+/// Kart eklenmişse hizmet kartının altında görünen kısa bakiye özeti.
+class _CardSummary extends StatelessWidget {
+  const _CardSummary({required this.balance});
+
+  final String balance;
+
+  @override
+  Widget build(BuildContext context) => Container(
+    padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 10),
+    decoration: BoxDecoration(
+      color: AppBrand.softTint,
+      borderRadius: BorderRadius.circular(14),
+    ),
+    child: Row(
+      children: [
+        const Icon(
+          Icons.directions_bus_filled_rounded,
+          color: AppBrand.primaryDark,
+          size: 20,
+        ),
+        const SizedBox(width: 8),
+        const Expanded(
+          child: Text(
+            'Kart •••• 1234',
+            maxLines: 1,
+            overflow: TextOverflow.ellipsis,
+            style: TextStyle(color: AppBrand.muted, fontSize: 13),
+          ),
+        ),
+        const SizedBox(width: 8),
+        Column(
+          crossAxisAlignment: CrossAxisAlignment.end,
+          children: [
+            const Text(
+              'Bakiye',
+              style: TextStyle(color: AppBrand.muted, fontSize: 11),
+            ),
+            Text(
+              balance,
+              style: const TextStyle(
+                color: AppBrand.ink,
+                fontSize: 16,
+                fontWeight: FontWeight.w800,
+              ),
+            ),
           ],
         ),
-      ),
+      ],
     ),
   );
 }
@@ -323,7 +272,7 @@ class _NavItem extends StatelessWidget {
         child: Column(
           mainAxisSize: MainAxisSize.min,
           children: [
-            Icon(icon, size: 25, color: const Color(0xFF465C5E)),
+            Icon(icon, size: 25, color: AppBrand.muted),
             const SizedBox(height: 3),
             FittedBox(
               fit: BoxFit.scaleDown,

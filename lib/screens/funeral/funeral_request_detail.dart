@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 
 import 'package:kentbag/core/theme/app_brand.dart';
 import 'package:kentbag/screens/funeral/funeral_widgets.dart';
+import 'package:kentbag/widgets/app_surfaces.dart';
 import 'package:kentbag/widgets/report_status_chip.dart';
 
 /// Vatandaşın oluşturduğu cenaze talebinin ayrıntısı ve süreci.
@@ -134,28 +135,28 @@ class _FuneralRequestDetailScreenState
                         ),
                       ),
                       const SizedBox(height: 16),
-                      FuneralPanel(
+                      AppPanel(
                         padding: const EdgeInsets.fromLTRB(14, 10, 14, 10),
                         child: Column(
                           children: [
-                            FuneralInfoRow(
+                            InfoRow(
                               icon: Icons.person_outline_rounded,
                               label: 'Vefat eden',
                               value: widget.title,
                             ),
                             if (widget.location != null &&
                                 widget.location!.isNotEmpty)
-                              FuneralInfoRow(
+                              InfoRow(
                                 icon: Icons.location_on_outlined,
                                 label: 'Bulunduğu yer',
                                 value: widget.location!,
                               ),
-                            FuneralInfoRow(
+                            InfoRow(
                               icon: Icons.event_outlined,
                               label: 'Oluşturulma',
                               value: _formatDate(widget.date),
                             ),
-                            FuneralInfoRow(
+                            InfoRow(
                               icon: Icons.feed_outlined,
                               label: 'Vefat ilanı',
                               value: widget.noticeRequested
@@ -166,7 +167,7 @@ class _FuneralRequestDetailScreenState
                         ),
                       ),
                       const SizedBox(height: 12),
-                      FuneralPanel(
+                      AppPanel(
                         child: Column(
                           crossAxisAlignment: CrossAxisAlignment.start,
                           children: [
@@ -207,7 +208,7 @@ class _FuneralRequestDetailScreenState
                       ),
                       if (hasNote) ...[
                         const SizedBox(height: 12),
-                        FuneralPanel(
+                        AppPanel(
                           child: Column(
                             crossAxisAlignment: CrossAxisAlignment.start,
                             children: [
@@ -251,7 +252,7 @@ class _FuneralRequestDetailScreenState
                         ),
                       ),
                       const SizedBox(height: 14),
-                      FuneralPanel(
+                      AppPanel(
                         padding: const EdgeInsets.fromLTRB(14, 16, 14, 2),
                         child: Column(
                           children: [

@@ -108,7 +108,7 @@ class _DemoBadge extends StatelessWidget {
       borderRadius: BorderRadius.circular(14),
     ),
     child: const Text(
-      'Örnek kart · Demo',
+      'Örnek kart',
       style: TextStyle(
         color: Color(0xFF07554C),
         fontSize: 10,

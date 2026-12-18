@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 
 import 'package:kentbag/core/theme/app_brand.dart';
 import 'package:kentbag/screens/funeral/funeral_widgets.dart';
+import 'package:kentbag/widgets/app_surfaces.dart';
 import 'package:kentbag/widgets/empty_state_view.dart';
 
 /// Belediyenin yayımladığı vefat ilanları. Giriş yapmadan görülebilir.
@@ -103,7 +104,7 @@ class _FuneralNoticesScreenState extends State<FuneralNoticesScreen> {
                   spacing: 8,
                   children: [
                     for (final filter in _filters)
-                      FuneralChoiceChip(
+                      AppChoiceChip(
                         label: filter,
                         selected: _filter == filter,
                         onSelected: () => setState(() => _filter = filter),
@@ -111,7 +112,7 @@ class _FuneralNoticesScreenState extends State<FuneralNoticesScreen> {
                   ],
                 ),
                 const SizedBox(height: 10),
-                const FuneralSampleBadge('Örnek ilanlar gösterilmektedir.'),
+                const SampleNote('Örnek ilanlar gösterilmektedir.'),
                 const SizedBox(height: 12),
                 if (notices.isEmpty)
                   const EmptyStateView(
@@ -176,7 +177,7 @@ class _NoticeCard extends StatelessWidget {
   final _Notice notice;
 
   @override
-  Widget build(BuildContext context) => FuneralPanel(
+  Widget build(BuildContext context) => AppPanel(
     margin: const EdgeInsets.only(bottom: 12),
     child: Column(
       crossAxisAlignment: CrossAxisAlignment.start,
@@ -222,18 +223,18 @@ class _NoticeCard extends StatelessWidget {
           ],
         ),
         const Divider(height: 24, color: AppBrand.cardBorder),
-        FuneralInfoRow(
+        InfoRow(
           icon: Icons.mosque_outlined,
           label: 'Cenaze namazı',
           value: notice.prayer,
         ),
-        FuneralInfoRow(
+        InfoRow(
           icon: Icons.landscape_outlined,
           label: 'Defin yeri',
           value: notice.cemetery,
         ),
         if (notice.condolence != null)
-          FuneralInfoRow(
+          InfoRow(
             icon: Icons.home_outlined,
             label: 'Taziye',
             value: notice.condolence!,
