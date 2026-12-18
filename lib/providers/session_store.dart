@@ -33,6 +33,13 @@ class SessionStore extends ChangeNotifier {
     ),
   );
 
+  /// Profilde değiştirilen ad ve e-posta, oturumdaki kullanıcıya yansır.
+  void updateProfile({required String name, required String email}) {
+    final current = _user;
+    if (current == null) return;
+    signIn(current.copyWith(name: name, email: email));
+  }
+
   void continueAsGuest() => signOut();
 
   void signOut() {

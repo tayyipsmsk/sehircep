@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 
+import 'package:kentbag/core/search_text.dart';
 import 'package:kentbag/core/theme/app_brand.dart';
 import 'package:kentbag/screens/transport/transport_line_detail.dart';
 import 'package:kentbag/screens/transport/transport_samples.dart';
@@ -20,12 +21,12 @@ class _TransportLinesScreenState extends State<TransportLinesScreen> {
 
   @override
   Widget build(BuildContext context) {
-    final query = transitSearchKey(_query);
+    final query = searchKey(_query);
     final matching = transitLines
         .where(
-          (line) => transitSearchKey(
-            '${line.number} ${line.name} ${line.stops.join(' ')}',
-          ).contains(query),
+          (line) =>
+              searchKey('${line.number} ${line.name} ${line.stops.join(' ')}')
+                  .contains(query),
         )
         .toList();
     return Scaffold(

@@ -4,6 +4,17 @@ import 'package:kentbag/core/theme/app_brand.dart';
 
 /// Hizmet ekranlarında ortak kullanılan kart, satır ve etiketler.
 
+/// Hizmet ekranlarının sade üst çubuğu: zeminle aynı renk, sola hizalı başlık.
+PreferredSizeWidget screenAppBar(String title) => AppBar(
+  backgroundColor: AppBrand.background,
+  surfaceTintColor: Colors.transparent,
+  centerTitle: false,
+  title: Text(
+    title,
+    style: const TextStyle(color: AppBrand.ink, fontWeight: FontWeight.w800),
+  ),
+);
+
 /// Beyaz, ince kenarlı içerik kartı.
 class AppPanel extends StatelessWidget {
   const AppPanel({

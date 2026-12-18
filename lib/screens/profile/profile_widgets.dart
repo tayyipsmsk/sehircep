@@ -1,0 +1,159 @@
+import 'package:flutter/material.dart';
+
+import 'package:kentbag/core/theme/app_brand.dart';
+import 'package:kentbag/widgets/app_surfaces.dart';
+
+/// Profil ve ayar ekranlarında ortak kullanılan parçalar.
+
+/// Ayar grubunun üstündeki küçük başlık, ör. "Hesap".
+class SettingsGroupLabel extends StatelessWidget {
+  const SettingsGroupLabel(this.title, {super.key});
+
+  final String title;
+
+  @override
+  Widget build(BuildContext context) => Padding(
+    padding: const EdgeInsets.fromLTRB(4, 14, 4, 8),
+    child: Text(
+      title,
+      style: const TextStyle(
+        color: AppBrand.muted,
+        fontSize: 13,
+        fontWeight: FontWeight.w700,
+        letterSpacing: .2,
+      ),
+    ),
+  );
+}
+
+/// Satırları ince çizgilerle ayrılmış tek bir beyaz kart.
+class SettingsGroup extends StatelessWidget {
+  const SettingsGroup({
+    super.key,
+    required this.children,
+    this.dividerIndent = 68,
+  });
+
+  final List<Widget> children;
+
+  /// Ayırıcı çizginin soldan boşluğu; ikonsuz satırlarda daha küçük verilir.
+  final double dividerIndent;
+
+  @override
+  Widget build(BuildContext context) => Material(
+    color: AppBrand.card,
+    clipBehavior: Clip.antiAlias,
+    shape: RoundedRectangleBorder(
+      borderRadius: BorderRadius.circular(18),
+      side: const BorderSide(color: AppBrand.cardBorder),
+    ),
+    child: Column(
+      children: [
+        for (var i = 0; i < children.length; i++) ...[
+          if (i > 0)
+            Divider(
+              height: 1,
+              thickness: 1,
+              indent: dividerIndent,
+              color: AppBrand.cardBorder,
+            ),
+          children[i],
+        ],
+      ],
+    ),
+  );
+}
+
+/// İkon, başlık, kısa açıklama ve ok işaretinden oluşan ayar satırı.
+class SettingsTile extends StatelessWidget {
+  const SettingsTile({
+    super.key,
+    required this.icon,
+    required this.title,
+    required this.subtitle,
+    required this.onTap,
+    this.trailing,
+  });
+
+  final IconData icon;
+  final String title;
+  final String subtitle;
+  final VoidCallback onTap;
+
+  /// Verilmezse sağda ok işareti gösterilir.
+  final Widget? trailing;
+
+  @override
+  Widget build(BuildContext context) => InkWell(
+    onTap: onTap,
+    child: Padding(
+      padding: const EdgeInsets.fromLTRB(14, 11, 10, 11),
+      child: Row(
+        children: [
+          TintedIcon(icon, size: 40),
+          const SizedBox(width: 14),
+          Expanded(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text(
+                  title,
+                  style: const TextStyle(
+                    color: AppBrand.ink,
+                    fontSize: 15,
+                    fontWeight: FontWeight.w700,
+                  ),
+                ),
+                const SizedBox(height: 2),
+                Text(
+                  subtitle,
+                  style: const TextStyle(
+                    color: AppBrand.muted,
+                    fontSize: 12.5,
+                    height: 1.3,
+                  ),
+                ),
+              ],
+            ),
+          ),
+          const SizedBox(width: 6),
+          trailing ??
+              const Icon(Icons.chevron_right_rounded, color: AppBrand.muted),
+        ],
+      ),
+    ),
+  );
+}
+
+/// Kaydet / Güncelle gibi formların ana düğmesi.
+class ProfileSubmitButton extends StatelessWidget {
+  const ProfileSubmitButton({
+    super.key,
+    required this.label,
+    required this.onPressed,
+  });
+
+  final String label;
+  final VoidCallback onPressed;
+
+  @override
+  Widget build(BuildContext context) => SizedBox(
+    height: 54,
+    child: FilledButton(
+      onPressed: onPressed,
+      style: FilledButton.styleFrom(
+        backgroundColor: AppBrand.primary,
+        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(22)),
+        textStyle: const TextStyle(fontSize: 16, fontWeight: FontWeight.w700),
+      ),
+      child: Text(label),
+    ),
+  );
+}
+
+/// Henüz bağlanmamış özellikler için kısa bilgi mesajı.
+void showProfileInfo(BuildContext context, String message) {
+  ScaffoldMessenger.of(context)
+    ..hideCurrentSnackBar()
+    ..showSnackBar(SnackBar(content: Text(message)));
+}

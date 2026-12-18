@@ -1,28 +1,28 @@
 import 'package:flutter/material.dart';
 
-const _teal = Color(0xFF07575E);
-const _muted = Color(0xFF627576);
-const _background = Color(0xFFF7FAFA);
+import 'package:kentbag/core/search_text.dart';
+import 'package:kentbag/core/theme/app_brand.dart';
+import 'package:kentbag/screens/profile/profile_widgets.dart';
+import 'package:kentbag/widgets/app_surfaces.dart';
+import 'package:kentbag/widgets/empty_state_view.dart';
+import 'package:kentbag/widgets/legal_text_sheet.dart';
 
-void _unavailable(BuildContext context, String message) {
-  ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(message)));
-}
-
-AppBar _screenHeader(String title) => AppBar(
-  backgroundColor: _background,
-  title: Text(title, style: const TextStyle(fontWeight: FontWeight.w800)),
-  actions: const [
-    Padding(
-      padding: EdgeInsets.only(right: 18),
-      child: Center(
-        child: Text(
-          'ŞEHİR',
-          style: TextStyle(color: _teal, fontWeight: FontWeight.w800),
-        ),
+/// Profil ekranındaki ortak düzen: sola hizalı başlık, ortalanmış liste.
+Widget _profilePage({required String title, required Widget child}) => Scaffold(
+  backgroundColor: AppBrand.background,
+  appBar: screenAppBar(title),
+  body: SafeArea(
+    top: false,
+    child: Center(
+      child: ConstrainedBox(
+        constraints: const BoxConstraints(maxWidth: 600),
+        child: child,
       ),
     ),
-  ],
+  ),
 );
+
+const _introStyle = TextStyle(color: AppBrand.muted, height: 1.4);
 
 class ChangePasswordScreen extends StatefulWidget {
   const ChangePasswordScreen({super.key});
@@ -51,9 +51,9 @@ class _ChangePasswordScreenState extends State<ChangePasswordScreen> {
   void _submit() {
     if (!_formKey.currentState!.validate()) return;
     FocusScope.of(context).unfocus();
-    _unavailable(
+    showProfileInfo(
       context,
-      'Şifre değiştirme henüz bağlı değil; şifreniz değiştirilmedi.',
+      'Şifre değiştirme, hesap altyapısı bağlandığında kullanılabilecek. Şifreniz değiştirilmedi.',
     );
   }
 
@@ -63,6 +63,7 @@ class _ChangePasswordScreenState extends State<ChangePasswordScreen> {
     required bool hidden,
     required VoidCallback onToggle,
     required FormFieldValidator<String> validator,
+    IconData icon = Icons.lock_outline_rounded,
     String? helper,
     TextInputAction action = TextInputAction.next,
   }) => TextFormField(
@@ -73,7 +74,7 @@ class _ChangePasswordScreenState extends State<ChangePasswordScreen> {
     decoration: InputDecoration(
       labelText: label,
       helperText: helper,
-      prefixIcon: const Icon(Icons.lock_outline_rounded),
+      prefixIcon: Icon(icon),
       suffixIcon: IconButton(
         tooltip: hidden ? '$label göster' : '$label gizle',
         onPressed: onToggle,
@@ -86,87 +87,89 @@ class _ChangePasswordScreenState extends State<ChangePasswordScreen> {
   );
 
   @override
-  Widget build(BuildContext context) => Scaffold(
-    backgroundColor: _background,
-    appBar: _screenHeader('Şifre Değiştir'),
-    body: SafeArea(
-      child: Center(
-        child: ConstrainedBox(
-          constraints: const BoxConstraints(maxWidth: 500),
-          child: Form(
-            key: _formKey,
-            child: ListView(
-              padding: const EdgeInsets.fromLTRB(24, 26, 24, 28),
+  Widget build(BuildContext context) => _profilePage(
+    title: 'Şifre Değiştir',
+    child: Form(
+      key: _formKey,
+      child: ListView(
+        padding: const EdgeInsets.fromLTRB(20, 4, 20, 24),
+        children: [
+          const AppPanel(
+            child: Row(
               children: [
-                Center(
-                  child: Container(
-                    width: 72,
-                    height: 72,
-                    decoration: BoxDecoration(
-                      color: const Color(0xFFE1F2EF),
-                      borderRadius: BorderRadius.circular(22),
-                    ),
-                    child: const Icon(
-                      Icons.lock_rounded,
-                      color: _teal,
-                      size: 35,
-                    ),
-                  ),
-                ),
-                const SizedBox(height: 20),
-                Text(
-                  'Şifrenizi güncelleyin',
-                  textAlign: TextAlign.center,
-                  style: Theme.of(context).textTheme.headlineSmall
-                      ?.copyWith(fontWeight: FontWeight.w800),
-                ),
-                const SizedBox(height: 30),
-                _passwordField(
-                  controller: _current,
-                  label: 'Mevcut şifre',
-                  hidden: _hideCurrent,
-                  onToggle: () => setState(() => _hideCurrent = !_hideCurrent),
-                  validator: (value) => value == null || value.isEmpty
-                      ? 'Mevcut şifrenizi girin.'
-                      : null,
-                ),
-                const SizedBox(height: 16),
-                _passwordField(
-                  controller: _password,
-                  label: 'Yeni şifre',
-                  hidden: _hideNew,
-                  onToggle: () => setState(() => _hideNew = !_hideNew),
-                  helper: 'En az 6 karakter',
-                  validator: (value) => value == null || value.length < 6
-                      ? 'Yeni şifreniz en az 6 karakter olmalı.'
-                      : null,
-                ),
-                const SizedBox(height: 16),
-                _passwordField(
-                  controller: _repeat,
-                  label: 'Yeni şifre tekrar',
-                  hidden: _hideRepeat,
-                  onToggle: () => setState(() => _hideRepeat = !_hideRepeat),
-                  action: TextInputAction.done,
-                  validator: (value) => value == null || value.isEmpty
-                      ? 'Yeni şifrenizi tekrar girin.'
-                      : value != _password.text
-                      ? 'Şifreler eşleşmiyor.'
-                      : null,
-                ),
-                const SizedBox(height: 28),
-                SizedBox(
-                  height: 54,
-                  child: FilledButton(
-                    onPressed: _submit,
-                    style: FilledButton.styleFrom(backgroundColor: _teal),
-                    child: const Text('Şifreyi Güncelle'),
+                TintedIcon(Icons.shield_outlined),
+                SizedBox(width: 14),
+                Expanded(
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Text(
+                        'Güçlü bir şifre seçin',
+                        style: TextStyle(
+                          color: AppBrand.ink,
+                          fontSize: 15.5,
+                          fontWeight: FontWeight.w800,
+                        ),
+                      ),
+                      SizedBox(height: 3),
+                      Text(
+                        'En az 6 karakter kullanın; adınız veya doğum tarihiniz gibi kolay tahmin edilen bilgilerden kaçının.',
+                        style: TextStyle(
+                          color: AppBrand.muted,
+                          fontSize: 12.5,
+                          height: 1.35,
+                        ),
+                      ),
+                    ],
                   ),
                 ),
               ],
             ),
           ),
-        ),
+          const SizedBox(height: 22),
+          _passwordField(
+            controller: _current,
+            label: 'Mevcut şifre',
+            hidden: _hideCurrent,
+            onToggle: () => setState(() => _hideCurrent = !_hideCurrent),
+            validator: (value) => value == null || value.isEmpty
+                ? 'Mevcut şifrenizi girin.'
+                : null,
+          ),
+          const SizedBox(height: 14),
+          _passwordField(
+            controller: _password,
+            label: 'Yeni şifre',
+            icon: Icons.lock_reset_rounded,
+            hidden: _hideNew,
+            onToggle: () => setState(() => _hideNew = !_hideNew),
+            helper: 'En az 6 karakter',
+            validator: (value) {
+              if (value == null || value.length < 6) {
+                return 'Yeni şifreniz en az 6 karakter olmalı.';
+              }
+              return value == _current.text
+                  ? 'Yeni şifre mevcut şifreden farklı olmalı.'
+                  : null;
+            },
+          ),
+          const SizedBox(height: 14),
+          _passwordField(
+            controller: _repeat,
+            label: 'Yeni şifre tekrar',
+            icon: Icons.lock_reset_rounded,
+            hidden: _hideRepeat,
+            onToggle: () => setState(() => _hideRepeat = !_hideRepeat),
+            action: TextInputAction.done,
+            validator: (value) => value == null || value.isEmpty
+                ? 'Yeni şifrenizi tekrar girin.'
+                : value != _password.text
+                ? 'Şifreler eşleşmiyor.'
+                : null,
+          ),
+          const SizedBox(height: 26),
+          ProfileSubmitButton(label: 'Şifreyi Güncelle', onPressed: _submit),
+        ],
       ),
     ),
   );
@@ -175,168 +178,79 @@ class _ChangePasswordScreenState extends State<ChangePasswordScreen> {
 class PrivacyPermissionsScreen extends StatelessWidget {
   const PrivacyPermissionsScreen({super.key});
 
+  void _permissionInfo(
+    BuildContext context,
+    String permission,
+  ) => showProfileInfo(
+    context,
+    '$permission iznini telefonunuzun ayarlarından, ${AppBrand.appName} uygulamasının izinler bölümünde değiştirebilirsiniz.',
+  );
+
   @override
-  Widget build(BuildContext context) => Scaffold(
-    backgroundColor: _background,
-    appBar: _screenHeader('Gizlilik ve İzinler'),
-    body: SafeArea(
-      child: Center(
-        child: ConstrainedBox(
-          constraints: const BoxConstraints(maxWidth: 600),
-          child: ListView(
-            padding: const EdgeInsets.fromLTRB(20, 20, 20, 28),
+  Widget build(BuildContext context) {
+    const settingsIcon = Icon(
+      Icons.open_in_new_rounded,
+      size: 19,
+      color: AppBrand.muted,
+    );
+    return _profilePage(
+      title: 'Gizlilik ve İzinler',
+      child: ListView(
+        padding: const EdgeInsets.fromLTRB(20, 4, 20, 24),
+        children: [
+          const Text(
+            'Uygulamanın hangi izinleri neden kullandığını görün, yasal metinlere buradan ulaşın.',
+            style: _introStyle,
+          ),
+          const SettingsGroupLabel('Uygulama izinleri'),
+          SettingsGroup(
             children: [
-              const Text(
-                'Uygulamanın kullanacağı izinleri ve gizlilik bilgilerini yönetin.',
-                style: TextStyle(color: _muted, height: 1.4),
-              ),
-              const SizedBox(height: 20),
-              _PermissionCard(
+              SettingsTile(
                 icon: Icons.location_on_outlined,
                 title: 'Konum',
-                description: 'Yakındaki hizmetleri göstermek ve bildirimlere konum eklemek için.',
-                onTap: () => _unavailable(
-                  context,
-                  'Konum izni yönetimi henüz bağlı değil.',
-                ),
+                subtitle: 'Yakındaki hizmetleri göstermek ve bildirimlere konum eklemek için.',
+                trailing: settingsIcon,
+                onTap: () => _permissionInfo(context, 'Konum'),
               ),
-              _PermissionCard(
+              SettingsTile(
                 icon: Icons.camera_alt_outlined,
                 title: 'Kamera',
-                description: 'Arıza bildirimlerinize fotoğraf eklemek için.',
-                onTap: () => _unavailable(
-                  context,
-                  'Kamera izni yönetimi henüz bağlı değil.',
-                ),
+                subtitle: 'Arıza bildirimlerinize fotoğraf eklemek için.',
+                trailing: settingsIcon,
+                onTap: () => _permissionInfo(context, 'Kamera'),
               ),
-              _PermissionCard(
+              SettingsTile(
                 icon: Icons.notifications_none_rounded,
                 title: 'Bildirimler',
-                description: 'Talep durumları ve önemli duyurular hakkında bilgilendirme için.',
-                onTap: () => _unavailable(
-                  context,
-                  'Bildirim izni yönetimi henüz bağlı değil.',
-                ),
-              ),
-              const SizedBox(height: 12),
-              _LinkCard(
-                icon: Icons.shield_outlined,
-                title: 'Gizlilik Politikası',
-                onTap: () => _unavailable(
-                  context,
-                  'Gizlilik politikası henüz eklenmedi.',
-                ),
-              ),
-              _LinkCard(
-                icon: Icons.description_outlined,
-                title: 'Kişisel Veriler',
-                onTap: () => _unavailable(
-                  context,
-                  'Kişisel veriler bilgilendirmesi henüz eklenmedi.',
-                ),
+                subtitle: 'Talep durumları ve önemli duyurular hakkında bilgilendirme için.',
+                trailing: settingsIcon,
+                onTap: () => _permissionInfo(context, 'Bildirim'),
               ),
             ],
           ),
-        ),
-      ),
-    ),
-  );
-}
-
-class _PermissionCard extends StatelessWidget {
-  const _PermissionCard({
-    required this.icon,
-    required this.title,
-    required this.description,
-    required this.onTap,
-  });
-
-  final IconData icon;
-  final String title;
-  final String description;
-  final VoidCallback onTap;
-
-  @override
-  Widget build(BuildContext context) => Container(
-    margin: const EdgeInsets.only(bottom: 12),
-    decoration: BoxDecoration(
-      color: Colors.white,
-      borderRadius: BorderRadius.circular(16),
-      border: Border.all(color: const Color(0xFFDCE5E4)),
-    ),
-    child: Padding(
-      padding: const EdgeInsets.all(14),
-      child: Row(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          Container(
-            width: 42,
-            height: 42,
-            decoration: BoxDecoration(
-              color: const Color(0xFFE1F2EF),
-              borderRadius: BorderRadius.circular(12),
-            ),
-            child: Icon(icon, color: _teal),
+          const SettingsGroupLabel('Yasal metinler'),
+          SettingsGroup(
+            children: [
+              SettingsTile(
+                icon: Icons.privacy_tip_outlined,
+                title: LegalText.kvkk.title,
+                subtitle: 'Kişisel verilerinizin nasıl işlendiği',
+                onTap: () => showLegalTextSheet(context, LegalText.kvkk),
+              ),
+              SettingsTile(
+                icon: Icons.description_outlined,
+                title: LegalText.terms.title,
+                subtitle: 'Uygulamayı kullanırken uyulacak kurallar',
+                onTap: () => showLegalTextSheet(context, LegalText.terms),
+              ),
+            ],
           ),
-          const SizedBox(width: 12),
-          Expanded(
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Text(
-                  title,
-                  style: const TextStyle(
-                    fontWeight: FontWeight.w800,
-                    fontSize: 16,
-                  ),
-                ),
-                const SizedBox(height: 4),
-                Text(
-                  description,
-                  style: const TextStyle(
-                    color: _muted,
-                    fontSize: 12,
-                    height: 1.35,
-                  ),
-                ),
-              ],
-            ),
-          ),
-          TextButton(onPressed: onTap, child: const Text('Yönet')),
+          const SizedBox(height: 14),
+          const SampleNote('Kayıt olurken onayladığınız metinlerin aynısıdır.'),
         ],
       ),
-    ),
-  );
-}
-
-class _LinkCard extends StatelessWidget {
-  const _LinkCard({
-    required this.icon,
-    required this.title,
-    required this.onTap,
-  });
-  final IconData icon;
-  final String title;
-  final VoidCallback onTap;
-
-  @override
-  Widget build(BuildContext context) => Container(
-    margin: const EdgeInsets.only(bottom: 10),
-    decoration: BoxDecoration(
-      color: Colors.white,
-      borderRadius: BorderRadius.circular(14),
-      border: Border.all(color: const Color(0xFFDCE5E4)),
-    ),
-    child: ListTile(
-      leading: Icon(icon, color: _teal),
-      title: Text(
-        title,
-        style: const TextStyle(color: _teal, fontWeight: FontWeight.w700),
-      ),
-      trailing: const Icon(Icons.chevron_right_rounded),
-      onTap: onTap,
-    ),
-  );
+    );
+  }
 }
 
 class HelpSupportScreen extends StatefulWidget {
@@ -353,15 +267,27 @@ class _HelpSupportScreenState extends State<HelpSupportScreen> {
   static const _questions = <(String, String)>[
     (
       'Nasıl arıza bildirimi oluştururum?',
-      'Alt menüdeki Arıza Bildir düğmesine dokunun. Fotoğraf ve konum adımını tamamlayıp kategori seçerek bildiriminizi gözden geçirebilirsiniz.',
+      'Alt menüdeki Arıza Bildir düğmesine dokunun. Fotoğraf ve konum ekleyip kategoriyi seçin, ardından bildiriminizi gözden geçirip gönderin.',
     ),
     (
       'Talebimin durumunu nasıl takip ederim?',
-      'Alt menüden İşlemlerim ekranını açıp ilgili bildirim veya talebe dokunarak ayrıntıları görebilirsiniz.',
+      'Alt menüden İşlemlerim ekranını açın. Arıza bildirimleriniz ve cenaze talepleriniz ayrı sekmelerde, güncel durumlarıyla listelenir.',
     ),
     (
-      'Bildirimleri nasıl açarım?',
-      'Bildirim tercihleri ekranından seçenekleri inceleyebilirsiniz. Cihaz izinleri bağlantısı daha sonra eklenecek.',
+      'Giriş yapmadan neleri kullanabilirim?',
+      'Duyurular, harita, hatlar ve duraklar, vefat ilanları ve mezar yeri arama giriş yapmadan kullanılabilir. Arıza bildirimi, talep takibi ve ulaşım kartı için giriş yapmanız gerekir.',
+    ),
+    (
+      'Cenaze hizmeti için nasıl başvururum?',
+      'Menüden Cenaze, Defin & Vefat Hizmeti bölümünü açıp Cenaze ve Defin Talebi adımlarını izleyin. Acil durumlarda Cenaze Hizmetleri Hattı’nı arayabilirsiniz.',
+    ),
+    (
+      'Ulaşım kartımı nasıl eklerim?',
+      'Menüden Ulaşım & Akıllı Durak bölümünü açıp Ulaşım Kartım’a dokunun. Kartınızı ekledikten sonra bakiyenizi ve son işlemlerinizi görebilirsiniz.',
+    ),
+    (
+      'Bildirim tercihlerimi nasıl değiştiririm?',
+      'Profil ve Ayarlar ekranındaki Bildirim Tercihleri bölümünden hangi konularda bildirim almak istediğinizi seçebilirsiniz.',
     ),
   ];
 
@@ -371,164 +297,145 @@ class _HelpSupportScreenState extends State<HelpSupportScreen> {
     super.dispose();
   }
 
+  void _clearSearch() {
+    _search.clear();
+    setState(() => _query = '');
+  }
+
   @override
   Widget build(BuildContext context) {
-    final query = _query.trim().toLowerCase();
+    final query = searchKey(_query);
     final questions = _questions
         .where(
           (question) =>
               query.isEmpty ||
-              '${question.$1} ${question.$2}'.toLowerCase().contains(query),
+              searchKey('${question.$1} ${question.$2}').contains(query),
         )
         .toList();
-    return Scaffold(
-      backgroundColor: _background,
-      appBar: _screenHeader('Yardım ve Destek'),
-      body: SafeArea(
-        child: Center(
-          child: ConstrainedBox(
-            constraints: const BoxConstraints(maxWidth: 600),
-            child: ListView(
-              padding: const EdgeInsets.fromLTRB(20, 20, 20, 28),
-              children: [
-                const Text(
-                  'Size nasıl yardımcı olabiliriz?',
-                  style: TextStyle(color: _muted, fontSize: 16),
-                ),
-                const SizedBox(height: 16),
-                TextField(
-                  controller: _search,
-                  onChanged: (value) => setState(() => _query = value),
-                  decoration: const InputDecoration(
-                    hintText: 'Yardım konularında ara',
-                    prefixIcon: Icon(Icons.search_rounded),
-                  ),
-                ),
-                const SizedBox(height: 24),
-                Text(
-                  'Sık Sorulan Sorular',
-                  style: Theme.of(context).textTheme.titleLarge
-                      ?.copyWith(fontWeight: FontWeight.w800),
-                ),
-                const SizedBox(height: 12),
-                if (questions.isEmpty)
-                  const Padding(
-                    padding: EdgeInsets.symmetric(vertical: 16),
-                    child: Text(
-                      'Bu aramayla eşleşen yardım konusu bulunamadı.',
+    return _profilePage(
+      title: 'Yardım ve Destek',
+      child: ListView(
+        padding: const EdgeInsets.fromLTRB(20, 4, 20, 24),
+        children: [
+          const Text('Size nasıl yardımcı olabiliriz?', style: _introStyle),
+          const SizedBox(height: 14),
+          TextField(
+            controller: _search,
+            onChanged: (value) => setState(() => _query = value),
+            textInputAction: TextInputAction.search,
+            decoration: InputDecoration(
+              hintText: 'Yardım konularında ara',
+              prefixIcon: const Icon(Icons.search_rounded),
+              suffixIcon: _query.isEmpty
+                  ? null
+                  : IconButton(
+                      tooltip: 'Aramayı temizle',
+                      onPressed: _clearSearch,
+                      icon: const Icon(Icons.close_rounded),
                     ),
-                  )
-                else
-                  for (final question in questions)
-                    Padding(
-                      padding: const EdgeInsets.only(bottom: 10),
-                      child: Material(
-                        color: Colors.white,
-                        shape: RoundedRectangleBorder(
-                          borderRadius: BorderRadius.circular(14),
-                          side: const BorderSide(color: Color(0xFFDCE5E4)),
-                        ),
-                        child: Theme(
-                          data: Theme.of(context)
-                              .copyWith(dividerColor: Colors.transparent),
-                          child: ExpansionTile(
-                            title: Text(
-                              question.$1,
-                              style: const TextStyle(
-                                fontWeight: FontWeight.w700,
-                                fontSize: 14,
-                              ),
-                            ),
-                            childrenPadding: const EdgeInsets.fromLTRB(
-                              16,
-                              0,
-                              16,
-                              16,
-                            ),
-                            children: [
-                              Text(
-                                question.$2,
-                                style: const TextStyle(
-                                  color: _muted,
-                                  height: 1.4,
-                                ),
-                              ),
-                            ],
-                          ),
-                        ),
+            ),
+          ),
+          const SettingsGroupLabel('Sık Sorulan Sorular'),
+          if (questions.isEmpty)
+            const AppPanel(
+              padding: EdgeInsets.zero,
+              child: EmptyStateView(
+                icon: Icons.search_off_rounded,
+                title: 'Sonuç bulunamadı',
+                message: 'Farklı bir kelimeyle aramayı deneyin ya da aşağıdan bize ulaşın.',
+              ),
+            )
+          else
+            SettingsGroup(
+              dividerIndent: 16,
+              children: [
+                for (final question in questions)
+                  ExpansionTile(
+                    shape: const Border(),
+                    collapsedShape: const Border(),
+                    iconColor: AppBrand.primaryDark,
+                    collapsedIconColor: AppBrand.muted,
+                    tilePadding: const EdgeInsets.fromLTRB(16, 2, 12, 2),
+                    childrenPadding: const EdgeInsets.fromLTRB(16, 0, 16, 16),
+                    expandedCrossAxisAlignment: CrossAxisAlignment.start,
+                    title: Text(
+                      question.$1,
+                      style: const TextStyle(
+                        color: AppBrand.ink,
+                        fontSize: 14.5,
+                        fontWeight: FontWeight.w700,
                       ),
                     ),
-                const SizedBox(height: 20),
-                Container(
-                  padding: const EdgeInsets.all(16),
-                  decoration: BoxDecoration(
-                    color: Colors.white,
-                    borderRadius: BorderRadius.circular(16),
-                    border: Border.all(color: const Color(0xFFDCE5E4)),
+                    children: [Text(question.$2, style: _introStyle)],
                   ),
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.stretch,
-                    children: [
-                      Row(
+              ],
+            ),
+          const SettingsGroupLabel('Bize ulaşın'),
+          AppPanel(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: [
+                const Row(
+                  children: [
+                    TintedIcon(Icons.support_agent_rounded),
+                    SizedBox(width: 14),
+                    Expanded(
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
                         children: [
-                          const Icon(
-                            Icons.support_agent_rounded,
-                            color: _teal,
-                            size: 32,
+                          Text(
+                            'Destek ekibine yazın',
+                            style: TextStyle(
+                              color: AppBrand.ink,
+                              fontSize: 15.5,
+                              fontWeight: FontWeight.w800,
+                            ),
                           ),
-                          const SizedBox(width: 12),
-                          Expanded(
-                            child: Column(
-                              crossAxisAlignment: CrossAxisAlignment.start,
-                              children: [
-                                Text(
-                                  'Destek ile iletişime geçin',
-                                  style: Theme.of(context).textTheme.titleSmall
-                                      ?.copyWith(fontWeight: FontWeight.w800),
-                                ),
-                                const SizedBox(height: 4),
-                                const Text(
-                                  'Sorularınız için bize ulaşabilirsiniz.',
-                                  style: TextStyle(color: _muted, fontSize: 12),
-                                ),
-                              ],
+                          SizedBox(height: 3),
+                          Text(
+                            'Sorunuzun yanıtını bulamadıysanız bize ulaşın.',
+                            style: TextStyle(
+                              color: AppBrand.muted,
+                              fontSize: 12.5,
+                              height: 1.3,
                             ),
                           ),
                         ],
                       ),
-                      const SizedBox(height: 16),
-                      FilledButton.icon(
-                        onPressed: () => _unavailable(
-                          context,
-                          'Canlı destek henüz bağlantılı değil.',
-                        ),
-                        style: FilledButton.styleFrom(
-                          backgroundColor: _teal,
-                          minimumSize: const Size.fromHeight(48),
-                        ),
-                        icon: const Icon(Icons.chat_bubble_outline_rounded),
-                        label: const Text('Canlı Destek'),
-                      ),
-                      const SizedBox(height: 10),
-                      OutlinedButton.icon(
-                        onPressed: () => _unavailable(
-                          context,
-                          'E-posta desteği henüz bağlantılı değil.',
-                        ),
-                        style: OutlinedButton.styleFrom(
-                          foregroundColor: _teal,
-                          minimumSize: const Size.fromHeight(48),
-                        ),
-                        icon: const Icon(Icons.mail_outline_rounded),
-                        label: const Text('E-posta Gönder'),
-                      ),
-                    ],
+                    ),
+                  ],
+                ),
+                const SizedBox(height: 16),
+                FilledButton.icon(
+                  onPressed: () => showProfileInfo(
+                    context,
+                    'Canlı destek, destek altyapısı bağlandığında kullanılabilecek.',
                   ),
+                  style: FilledButton.styleFrom(
+                    backgroundColor: AppBrand.primary,
+                    minimumSize: const Size.fromHeight(48),
+                  ),
+                  icon: const Icon(Icons.chat_bubble_outline_rounded),
+                  label: const Text('Canlı Destek'),
+                ),
+                const SizedBox(height: 10),
+                OutlinedButton.icon(
+                  onPressed: () => showProfileInfo(
+                    context,
+                    'E-posta desteği, destek altyapısı bağlandığında kullanılabilecek.',
+                  ),
+                  style: OutlinedButton.styleFrom(
+                    foregroundColor: AppBrand.primaryDark,
+                    side: const BorderSide(color: AppBrand.cardBorder),
+                    minimumSize: const Size.fromHeight(48),
+                  ),
+                  icon: const Icon(Icons.mail_outline_rounded),
+                  label: const Text('E-posta Gönder'),
                 ),
               ],
             ),
           ),
-        ),
+        ],
       ),
     );
   }

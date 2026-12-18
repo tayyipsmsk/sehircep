@@ -18,6 +18,7 @@ import 'package:kentbag/screens/citizen/citizen_map.dart';
 import 'package:kentbag/screens/citizen/map_report_detail.dart';
 import 'package:kentbag/screens/profile/profile_screen.dart';
 import 'package:kentbag/providers/infrastructure_requests_store.dart';
+import 'package:kentbag/providers/profile_store.dart';
 import 'package:kentbag/providers/session_store.dart';
 
 void main() {
@@ -83,18 +84,32 @@ void main() {
     await tester.pumpAndSettle();
     await tester.tap(find.text('Etkinlikler'));
     await tester.pump();
-    await tester.tap(find.byTooltip('Geri'));
+    await tester.pageBack();
     await tester.pumpAndSettle();
+    expect(find.text('Tüm bildirimler açık'), findsOneWidget);
     await tester.tap(find.text('Bildirim Tercihleri'));
     await tester.pumpAndSettle();
     final eventSwitch = tester.widget<SwitchListTile>(
       find.widgetWithText(SwitchListTile, 'Etkinlikler'),
     );
     expect(eventSwitch.value, isTrue);
-    await tester.tap(find.byTooltip('Geri'));
+    await tester.pageBack();
+    await tester.pumpAndSettle();
+    await tester.scrollUntilVisible(
+      find.text('Yardım ve Destek'),
+      200,
+      scrollable: find.byType(Scrollable).first,
+    );
+    // Alt menünün altında kalmaması için satırı tamamen görünür yap.
+    await tester.ensureVisible(find.text('Yardım ve Destek'));
     await tester.pumpAndSettle();
     await tester.tap(find.text('Yardım ve Destek'));
     await tester.pumpAndSettle();
+    await tester.scrollUntilVisible(
+      find.text('E-posta Gönder'),
+      200,
+      scrollable: find.byType(Scrollable).first,
+    );
     expect(find.text('Canlı Destek'), findsOneWidget);
     expect(find.text('E-posta Gönder'), findsOneWidget);
   });
@@ -255,6 +270,10 @@ void main() {
     await tester.pumpAndSettle();
     expect(find.byType(CitizenHomeScreen), findsOneWidget);
     expect(find.text('Hesabınız oluşturuldu, hoş geldiniz!'), findsOneWidget);
+    // Kayıtta girilen telefon profildeki Kişisel Bilgiler'e taşınır.
+    final user = SessionStore.instance.user!;
+    expect(user.email, 'ayse@eposta.com');
+    expect(ProfileStore.instance.detailsOf(user.id).phone, '0 532 123 45 67');
   });
 
   testWidgets('Vatandaş menüsü ve doğrudan arıza bildirimi açılır', (

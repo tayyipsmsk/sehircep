@@ -89,15 +89,3 @@ const transitLines = [
 String clockLabel(int minutes) =>
     '${(minutes ~/ 60).toString().padLeft(2, '0')}.'
     '${(minutes % 60).toString().padLeft(2, '0')}';
-
-/// Türkçe harf ve büyük/küçük harf farkını yok sayan arama anahtarı.
-String transitSearchKey(String text) {
-  const from = 'İIıÖöÜüŞşÇçĞğ';
-  const to = 'iiioouussccgg';
-  final buffer = StringBuffer();
-  for (final char in text.split('')) {
-    final index = from.indexOf(char);
-    buffer.write(index == -1 ? char.toLowerCase() : to[index]);
-  }
-  return buffer.toString().trim();
-}

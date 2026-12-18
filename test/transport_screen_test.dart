@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:kentbag/core/search_text.dart';
 import 'package:kentbag/providers/session_store.dart';
 import 'package:kentbag/screens/transport/transport_samples.dart';
 import 'package:kentbag/screens/transport/transport_screen.dart';
@@ -126,7 +127,7 @@ void main() {
   });
 
   test('Arama anahtarı Türkçe harfleri sadeleştirir', () {
-    expect(transitSearchKey('ŞEHİR Hastanesi'), 'sehir hastanesi');
-    expect(transitSearchKey('Üniversite'), transitSearchKey('universite'));
+    expect(searchKey('ŞEHİR Hastanesi'), 'sehir hastanesi');
+    expect(searchKey('Üniversite'), searchKey('universite'));
   });
 }

@@ -1,18 +1,24 @@
 import 'package:flutter/material.dart';
 
-import 'package:kentbag/screens/citizen/citizen_home.dart' show CitizenHomeScreen;
+import 'package:kentbag/core/navigation.dart';
+import 'package:kentbag/core/theme/app_brand.dart';
+import 'package:kentbag/providers/funeral_requests_store.dart'
+    show clearFuneralRequests;
+import 'package:kentbag/providers/infrastructure_requests_store.dart'
+    show clearInfrastructureRequests;
+import 'package:kentbag/providers/profile_store.dart';
+import 'package:kentbag/providers/session_store.dart';
+import 'package:kentbag/screens/citizen/citizen_home.dart'
+    show CitizenHomeScreen;
 import 'package:kentbag/screens/citizen/citizen_map.dart' show CitizenMapScreen;
-import 'package:kentbag/providers/funeral_requests_store.dart' show clearFuneralRequests;
-import 'package:kentbag/screens/citizen/infrastructure_report.dart' show InfrastructureReportScreen;
-import 'package:kentbag/providers/infrastructure_requests_store.dart' show clearInfrastructureRequests;
-import 'package:kentbag/screens/auth/login_screen.dart';
+import 'package:kentbag/screens/citizen/infrastructure_report.dart'
+    show InfrastructureReportScreen;
 import 'package:kentbag/screens/citizen/my_requests_screen.dart';
 import 'package:kentbag/screens/profile/profile_support_screens.dart'
     show ChangePasswordScreen, PrivacyPermissionsScreen, HelpSupportScreen;
-
-const _petrol = Color(0xFF07575E);
-const _background = Color(0xFFF7FAFA);
-const _muted = Color(0xFF627576);
+import 'package:kentbag/screens/profile/profile_widgets.dart';
+import 'package:kentbag/widgets/app_surfaces.dart';
+import 'package:kentbag/widgets/turkish_phone_formatter.dart';
 
 class ProfileScreen extends StatefulWidget {
   const ProfileScreen({
@@ -32,51 +38,36 @@ class ProfileScreen extends StatefulWidget {
 
 class _ProfileScreenState extends State<ProfileScreen> {
   late String _name = widget.name;
-  String _email = '';
-  String _phone = '';
-  String _district = '';
-  final Map<String, bool> _preferences = {
-    'Talep durumu': true,
-    'Duyuru ve kesintiler': true,
-    'Etkinlikler': false,
-    'Yakınımdaki gelişmeler': true,
-  };
+  String _email = SessionStore.instance.user?.email ?? '';
+
+  /// Profil bilgileri hesaba göre tutulur; oturum yoksa (testler) yerel anahtar.
+  String get _userId => SessionStore.instance.user?.id ?? 'local';
 
   bool get _isCitizen => widget.roleLabel == 'Vatandaş hesabı';
 
   Future<void> _openPersonalInformation() async {
+    final details = ProfileStore.instance.detailsOf(_userId);
     final result = await Navigator.of(context).push<_ProfileValues>(
       MaterialPageRoute<_ProfileValues>(
         builder: (_) => _PersonalInformationScreen(
           initial: _ProfileValues(
             name: _name,
             email: _email,
-            phone: _phone,
-            district: _district,
+            phone: details.phone,
+            district: details.district,
           ),
         ),
       ),
     );
     if (!mounted || result == null) return;
+    ProfileStore.instance.save(
+      _userId,
+      details.copyWith(phone: result.phone, district: result.district),
+    );
+    SessionStore.instance.updateProfile(name: result.name, email: result.email);
     setState(() {
       _name = result.name;
       _email = result.email;
-      _phone = result.phone;
-      _district = result.district;
-    });
-  }
-
-  Future<void> _openNotificationPreferences() async {
-    final result = await Navigator.of(context).push<Map<String, bool>>(
-      MaterialPageRoute<Map<String, bool>>(
-        builder: (_) => _NotificationPreferencesScreen(initial: _preferences),
-      ),
-    );
-    if (!mounted || result == null) return;
-    setState(() {
-      _preferences
-        ..clear()
-        ..addAll(result);
     });
   }
 
@@ -87,109 +78,86 @@ class _ProfileScreenState extends State<ProfileScreen> {
   void _logout() {
     clearFuneralRequests();
     clearInfrastructureRequests();
-    Navigator.of(context).pushAndRemoveUntil(
-      MaterialPageRoute<void>(builder: (_) => const LoginScreen()),
-      (_) => false,
-    );
+    returnToLogin(context);
   }
 
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      backgroundColor: _background,
-      appBar: AppBar(
-        backgroundColor: _background,
-        title: const Text(
-          'Profil ve Ayarlar',
-          style: TextStyle(fontWeight: FontWeight.w800),
-        ),
-        actions: const [
-          Padding(
-            padding: EdgeInsets.only(right: 18),
-            child: Center(
-              child: Text(
-                'ŞEHİR',
-                style: TextStyle(color: _petrol, fontWeight: FontWeight.w800),
-              ),
-            ),
-          ),
-        ],
-      ),
+      backgroundColor: AppBrand.background,
+      appBar: screenAppBar('Profil ve Ayarlar'),
       body: SafeArea(
+        top: false,
         child: Center(
           child: ConstrainedBox(
             constraints: const BoxConstraints(maxWidth: 600),
-            child: ListView(
-              padding: const EdgeInsets.fromLTRB(20, 18, 20, 24),
-              children: [
-                Row(
+            child: ListenableBuilder(
+              listenable: ProfileStore.instance,
+              builder: (context, _) {
+                final details = ProfileStore.instance.detailsOf(_userId);
+                return ListView(
+                  padding: const EdgeInsets.fromLTRB(20, 4, 20, 16),
                   children: [
-                    CircleAvatar(
-                      radius: 34,
-                      backgroundColor: _petrol,
-                      foregroundColor: Colors.white,
-                      child: Text(
-                        _name.trim().isEmpty
-                            ? widget.initials
-                            : _name.trim().characters.first.toUpperCase(),
-                        style: const TextStyle(
-                          fontSize: 27,
-                          fontWeight: FontWeight.w700,
+                    _ProfileHeader(
+                      name: _name,
+                      email: _email,
+                      roleLabel: widget.roleLabel,
+                      initials: _name.trim().isEmpty
+                          ? widget.initials
+                          : initialsOf(_name),
+                    ),
+                    const SettingsGroupLabel('Hesap'),
+                    SettingsGroup(
+                      children: [
+                        SettingsTile(
+                          icon: Icons.person_outline_rounded,
+                          title: 'Kişisel Bilgiler',
+                          subtitle: 'Ad, e-posta, telefon ve mahalle',
+                          onTap: _openPersonalInformation,
                         ),
-                      ),
+                        SettingsTile(
+                          icon: Icons.lock_outline_rounded,
+                          title: 'Şifre Değiştir',
+                          subtitle: 'Hesabınızın güvenliği için',
+                          onTap: () => _open(const ChangePasswordScreen()),
+                        ),
+                      ],
                     ),
-                    const SizedBox(width: 16),
-                    Expanded(
-                      child: Column(
-                        crossAxisAlignment: CrossAxisAlignment.start,
-                        children: [
-                          Text(
-                            _name,
-                            style: Theme.of(context).textTheme.titleLarge
-                                ?.copyWith(fontWeight: FontWeight.w800),
+                    const SettingsGroupLabel('Tercihler'),
+                    SettingsGroup(
+                      children: [
+                        SettingsTile(
+                          icon: Icons.notifications_none_rounded,
+                          title: 'Bildirim Tercihleri',
+                          subtitle: _notificationSummary(details),
+                          onTap: () => _open(
+                            _NotificationPreferencesScreen(userId: _userId),
                           ),
-                          const SizedBox(height: 4),
-                          Text(
-                            widget.roleLabel,
-                            style: const TextStyle(color: _muted),
-                          ),
-                        ],
-                      ),
+                        ),
+                        SettingsTile(
+                          icon: Icons.shield_outlined,
+                          title: 'Gizlilik ve İzinler',
+                          subtitle: 'Uygulama izinleri ve yasal metinler',
+                          onTap: () => _open(const PrivacyPermissionsScreen()),
+                        ),
+                      ],
                     ),
+                    const SettingsGroupLabel('Destek'),
+                    SettingsGroup(
+                      children: [
+                        SettingsTile(
+                          icon: Icons.help_outline_rounded,
+                          title: 'Yardım ve Destek',
+                          subtitle: 'Sık sorulan sorular ve iletişim',
+                          onTap: () => _open(const HelpSupportScreen()),
+                        ),
+                      ],
+                    ),
+                    const SizedBox(height: 16),
+                    _LogoutButton(onPressed: _logout),
                   ],
-                ),
-                const SizedBox(height: 26),
-                _ProfileRow(
-                  icon: Icons.person_outline_rounded,
-                  label: 'Kişisel Bilgiler',
-                  onTap: _openPersonalInformation,
-                ),
-                _ProfileRow(
-                  icon: Icons.lock_outline_rounded,
-                  label: 'Şifre Değiştir',
-                  onTap: () => _open(const ChangePasswordScreen()),
-                ),
-                _ProfileRow(
-                  icon: Icons.notifications_none_rounded,
-                  label: 'Bildirim Tercihleri',
-                  onTap: _openNotificationPreferences,
-                ),
-                _ProfileRow(
-                  icon: Icons.shield_outlined,
-                  label: 'Gizlilik ve İzinler',
-                  onTap: () => _open(const PrivacyPermissionsScreen()),
-                ),
-                _ProfileRow(
-                  icon: Icons.help_outline_rounded,
-                  label: 'Yardım ve Destek',
-                  onTap: () => _open(const HelpSupportScreen()),
-                ),
-                _ProfileRow(
-                  icon: Icons.logout_rounded,
-                  label: 'Çıkış Yap',
-                  onTap: _logout,
-                ),
-              ],
+                );
+              },
             ),
           ),
         ),
@@ -197,35 +165,130 @@ class _ProfileScreenState extends State<ProfileScreen> {
       bottomNavigationBar: _isCitizen ? const _ProfileBottomBar() : null,
     );
   }
+
+  static String _notificationSummary(ProfileDetails details) {
+    final enabled = details.enabledCount;
+    if (enabled == 0) return 'Tüm bildirimler kapalı';
+    if (enabled == NotificationTopic.values.length) {
+      return 'Tüm bildirimler açık';
+    }
+    return '$enabled bildirim türü açık';
+  }
 }
 
-class _ProfileRow extends StatelessWidget {
-  const _ProfileRow({
-    required this.icon,
-    required this.label,
-    required this.onTap,
+class _ProfileHeader extends StatelessWidget {
+  const _ProfileHeader({
+    required this.name,
+    required this.email,
+    required this.roleLabel,
+    required this.initials,
   });
 
-  final IconData icon;
-  final String label;
-  final VoidCallback onTap;
+  final String name;
+  final String email;
+  final String roleLabel;
+  final String initials;
 
   @override
-  Widget build(BuildContext context) => Padding(
-    padding: const EdgeInsets.only(bottom: 10),
-    child: Material(
-      color: Colors.white,
-      shape: RoundedRectangleBorder(
-        borderRadius: BorderRadius.circular(15),
-        side: const BorderSide(color: Color(0xFFD8E2E1)),
+  Widget build(BuildContext context) => AppPanel(
+    padding: const EdgeInsets.all(14),
+    child: Row(
+      children: [
+        CircleAvatar(
+          radius: 30,
+          backgroundColor: AppBrand.primaryDark,
+          foregroundColor: Colors.white,
+          child: Text(
+            initials,
+            style: const TextStyle(fontSize: 24, fontWeight: FontWeight.w800),
+          ),
+        ),
+        const SizedBox(width: 14),
+        Expanded(
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Text(
+                name,
+                maxLines: 1,
+                overflow: TextOverflow.ellipsis,
+                style: const TextStyle(
+                  color: AppBrand.ink,
+                  fontSize: 18,
+                  fontWeight: FontWeight.w800,
+                ),
+              ),
+              if (email.isNotEmpty) ...[
+                const SizedBox(height: 2),
+                Text(
+                  email,
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                  style: const TextStyle(color: AppBrand.muted, fontSize: 13),
+                ),
+              ],
+              const SizedBox(height: 8),
+              Container(
+                padding: const EdgeInsets.symmetric(
+                  horizontal: 10,
+                  vertical: 4,
+                ),
+                decoration: BoxDecoration(
+                  color: AppBrand.softTint,
+                  borderRadius: BorderRadius.circular(99),
+                ),
+                child: Row(
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    const Icon(
+                      Icons.verified_user_outlined,
+                      size: 14,
+                      color: AppBrand.primaryDark,
+                    ),
+                    const SizedBox(width: 5),
+                    Flexible(
+                      child: Text(
+                        roleLabel,
+                        overflow: TextOverflow.ellipsis,
+                        style: const TextStyle(
+                          color: AppBrand.primaryDark,
+                          fontSize: 12,
+                          fontWeight: FontWeight.w700,
+                        ),
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+            ],
+          ),
+        ),
+      ],
+    ),
+  );
+}
+
+class _LogoutButton extends StatelessWidget {
+  const _LogoutButton({required this.onPressed});
+
+  final VoidCallback onPressed;
+
+  static const _red = Color(0xFFB3261E);
+
+  @override
+  Widget build(BuildContext context) => SizedBox(
+    height: 52,
+    child: OutlinedButton.icon(
+      onPressed: onPressed,
+      style: OutlinedButton.styleFrom(
+        foregroundColor: _red,
+        backgroundColor: AppBrand.card,
+        side: const BorderSide(color: AppBrand.cardBorder),
+        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(18)),
+        textStyle: const TextStyle(fontSize: 15, fontWeight: FontWeight.w700),
       ),
-      child: ListTile(
-        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(15)),
-        leading: Icon(icon, color: _petrol),
-        title: Text(label, style: const TextStyle(fontWeight: FontWeight.w700)),
-        trailing: const Icon(Icons.chevron_right_rounded),
-        onTap: onTap,
-      ),
+      icon: const Icon(Icons.logout_rounded),
+      label: const Text('Çıkış Yap'),
     ),
   );
 }
@@ -271,49 +334,49 @@ class _PersonalInformationScreenState
 
   void _save() {
     if (!_formKey.currentState!.validate()) return;
+    final messenger = ScaffoldMessenger.of(context);
     Navigator.of(context).pop(
       _ProfileValues(
         name: _name.text.trim(),
-        email: _email.text.trim(),
+        email: _email.text.trim().toLowerCase(),
         phone: _phone.text.trim(),
         district: _district.text.trim(),
       ),
     );
-    ScaffoldMessenger.of(context).showSnackBar(
-      const SnackBar(
-        content: Text('Bilgiler bu profil ekranında güncellendi.'),
-      ),
-    );
+    messenger
+      ..hideCurrentSnackBar()
+      ..showSnackBar(
+        const SnackBar(content: Text('Bilgileriniz güncellendi.')),
+      );
   }
 
   @override
   Widget build(BuildContext context) => Scaffold(
-    backgroundColor: _background,
-    appBar: AppBar(title: const Text('Kişisel Bilgiler')),
+    backgroundColor: AppBrand.background,
+    appBar: screenAppBar('Kişisel Bilgiler'),
     body: SafeArea(
+      top: false,
       child: Center(
         child: ConstrainedBox(
           constraints: const BoxConstraints(maxWidth: 600),
           child: Form(
             key: _formKey,
             child: ListView(
-              padding: const EdgeInsets.all(20),
+              padding: const EdgeInsets.fromLTRB(20, 4, 20, 24),
               children: [
                 const Text(
-                  'Bilgilerinizin güncel olması belediye hizmetleriyle ilgili bilgilendirmeleri doğru almanıza yardımcı olur.',
-                  style: TextStyle(color: _muted, height: 1.4),
+                  'Bilgilerinizin güncel olması, talepleriniz hakkında size doğru şekilde ulaşmamızı sağlar.',
+                  style: TextStyle(color: AppBrand.muted, height: 1.4),
                 ),
-                const SizedBox(height: 10),
-                const Text(
-                  'Değişiklikler şimdilik yalnızca bu profil ekranında tutulur.',
-                  style: TextStyle(color: _muted, fontSize: 12),
-                ),
-                const SizedBox(height: 24),
+                const SizedBox(height: 20),
                 TextFormField(
                   controller: _name,
                   textCapitalization: TextCapitalization.words,
                   textInputAction: TextInputAction.next,
-                  decoration: const InputDecoration(labelText: 'Ad ve soyad'),
+                  decoration: const InputDecoration(
+                    labelText: 'Ad ve soyad',
+                    prefixIcon: Icon(Icons.person_outline_rounded),
+                  ),
                   validator: (value) => value == null || value.trim().isEmpty
                       ? 'Ad ve soyad girin.'
                       : null,
@@ -325,13 +388,16 @@ class _PersonalInformationScreenState
                   textInputAction: TextInputAction.next,
                   decoration: const InputDecoration(
                     labelText: 'E-posta adresi',
+                    hintText: 'ornek@eposta.com',
+                    prefixIcon: Icon(Icons.mail_outline_rounded),
                   ),
                   validator: (value) {
-                    final input = value?.trim() ?? '';
-                    if (input.isNotEmpty && !input.contains('@')) {
-                      return 'Geçerli bir e-posta adresi girin.';
-                    }
-                    return null;
+                    final email = value?.trim() ?? '';
+                    if (email.isEmpty) return 'E-posta adresinizi girin.';
+                    return RegExp(r'^[^@\s]+@[^@\s]+\.[A-Za-z]{2,}$')
+                            .hasMatch(email)
+                        ? null
+                        : 'Geçerli bir e-posta adresi girin.';
                   },
                 ),
                 const SizedBox(height: 14),
@@ -339,16 +405,17 @@ class _PersonalInformationScreenState
                   controller: _phone,
                   keyboardType: TextInputType.phone,
                   textInputAction: TextInputAction.next,
+                  inputFormatters: [TurkishPhoneFormatter()],
                   decoration: const InputDecoration(
                     labelText: 'Telefon numarası',
+                    hintText: '0 5XX XXX XX XX',
+                    prefixIcon: Icon(Icons.phone_outlined),
                   ),
                   validator: (value) {
-                    final input =
-                        value?.replaceAll(RegExp(r'[^0-9]'), '') ?? '';
-                    return input.isNotEmpty &&
-                            (input.length < 10 || input.length > 15)
-                        ? 'Geçerli bir telefon numarası girin.'
-                        : null;
+                    final input = value?.trim() ?? '';
+                    return input.isEmpty || isTurkishMobile(input)
+                        ? null
+                        : '0 5XX XXX XX XX biçiminde bir cep telefonu girin.';
                   },
                 ),
                 const SizedBox(height: 14),
@@ -356,16 +423,21 @@ class _PersonalInformationScreenState
                   controller: _district,
                   textCapitalization: TextCapitalization.words,
                   textInputAction: TextInputAction.done,
-                  decoration: const InputDecoration(labelText: 'Mahalle'),
-                ),
-                const SizedBox(height: 30),
-                SizedBox(
-                  height: 52,
-                  child: FilledButton(
-                    onPressed: _save,
-                    style: FilledButton.styleFrom(backgroundColor: _petrol),
-                    child: const Text('Değişiklikleri Kaydet'),
+                  onFieldSubmitted: (_) => _save(),
+                  decoration: const InputDecoration(
+                    labelText: 'Mahalle',
+                    hintText: 'Örn. Cumhuriyet Mahallesi',
+                    prefixIcon: Icon(Icons.home_work_outlined),
                   ),
+                ),
+                const SizedBox(height: 14),
+                const SampleNote(
+                  'Bilgiler şimdilik uygulama açık kaldığı sürece saklanır.',
+                ),
+                const SizedBox(height: 22),
+                ProfileSubmitButton(
+                  label: 'Değişiklikleri Kaydet',
+                  onPressed: _save,
                 ),
               ],
             ),
@@ -376,111 +448,86 @@ class _PersonalInformationScreenState
   );
 }
 
-class _NotificationPreferencesScreen extends StatefulWidget {
-  const _NotificationPreferencesScreen({required this.initial});
-  final Map<String, bool> initial;
+class _NotificationPreferencesScreen extends StatelessWidget {
+  const _NotificationPreferencesScreen({required this.userId});
+
+  final String userId;
+
+  static const _icons = <NotificationTopic, IconData>{
+    NotificationTopic.requestStatus: Icons.assignment_turned_in_outlined,
+    NotificationTopic.announcements: Icons.campaign_outlined,
+    NotificationTopic.events: Icons.event_outlined,
+    NotificationTopic.nearby: Icons.location_on_outlined,
+  };
 
   @override
-  State<_NotificationPreferencesScreen> createState() =>
-      _NotificationPreferencesScreenState();
-}
-
-class _NotificationPreferencesScreenState
-    extends State<_NotificationPreferencesScreen> {
-  late final Map<String, bool> _values = Map.of(widget.initial);
-
-  void _close() => Navigator.of(context).pop(_values);
-
-  @override
-  Widget build(BuildContext context) {
-    const rows = <(String, String, IconData)>[
-      (
-        'Talep durumu',
-        'Başvuru ve taleplerinizle ilgili durum güncellemeleri.',
-        Icons.assignment_turned_in_outlined,
-      ),
-      (
-        'Duyuru ve kesintiler',
-        'Önemli duyurular, planlı çalışmalar ve kesintiler.',
-        Icons.campaign_outlined,
-      ),
-      (
-        'Etkinlikler',
-        'Belediyenin düzenlediği etkinlikler ve faaliyetler.',
-        Icons.event_outlined,
-      ),
-      (
-        'Yakınımdaki gelişmeler',
-        'Çevrenizdeki belediye çalışmaları ve gelişmeler.',
-        Icons.location_on_outlined,
-      ),
-    ];
-    return PopScope(
-      canPop: false,
-      onPopInvokedWithResult: (didPop, result) {
-        if (!didPop) _close();
-      },
-      child: Scaffold(
-        backgroundColor: _background,
-        appBar: AppBar(
-          title: const Text('Bildirim Tercihleri'),
-          leading: IconButton(
-            tooltip: 'Geri',
-            onPressed: _close,
-            icon: const Icon(Icons.arrow_back_rounded),
-          ),
-        ),
-        body: SafeArea(
-          child: Center(
-            child: ConstrainedBox(
-              constraints: const BoxConstraints(maxWidth: 600),
-              child: ListView(
-                padding: const EdgeInsets.all(20),
+  Widget build(BuildContext context) => Scaffold(
+    backgroundColor: AppBrand.background,
+    appBar: screenAppBar('Bildirim Tercihleri'),
+    body: SafeArea(
+      top: false,
+      child: Center(
+        child: ConstrainedBox(
+          constraints: const BoxConstraints(maxWidth: 600),
+          child: ListenableBuilder(
+            listenable: ProfileStore.instance,
+            builder: (context, _) {
+              final details = ProfileStore.instance.detailsOf(userId);
+              return ListView(
+                padding: const EdgeInsets.fromLTRB(20, 4, 20, 24),
                 children: [
                   const Text(
-                    'Belediye hizmetleriyle ilgili hangi bildirimleri almak istediğinizi seçebilirsiniz.',
-                    style: TextStyle(color: _muted, height: 1.4),
+                    'Hangi konularda bildirim almak istediğinizi seçin.',
+                    style: TextStyle(color: AppBrand.muted, height: 1.4),
                   ),
-                  const SizedBox(height: 8),
-                  const Text(
-                    'Tercihler bu profil ekranı açıkken örnek olarak tutulur; gerçek bildirimler henüz bağlı değildir.',
-                    style: TextStyle(color: _muted, fontSize: 12, height: 1.35),
-                  ),
-                  const SizedBox(height: 18),
-                  for (final (title, description, icon) in rows)
-                    Padding(
-                      padding: const EdgeInsets.only(bottom: 10),
-                      child: Material(
-                        color: Colors.white,
-                        shape: RoundedRectangleBorder(
-                          borderRadius: BorderRadius.circular(15),
-                          side: const BorderSide(color: Color(0xFFD8E2E1)),
-                        ),
-                        child: SwitchListTile(
-                          secondary: Icon(icon, color: _petrol),
+                  const SizedBox(height: 16),
+                  SettingsGroup(
+                    children: [
+                      for (final topic in NotificationTopic.values)
+                        SwitchListTile(
+                          contentPadding: const EdgeInsets.fromLTRB(
+                            14,
+                            6,
+                            10,
+                            6,
+                          ),
+                          secondary: TintedIcon(_icons[topic]!, size: 40),
                           title: Text(
-                            title,
-                            style: const TextStyle(fontWeight: FontWeight.w700),
+                            topic.title,
+                            style: const TextStyle(
+                              color: AppBrand.ink,
+                              fontSize: 15,
+                              fontWeight: FontWeight.w700,
+                            ),
                           ),
                           subtitle: Text(
-                            description,
-                            style: const TextStyle(fontSize: 12, color: _muted),
+                            topic.description,
+                            style: const TextStyle(
+                              color: AppBrand.muted,
+                              fontSize: 12.5,
+                              height: 1.3,
+                            ),
                           ),
-                          value: _values[title] ?? false,
-                          activeTrackColor: _petrol,
-                          onChanged: (value) =>
-                              setState(() => _values[title] = value),
+                          value: details.isOn(topic),
+                          activeThumbColor: Colors.white,
+                          activeTrackColor: AppBrand.primary,
+                          onChanged: (value) => ProfileStore.instance
+                              .setNotification(userId, topic, value),
                         ),
-                      ),
-                    ),
+                    ],
+                  ),
+                  const SizedBox(height: 14),
+                  const SampleNote(
+                    'Bildirim gönderimi, altyapı bağlandığında bu tercihlere göre başlayacak.',
+                  ),
                 ],
-              ),
-            ),
+              );
+            },
           ),
         ),
       ),
-    );
-  }
+    ),
+  );
 }
 
 class _ProfileBottomBar extends StatelessWidget {
@@ -521,7 +568,7 @@ class _ProfileBottomBar extends StatelessWidget {
                     button: true,
                     label: 'Arıza Bildir',
                     child: Material(
-                      color: _petrol,
+                      color: AppBrand.primaryDark,
                       shape: const CircleBorder(),
                       child: InkWell(
                         customBorder: const CircleBorder(),
@@ -581,7 +628,7 @@ class _NavItem extends StatelessWidget {
       child: Container(
         padding: const EdgeInsets.symmetric(vertical: 7, horizontal: 2),
         decoration: BoxDecoration(
-          color: selected ? _petrol : Colors.transparent,
+          color: selected ? AppBrand.primaryDark : Colors.transparent,
           borderRadius: BorderRadius.circular(14),
         ),
         child: Column(

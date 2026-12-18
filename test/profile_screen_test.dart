@@ -1,0 +1,197 @@
+import 'package:flutter/material.dart';
+import 'package:flutter_test/flutter_test.dart';
+import 'package:kentbag/providers/profile_store.dart';
+import 'package:kentbag/providers/session_store.dart';
+import 'package:kentbag/screens/auth/login_screen.dart';
+import 'package:kentbag/screens/profile/profile_screen.dart';
+import 'package:kentbag/screens/profile/profile_support_screens.dart';
+
+void main() {
+  setUp(() {
+    ProfileStore.instance.clear();
+    SessionStore.instance.signInCitizen(
+      email: 'ayse@demo.com',
+      name: 'Ayşe Yılmaz',
+    );
+  });
+  tearDown(SessionStore.instance.signOut);
+
+  void useNarrowPhone(WidgetTester tester) {
+    tester.view.physicalSize = const Size(320, 740);
+    tester.view.devicePixelRatio = 1;
+    addTearDown(tester.view.resetPhysicalSize);
+    addTearDown(tester.view.resetDevicePixelRatio);
+  }
+
+  Widget profile() => const MaterialApp(
+    home: ProfileScreen(
+      name: 'Ayşe Yılmaz',
+      roleLabel: 'Vatandaş hesabı',
+      initials: 'A',
+    ),
+  );
+
+  testWidgets('Profil gruplu ayarları ve hesap bilgisini gösterir', (
+    tester,
+  ) async {
+    useNarrowPhone(tester);
+    await tester.pumpWidget(profile());
+
+    expect(find.text('ŞEHİR'), findsNothing);
+    expect(find.text('ayse@demo.com'), findsOneWidget);
+    expect(find.text('Vatandaş hesabı'), findsOneWidget);
+    expect(find.text('Hesap'), findsOneWidget);
+    expect(find.text('Tercihler'), findsOneWidget);
+    expect(find.text('3 bildirim türü açık'), findsOneWidget);
+    await tester.scrollUntilVisible(
+      find.text('Destek'),
+      200,
+      scrollable: find.byType(Scrollable).first,
+    );
+    await tester.scrollUntilVisible(
+      find.text('Çıkış Yap'),
+      200,
+      scrollable: find.byType(Scrollable).first,
+    );
+    expect(find.text('Çıkış Yap'), findsOneWidget);
+  });
+
+  testWidgets('Kişisel bilgiler kaydedilir ve hesaba yansır', (tester) async {
+    useNarrowPhone(tester);
+    await tester.pumpWidget(profile());
+    await tester.tap(find.text('Kişisel Bilgiler'));
+    await tester.pumpAndSettle();
+
+    Finder field(String label) => find.widgetWithText(TextFormField, label);
+    expect(find.text('ayse@demo.com'), findsOneWidget);
+    await tester.enterText(field('Ad ve soyad'), 'Ayşe Demir');
+    await tester.enterText(field('Telefon numarası'), '0532');
+    await tester.enterText(field('Mahalle'), 'Cumhuriyet Mahallesi');
+    await tester.ensureVisible(find.text('Değişiklikleri Kaydet'));
+    await tester.tap(find.text('Değişiklikleri Kaydet'));
+    await tester.pump();
+    expect(
+      find.text('0 5XX XXX XX XX biçiminde bir cep telefonu girin.'),
+      findsOneWidget,
+    );
+
+    await tester.enterText(field('Telefon numarası'), '05321234567');
+    await tester.ensureVisible(find.text('Değişiklikleri Kaydet'));
+    await tester.tap(find.text('Değişiklikleri Kaydet'));
+    await tester.pumpAndSettle();
+
+    expect(find.text('Ayşe Demir'), findsOneWidget);
+    expect(find.text('Bilgileriniz güncellendi.'), findsOneWidget);
+    final user = SessionStore.instance.user!;
+    expect(user.name, 'Ayşe Demir');
+    final details = ProfileStore.instance.detailsOf(user.id);
+    expect(details.phone, '0 532 123 45 67');
+    expect(details.district, 'Cumhuriyet Mahallesi');
+
+    // Ekran yeniden açıldığında kayıtlı bilgiler gelir.
+    await tester.tap(find.text('Kişisel Bilgiler'));
+    await tester.pumpAndSettle();
+    expect(find.text('0 532 123 45 67'), findsOneWidget);
+  });
+
+  testWidgets('Bildirim tercihleri profilden çıkınca da korunur', (
+    tester,
+  ) async {
+    useNarrowPhone(tester);
+    await tester.pumpWidget(profile());
+    await tester.tap(find.text('Bildirim Tercihleri'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Talep durumu'));
+    await tester.pump();
+    await tester.pageBack();
+    await tester.pumpAndSettle();
+    expect(find.text('2 bildirim türü açık'), findsOneWidget);
+
+    // Profil kapanıp yeniden açılsa da tercih aynı kalır.
+    await tester.pumpWidget(const SizedBox());
+    await tester.pumpWidget(profile());
+    expect(find.text('2 bildirim türü açık'), findsOneWidget);
+  });
+
+  testWidgets('Çıkış yapınca oturum kapanır ve giriş ekranı açılır', (
+    tester,
+  ) async {
+    tester.view.physicalSize = const Size(400, 900);
+    tester.view.devicePixelRatio = 1;
+    addTearDown(tester.view.resetPhysicalSize);
+    addTearDown(tester.view.resetDevicePixelRatio);
+    await tester.pumpWidget(profile());
+    await tester.ensureVisible(find.text('Çıkış Yap'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Çıkış Yap'));
+    await tester.pumpAndSettle();
+    expect(find.byType(LoginScreen), findsOneWidget);
+    expect(SessionStore.instance.isGuest, isTrue);
+  });
+
+  testWidgets('Şifre değiştirme yeni şifrenin farklı olmasını ister', (
+    tester,
+  ) async {
+    useNarrowPhone(tester);
+    await tester.pumpWidget(const MaterialApp(home: ChangePasswordScreen()));
+    Finder field(String label) => find.widgetWithText(TextFormField, label);
+    await tester.enterText(field('Mevcut şifre'), 'sehir2026');
+    await tester.enterText(field('Yeni şifre'), 'sehir2026');
+    await tester.enterText(field('Yeni şifre tekrar'), 'sehir2026');
+    await tester.ensureVisible(find.text('Şifreyi Güncelle'));
+    await tester.tap(find.text('Şifreyi Güncelle'));
+    await tester.pump();
+    expect(
+      find.text('Yeni şifre mevcut şifreden farklı olmalı.'),
+      findsOneWidget,
+    );
+  });
+
+  testWidgets('Gizlilik ekranı yasal metinleri açar', (tester) async {
+    useNarrowPhone(tester);
+    await tester.pumpWidget(
+      const MaterialApp(home: PrivacyPermissionsScreen()),
+    );
+    await tester.tap(find.text('Konum'));
+    await tester.pump();
+    expect(find.textContaining('Konum iznini telefonunuzun'), findsOneWidget);
+
+    await tester.ensureVisible(find.text('KVKK Aydınlatma Metni'));
+    await tester.tap(find.text('KVKK Aydınlatma Metni'));
+    await tester.pumpAndSettle();
+    expect(find.textContaining('6698 sayılı'), findsOneWidget);
+    await tester.scrollUntilVisible(
+      find.text('Anladım'),
+      200,
+      scrollable: find.byType(Scrollable).last,
+    );
+    await tester.tap(find.text('Anladım'));
+    await tester.pumpAndSettle();
+    expect(find.textContaining('6698 sayılı'), findsNothing);
+  });
+
+  testWidgets('Yardım araması Türkçe harf farkını önemsemez', (tester) async {
+    useNarrowPhone(tester);
+    await tester.pumpWidget(const MaterialApp(home: HelpSupportScreen()));
+    expect(find.byType(ExpansionTile), findsNWidgets(6));
+
+    await tester.enterText(find.byType(TextField), 'ulasim kartimi');
+    await tester.pump();
+    expect(find.byType(ExpansionTile), findsOneWidget);
+    expect(find.text('Ulaşım kartımı nasıl eklerim?'), findsOneWidget);
+
+    await tester.enterText(find.byType(TextField), 'xyz');
+    await tester.pump();
+    expect(find.text('Sonuç bulunamadı'), findsOneWidget);
+
+    await tester.tap(find.byTooltip('Aramayı temizle'));
+    await tester.pump();
+    expect(find.byType(ExpansionTile), findsNWidgets(6));
+    await tester.scrollUntilVisible(
+      find.text('E-posta Gönder'),
+      200,
+      scrollable: find.byType(Scrollable).first,
+    );
+    expect(find.text('Canlı Destek'), findsOneWidget);
+  });
+}
