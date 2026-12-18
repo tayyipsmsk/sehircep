@@ -11,13 +11,15 @@ import 'package:kentbag/screens/funeral/funeral_services.dart';
 import 'package:kentbag/screens/citizen/my_requests_screen.dart';
 import 'package:kentbag/screens/citizen/notifications_screen.dart';
 import 'package:kentbag/core/auth_gate.dart';
+import 'package:kentbag/core/date_texts.dart';
+import 'package:kentbag/widgets/smart_city_logo.dart';
 import 'package:kentbag/models/app_user.dart';
 import 'package:kentbag/core/navigation.dart';
 import 'package:kentbag/core/theme/app_brand.dart';
 import 'package:kentbag/providers/session_store.dart';
 
-const _teal = Color(0xFF07575E);
-const _background = Color(0xFFF1F7F6);
+const _teal = AppBrand.primaryDark;
+const _background = AppBrand.background;
 
 class CitizenHomeScreen extends StatefulWidget {
   const CitizenHomeScreen({super.key});
@@ -33,21 +35,25 @@ class _CitizenHomeScreenState extends State<CitizenHomeScreen> {
   static const _news = [
     (
       'Şehrimizde çevre düzenleme çalışmaları sürüyor',
+      'Çevre',
       Icons.park_outlined,
       Color(0xFF92BBC4),
     ),
     (
       'Yeni Otobüs Terminali Hizmete Açıldı',
+      'Ulaşım',
       Icons.directions_bus_rounded,
       Color(0xFF92BBC4),
     ),
     (
       'Atatürk Caddesi Bakım Çalışması',
+      'Yol Çalışması',
       Icons.construction_rounded,
       Color(0xFF9BB5A4),
     ),
     (
       'Hafta Sonu Açık Hava Konseri',
+      'Etkinlik',
       Icons.celebration_rounded,
       Color(0xFFB8A9A1),
     ),
@@ -155,6 +161,7 @@ class _CitizenHomeScreenState extends State<CitizenHomeScreen> {
   @override
   Widget build(BuildContext context) {
     final user = SessionStore.instance.user;
+    final now = DateTime.now();
     return Scaffold(
       backgroundColor: _background,
       drawer: _CitizenDrawer(user: user, onFeature: _openFeature),
@@ -170,6 +177,8 @@ class _CitizenHomeScreenState extends State<CitizenHomeScreen> {
                     onPressed: () => Scaffold.of(context).openDrawer(),
                     icon: const Icon(Icons.menu_rounded, size: 28),
                   ),
+                  const SmartCityLogo(size: 26),
+                  const SizedBox(width: 8),
                   const Expanded(
                     child: Text(
                       AppBrand.appName,
@@ -210,11 +219,16 @@ class _CitizenHomeScreenState extends State<CitizenHomeScreen> {
               Text(
                 user == null
                     ? 'Hoş geldiniz'
-                    : 'Günaydın, ${user.name.split(' ').first}',
+                    : '${greetingFor(now)}, ${user.name.split(' ').first}',
                 style: Theme.of(context).textTheme.headlineMedium?.copyWith(
-                  color: Colors.black,
+                  color: AppBrand.ink,
                   fontWeight: FontWeight.w800,
                 ),
+              ),
+              const SizedBox(height: 2),
+              Text(
+                longDate(now),
+                style: const TextStyle(color: AppBrand.muted, fontSize: 14),
               ),
               const SizedBox(height: 22),
               Row(
@@ -266,11 +280,12 @@ class _CitizenHomeScreenState extends State<CitizenHomeScreen> {
                   onPageChanged: (index) => setState(() => _newsIndex = index),
                   itemCount: _news.length,
                   itemBuilder: (context, index) {
-                    final (title, icon, color) = _news[index];
+                    final (title, category, icon, color) = _news[index];
                     return Padding(
                       padding: const EdgeInsets.only(right: 9),
                       child: _CityNewsCard(
                         title: title,
+                        category: category,
                         icon: icon,
                         color: color,
                         imageAsset: index == 0
@@ -303,28 +318,6 @@ class _CitizenHomeScreenState extends State<CitizenHomeScreen> {
               ),
               const SizedBox(height: 22),
               const _MarketTicker(),
-              const SizedBox(height: 22),
-              const _SectionHeading('Hızlı Erişim'),
-              const SizedBox(height: 12),
-              Row(
-                children: [
-                  Expanded(
-                    child: _QuickAccessCard(
-                      icon: Icons.directions_bus_outlined,
-                      label: 'Ulaşım & Durak',
-                      onTap: _openTransport,
-                    ),
-                  ),
-                  const SizedBox(width: 10),
-                  Expanded(
-                    child: _QuickAccessCard(
-                      icon: Icons.map_outlined,
-                      label: 'Kent Rehberi',
-                      onTap: () => _later('Kent rehberi'),
-                    ),
-                  ),
-                ],
-              ),
             ],
           ),
         ),
@@ -486,8 +479,11 @@ class _SectionHeading extends StatelessWidget {
   @override
   Widget build(BuildContext context) => Text(
     title,
-    style: Theme.of(context).textTheme.titleLarge
-        ?.copyWith(fontWeight: FontWeight.w800, color: Colors.black),
+    style: const TextStyle(
+      color: AppBrand.ink,
+      fontSize: 19,
+      fontWeight: FontWeight.w800,
+    ),
   );
 }
 
@@ -566,72 +562,16 @@ class _StoryButton extends StatelessWidget {
   );
 }
 
-class _QuickAccessCard extends StatelessWidget {
-  const _QuickAccessCard({
-    required this.icon,
-    required this.label,
-    required this.onTap,
-  });
-  final IconData icon;
-  final String label;
-  final VoidCallback onTap;
-  @override
-  Widget build(BuildContext context) => Material(
-    color: Colors.white,
-    borderRadius: BorderRadius.circular(16),
-    elevation: 2,
-    shadowColor: Colors.black12,
-    child: InkWell(
-      borderRadius: BorderRadius.circular(16),
-      onTap: onTap,
-      child: Padding(
-        padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 16),
-        child: Row(
-          children: [
-            Icon(icon, size: 25),
-            const SizedBox(width: 9),
-            Expanded(
-              child: Text(
-                label,
-                style: const TextStyle(
-                  fontSize: 13,
-                  fontWeight: FontWeight.w700,
-                ),
-              ),
-            ),
-          ],
-        ),
-      ),
-    ),
-  );
-}
-
 class _WeatherCard extends StatelessWidget {
   const _WeatherCard();
 
   @override
   Widget build(BuildContext context) => Container(
-    padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 14),
-    decoration: BoxDecoration(
-      color: Colors.white,
-      borderRadius: BorderRadius.circular(16),
-      border: Border.all(color: const Color(0xFFD8E6E4)),
-      boxShadow: const [
-        BoxShadow(
-          color: Color(0x10000000),
-          blurRadius: 6,
-          offset: Offset(0, 2),
-        ),
-      ],
-    ),
+    padding: const EdgeInsets.all(14),
+    decoration: _cardDecoration,
     child: const Row(
       children: [
-        Icon(Icons.cloud_outlined, size: 36, color: Color(0xFF4C5A5A)),
-        SizedBox(width: 15),
-        SizedBox(
-          height: 38,
-          child: VerticalDivider(color: Color(0xFFD2DDDC), thickness: 1),
-        ),
+        _TintedIcon(Icons.wb_cloudy_outlined),
         SizedBox(width: 12),
         Expanded(
           child: Column(
@@ -639,22 +579,97 @@ class _WeatherCard extends StatelessWidget {
             children: [
               Text(
                 'Hava Durumu',
-                style: TextStyle(fontSize: 15, fontWeight: FontWeight.w800),
+                style: TextStyle(
+                  color: AppBrand.ink,
+                  fontSize: 15,
+                  fontWeight: FontWeight.w800,
+                ),
               ),
               SizedBox(height: 3),
               Text(
-                'Şehriniz',
-                style: TextStyle(fontSize: 12, color: Color(0xFF627576)),
+                AppBrand.cityName,
+                style: TextStyle(fontSize: 12, color: AppBrand.muted),
               ),
             ],
           ),
         ),
-        Text(
-          '--°',
-          style: TextStyle(
-            color: _teal,
-            fontSize: 24,
-            fontWeight: FontWeight.w800,
+        Column(
+          crossAxisAlignment: CrossAxisAlignment.end,
+          children: [
+            _ValuePlaceholder(width: 46, height: 20),
+            SizedBox(height: 6),
+            _ValuePlaceholder(width: 70, height: 10),
+          ],
+        ),
+      ],
+    ),
+  );
+}
+
+/// Döviz ve değerli maden şeridi; her değer kendi kutusunda.
+class _MarketTicker extends StatelessWidget {
+  const _MarketTicker();
+
+  @override
+  Widget build(BuildContext context) => Container(
+    decoration: _cardDecoration,
+    padding: const EdgeInsets.fromLTRB(14, 12, 0, 12),
+    child: Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        const Padding(
+          padding: EdgeInsets.only(right: 14),
+          child: Row(
+            children: [
+              Icon(Icons.currency_exchange_rounded, color: _teal, size: 18),
+              SizedBox(width: 6),
+              Expanded(
+                child: Text(
+                  'Döviz & Değerli Madenler',
+                  style: TextStyle(
+                    color: AppBrand.ink,
+                    fontSize: 13,
+                    fontWeight: FontWeight.w800,
+                  ),
+                ),
+              ),
+            ],
+          ),
+        ),
+        const SizedBox(height: 10),
+        SingleChildScrollView(
+          scrollDirection: Axis.horizontal,
+          child: Row(
+            children: [
+              for (final label in ['USD', 'EUR', 'Gram Altın', 'Gram Gümüş'])
+                Container(
+                  margin: const EdgeInsets.only(right: 8),
+                  padding: const EdgeInsets.symmetric(
+                    horizontal: 12,
+                    vertical: 8,
+                  ),
+                  decoration: BoxDecoration(
+                    color: AppBrand.background,
+                    borderRadius: BorderRadius.circular(12),
+                  ),
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Text(
+                        label,
+                        style: const TextStyle(
+                          color: AppBrand.muted,
+                          fontSize: 11,
+                          fontWeight: FontWeight.w600,
+                        ),
+                      ),
+                      const SizedBox(height: 6),
+                      const _ValuePlaceholder(width: 52, height: 12),
+                    ],
+                  ),
+                ),
+              const SizedBox(width: 6),
+            ],
           ),
         ),
       ],
@@ -662,54 +677,41 @@ class _WeatherCard extends StatelessWidget {
   );
 }
 
-class _MarketTicker extends StatelessWidget {
-  const _MarketTicker();
+final _cardDecoration = BoxDecoration(
+  color: AppBrand.card,
+  borderRadius: BorderRadius.circular(16),
+  border: Border.all(color: AppBrand.cardBorder),
+);
 
+class _TintedIcon extends StatelessWidget {
+  const _TintedIcon(this.icon);
+  final IconData icon;
   @override
   Widget build(BuildContext context) => Container(
+    width: 44,
+    height: 44,
     decoration: BoxDecoration(
-      color: Colors.white,
-      borderRadius: BorderRadius.circular(16),
-      border: Border.all(color: const Color(0xFFD8E6E4)),
-      boxShadow: const [
-        BoxShadow(
-          color: Color(0x10000000),
-          blurRadius: 6,
-          offset: Offset(0, 2),
-        ),
-      ],
+      color: AppBrand.softTint,
+      borderRadius: BorderRadius.circular(13),
     ),
-    child: SingleChildScrollView(
-      scrollDirection: Axis.horizontal,
-      padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 12),
-      child: Row(
-        children: [
-          const Icon(Icons.currency_exchange_rounded, color: _teal, size: 23),
-          const SizedBox(width: 7),
-          const Text(
-            'Döviz & Değerli\nMadenler',
-            style: TextStyle(
-              color: _teal,
-              fontSize: 11,
-              fontWeight: FontWeight.w800,
-              height: 1.15,
-            ),
-          ),
-          for (final label in ['USD', 'EUR', 'Gram Altın', 'Gram Gümüş']) ...[
-            Container(
-              width: 1,
-              height: 28,
-              margin: const EdgeInsets.symmetric(horizontal: 12),
-              color: const Color(0xFFD8E2E1),
-            ),
-            Text(
-              '$label  -- ₺',
-              style: const TextStyle(fontSize: 12, fontWeight: FontWeight.w700),
-            ),
-          ],
-          const SizedBox(width: 8),
-          const Icon(Icons.chevron_right_rounded, color: _teal, size: 20),
-        ],
+    child: Icon(icon, color: _teal, size: 24),
+  );
+}
+
+/// Değer henüz gelmediğinde gösterilen yükleniyor çubuğu.
+class _ValuePlaceholder extends StatelessWidget {
+  const _ValuePlaceholder({required this.width, required this.height});
+  final double width;
+  final double height;
+  @override
+  Widget build(BuildContext context) => Semantics(
+    label: 'Bilgi yükleniyor',
+    child: Container(
+      width: width,
+      height: height,
+      decoration: BoxDecoration(
+        color: const Color(0xFFDDE7E6),
+        borderRadius: BorderRadius.circular(height / 2),
       ),
     ),
   );
@@ -718,86 +720,91 @@ class _MarketTicker extends StatelessWidget {
 class _CityNewsCard extends StatelessWidget {
   const _CityNewsCard({
     required this.title,
+    required this.category,
     required this.icon,
     required this.color,
     required this.onTap,
     this.imageAsset,
   });
   final String title;
+  final String category;
   final IconData icon;
   final Color color;
   final VoidCallback onTap;
   final String? imageAsset;
   @override
-  Widget build(BuildContext context) => ClipRRect(
-    borderRadius: BorderRadius.circular(17),
-    child: Material(
-      color: color,
-      child: InkWell(
-        onTap: onTap,
-        child: Stack(
-          fit: StackFit.expand,
-          children: [
-            if (imageAsset != null)
-              Positioned.fill(
-                child: Image.asset(imageAsset!, fit: BoxFit.cover),
-              )
-            else ...[
-              Positioned.fill(
-                child: CustomPaint(painter: _CityIllustrationPainter(color)),
-              ),
-              Align(
-                alignment: const Alignment(.62, -.28),
-                child: Icon(
-                  icon,
-                  size: 60,
-                  color: Colors.white.withValues(alpha: .75),
-                ),
-              ),
-            ],
-            Align(
-              alignment: Alignment.bottomCenter,
-              child: Container(
-                width: double.infinity,
-                padding: const EdgeInsets.symmetric(
-                  horizontal: 14,
-                  vertical: 10,
-                ),
-                color: imageAsset != null
-                    ? Colors.white
-                    : Colors.black.withValues(alpha: .75),
-                child: Column(
-                  mainAxisSize: MainAxisSize.min,
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Text(
-                      title,
-                      maxLines: 2,
-                      overflow: TextOverflow.ellipsis,
-                      style: TextStyle(
-                        color: imageAsset != null ? Colors.black : Colors.white,
-                        fontWeight: FontWeight.w700,
-                        fontSize: 14,
-                      ),
-                    ),
-                    if (imageAsset != null) ...[
-                      const SizedBox(height: 3),
-                      const Text(
-                        'Daha yeşil ve yaşanabilir bir şehir için çalışmalar…',
-                        maxLines: 1,
-                        overflow: TextOverflow.ellipsis,
-                        style: TextStyle(
-                          color: Color(0xFF627576),
-                          fontSize: 11,
+  Widget build(BuildContext context) => Material(
+    color: AppBrand.card,
+    clipBehavior: Clip.antiAlias,
+    shape: RoundedRectangleBorder(
+      borderRadius: BorderRadius.circular(18),
+      side: const BorderSide(color: AppBrand.cardBorder),
+    ),
+    child: InkWell(
+      onTap: onTap,
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          Expanded(
+            child: imageAsset != null
+                ? Image.asset(imageAsset!, fit: BoxFit.cover)
+                : ColoredBox(
+                    color: color,
+                    child: Stack(
+                      fit: StackFit.expand,
+                      children: [
+                        CustomPaint(painter: _CityIllustrationPainter(color)),
+                        Align(
+                          alignment: const Alignment(.62, -.2),
+                          child: Icon(
+                            icon,
+                            size: 54,
+                            color: Colors.white.withValues(alpha: .8),
+                          ),
                         ),
-                      ),
-                    ],
-                  ],
+                      ],
+                    ),
+                  ),
+          ),
+          Padding(
+            padding: const EdgeInsets.fromLTRB(14, 10, 14, 12),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Container(
+                  padding: const EdgeInsets.symmetric(
+                    horizontal: 8,
+                    vertical: 3,
+                  ),
+                  decoration: BoxDecoration(
+                    color: AppBrand.softTint,
+                    borderRadius: BorderRadius.circular(8),
+                  ),
+                  child: Text(
+                    category,
+                    style: const TextStyle(
+                      color: _teal,
+                      fontSize: 11,
+                      fontWeight: FontWeight.w700,
+                    ),
+                  ),
                 ),
-              ),
+                const SizedBox(height: 6),
+                Text(
+                  title,
+                  maxLines: 2,
+                  overflow: TextOverflow.ellipsis,
+                  style: const TextStyle(
+                    color: AppBrand.ink,
+                    fontWeight: FontWeight.w700,
+                    fontSize: 14,
+                    height: 1.3,
+                  ),
+                ),
+              ],
             ),
-          ],
-        ),
+          ),
+        ],
       ),
     ),
   );

@@ -97,7 +97,7 @@ void main() {
     addTearDown(tester.view.resetPhysicalSize);
     addTearDown(tester.view.resetDevicePixelRatio);
     await tester.pumpWidget(const MaterialApp(home: CitizenHomeScreen()));
-    expect(find.text('Günaydın, Ayşe'), findsOneWidget);
+    expect(find.textContaining(', Ayşe'), findsOneWidget);
     await tester.tap(find.byIcon(Icons.add_rounded));
     await tester.pumpAndSettle();
     expect(find.text('Bu işlem için giriş yapın'), findsNothing);

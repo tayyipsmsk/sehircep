@@ -2,10 +2,10 @@ import 'dart:async';
 
 import 'package:flutter/material.dart';
 
+import 'package:kentbag/core/theme/app_brand.dart';
 import 'package:kentbag/providers/city_story_store.dart';
 
 export 'package:kentbag/providers/city_story_store.dart';
-
 
 class _Story {
   const _Story(
@@ -316,11 +316,24 @@ class _CityStoryViewerState extends State<CityStoryViewer>
                                           ),
                                         ),
                                         const SizedBox(height: 2),
-                                        const Text(
-                                          'Örnek içerik',
-                                          style: TextStyle(
-                                            color: Colors.white70,
-                                            fontSize: 12,
+                                        Container(
+                                          padding: const EdgeInsets.symmetric(
+                                            horizontal: 7,
+                                            vertical: 2,
+                                          ),
+                                          decoration: BoxDecoration(
+                                            color: Colors.white24,
+                                            borderRadius: BorderRadius.circular(
+                                              6,
+                                            ),
+                                          ),
+                                          child: const Text(
+                                            'Örnek veri',
+                                            style: TextStyle(
+                                              color: Colors.white,
+                                              fontSize: 11,
+                                              fontWeight: FontWeight.w600,
+                                            ),
                                           ),
                                         ),
                                       ],
@@ -366,30 +379,11 @@ class _CityStoryViewerState extends State<CityStoryViewer>
                         child: Column(
                           crossAxisAlignment: CrossAxisAlignment.start,
                           children: [
-                            Container(
-                              padding: const EdgeInsets.symmetric(
-                                horizontal: 10,
-                                vertical: 6,
-                              ),
-                              decoration: BoxDecoration(
-                                color: const Color(0xFFFFF2D5),
-                                borderRadius: BorderRadius.circular(9),
-                              ),
-                              child: const Text(
-                                'KURGUSAL · GERÇEK DUYURU DEĞİLDİR',
-                                style: TextStyle(
-                                  color: Color(0xFF7A5100),
-                                  fontSize: 11,
-                                  fontWeight: FontWeight.w800,
-                                ),
-                              ),
-                            ),
-                            const SizedBox(height: 14),
                             Text(
                               story.headline,
                               style: const TextStyle(
-                                color: Color(0xFF082E30),
-                                fontSize: 23,
+                                color: AppBrand.ink,
+                                fontSize: 22,
                                 fontWeight: FontWeight.w800,
                                 height: 1.15,
                               ),
@@ -405,26 +399,28 @@ class _CityStoryViewerState extends State<CityStoryViewer>
                             ),
                             const SizedBox(height: 14),
                             if (_index == 1)
-                              const _PharmacyTable()
+                              const _PharmacyList()
                             else
-                              for (final item in story.details)
-                                _DetailRow(label: item.$1, value: item.$2),
-                            const SizedBox(height: 14),
-                            const Text(
-                              'Tüm bilgiler kurgusaldır; gerçek bilgiler için kullanılamaz.',
-                              style: TextStyle(
-                                color: Color(0xFF687C7D),
-                                fontSize: 12,
-                                height: 1.35,
-                              ),
-                            ),
-                            const SizedBox(height: 8),
-                            const Text(
-                              'Basılı tutarak duraklat',
-                              style: TextStyle(
-                                color: Color(0xFF687C7D),
-                                fontSize: 12,
-                              ),
+                              _DetailList(items: story.details),
+                            const SizedBox(height: 16),
+                            const Row(
+                              children: [
+                                Icon(
+                                  Icons.touch_app_outlined,
+                                  size: 16,
+                                  color: AppBrand.muted,
+                                ),
+                                SizedBox(width: 6),
+                                Expanded(
+                                  child: Text(
+                                    'Duraklatmak için basılı tutun, geçmek için dokunun.',
+                                    style: TextStyle(
+                                      color: AppBrand.muted,
+                                      fontSize: 12,
+                                    ),
+                                  ),
+                                ),
+                              ],
                             ),
                           ],
                         ),
@@ -441,92 +437,134 @@ class _CityStoryViewerState extends State<CityStoryViewer>
   }
 }
 
-class _DetailRow extends StatelessWidget {
-  const _DetailRow({required this.label, required this.value});
-  final String label;
-  final String value;
+/// Hikâyedeki bilgi satırları; her satır kendi simgesiyle.
+class _DetailList extends StatelessWidget {
+  const _DetailList({required this.items});
+  final List<(String, String)> items;
+
+  static IconData _iconFor(String label) => switch (label) {
+    'Mahalle' => Icons.location_on_outlined,
+    'Saat' => Icons.schedule_rounded,
+    'Sebep' => Icons.info_outline_rounded,
+    'Alan' => Icons.park_outlined,
+    'Adres' => Icons.place_outlined,
+    'Ad Soyad' => Icons.person_outline_rounded,
+    'Cenaze Namazı' => Icons.access_time_rounded,
+    'Defin Yeri' => Icons.location_city_outlined,
+    _ => Icons.info_outline_rounded,
+  };
+
   @override
-  Widget build(BuildContext context) => Padding(
-    padding: const EdgeInsets.symmetric(vertical: 6),
-    child: Row(
-      crossAxisAlignment: CrossAxisAlignment.start,
+  Widget build(BuildContext context) => Container(
+    decoration: BoxDecoration(
+      color: AppBrand.background,
+      borderRadius: BorderRadius.circular(14),
+    ),
+    child: Column(
       children: [
-        SizedBox(
-          width: 115,
-          child: Text(
-            label,
-            style: const TextStyle(color: Color(0xFF66797A), fontSize: 13),
-          ),
-        ),
-        Expanded(
-          child: Text(
-            value,
-            style: const TextStyle(
-              color: Color(0xFF113C3D),
-              fontSize: 13,
-              fontWeight: FontWeight.w700,
+        for (var i = 0; i < items.length; i++) ...[
+          if (i > 0)
+            const Divider(height: 1, indent: 48, color: Color(0xFFDCE7E5)),
+          Padding(
+            padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 11),
+            child: Row(
+              children: [
+                Icon(_iconFor(items[i].$1), size: 20, color: AppBrand.primary),
+                const SizedBox(width: 14),
+                Expanded(
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Text(
+                        items[i].$1,
+                        style: const TextStyle(
+                          color: AppBrand.muted,
+                          fontSize: 11,
+                        ),
+                      ),
+                      const SizedBox(height: 2),
+                      Text(
+                        items[i].$2,
+                        style: const TextStyle(
+                          color: AppBrand.ink,
+                          fontSize: 14,
+                          fontWeight: FontWeight.w700,
+                        ),
+                      ),
+                    ],
+                  ),
+                ),
+              ],
             ),
           ),
-        ),
+        ],
       ],
     ),
   );
 }
 
-class _PharmacyTable extends StatelessWidget {
-  const _PharmacyTable();
+/// Nöbetçi eczaneler; dar ekranda okunması zor tablo yerine kart listesi.
+class _PharmacyList extends StatelessWidget {
+  const _PharmacyList();
   static const rows = [
     ('Örnek Eczanesi', 'Örnek Mahalle', 'Örnek Sokak No: 1'),
     ('Demo Eczanesi', 'Demo Mahallesi', 'Demo Caddesi No: 2'),
     ('Şehir Örnek Eczanesi', 'Merkez Örnek', 'Örnek Cadde No: 3'),
   ];
   @override
-  Widget build(BuildContext context) => Container(
-    decoration: BoxDecoration(
-      border: Border.all(color: const Color(0xFFD7E5E1)),
-      borderRadius: BorderRadius.circular(12),
-    ),
-    child: Column(
-      children: [
-        _row('Eczane', 'Mahalle', 'Adres', heading: true),
-        for (final row in rows) _row(row.$1, row.$2, row.$3),
-      ],
-    ),
-  );
-  Widget _row(
-    String pharmacy,
-    String district,
-    String address, {
-    bool heading = false,
-  }) => Container(
-    padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 9),
-    decoration: BoxDecoration(
-      color: heading ? const Color(0xFFE6F4EF) : Colors.white,
-      border: heading
-          ? null
-          : const Border(top: BorderSide(color: Color(0xFFE1EBE8))),
-    ),
-    child: Row(
-      crossAxisAlignment: CrossAxisAlignment.start,
-      children: [
-        _cell(pharmacy, heading),
-        _cell(district, heading),
-        _cell(address, heading),
-      ],
-    ),
-  );
-  Widget _cell(String text, bool heading) => Expanded(
-    child: Padding(
-      padding: const EdgeInsets.symmetric(horizontal: 3),
-      child: Text(
-        text,
-        style: TextStyle(
-          color: const Color(0xFF163E3E),
-          fontSize: 12,
-          fontWeight: heading ? FontWeight.w800 : FontWeight.w400,
-          height: 1.3,
+  Widget build(BuildContext context) => Column(
+    children: [
+      for (final (name, district, address) in rows)
+        Container(
+          margin: const EdgeInsets.only(bottom: 8),
+          padding: const EdgeInsets.all(12),
+          decoration: BoxDecoration(
+            color: AppBrand.background,
+            borderRadius: BorderRadius.circular(14),
+          ),
+          child: Row(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Container(
+                padding: const EdgeInsets.all(7),
+                decoration: BoxDecoration(
+                  color: Colors.white,
+                  borderRadius: BorderRadius.circular(10),
+                ),
+                child: const Icon(
+                  Icons.local_pharmacy_outlined,
+                  size: 20,
+                  color: AppBrand.primary,
+                ),
+              ),
+              const SizedBox(width: 12),
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text(
+                      name,
+                      style: const TextStyle(
+                        color: AppBrand.ink,
+                        fontSize: 14,
+                        fontWeight: FontWeight.w700,
+                      ),
+                    ),
+                    const SizedBox(height: 3),
+                    Text(
+                      '$district · $address',
+                      style: const TextStyle(
+                        color: AppBrand.muted,
+                        fontSize: 12,
+                        height: 1.35,
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+            ],
+          ),
         ),
-      ),
-    ),
+    ],
   );
 }

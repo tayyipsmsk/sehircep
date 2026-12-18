@@ -18,9 +18,11 @@ void main() {
     await tester.pump(const Duration(milliseconds: 350));
   }
 
-  testWidgets('Görülen ve görülmeyen halkalar farklı gösterilir', (tester) async {
+  testWidgets('Görülen ve görülmeyen halkalar farklı gösterilir', (
+    tester,
+  ) async {
     await openFromHome(tester, 'Su Kesintisi');
-    expect(find.text('Örnek içerik'), findsWidgets);
+    expect(find.text('Örnek veri'), findsWidgets);
     expect(CityStoryStore.instance.isViewed(0), isTrue);
     expect(CityStoryStore.instance.isViewed(1), isFalse);
     await tester.tap(find.byTooltip('Kapat'));
@@ -30,13 +32,17 @@ void main() {
     expect(find.byKey(const ValueKey('story_ring_1_unseen')), findsOneWidget);
   });
 
-  testWidgets('Basılı tutunca ilerleme durur ve bırakınca devam eder', (tester) async {
+  testWidgets('Basılı tutunca ilerleme durur ve bırakınca devam eder', (
+    tester,
+  ) async {
     await openFromHome(tester, 'Su Kesintisi');
     final progress = find.byKey(const Key('story-progress-0'));
     double value() => tester.widget<LinearProgressIndicator>(progress).value!;
     await tester.pump(const Duration(milliseconds: 400));
     final before = value();
-    final gesture = await tester.startGesture(tester.getCenter(find.byKey(const Key('story-viewer'))));
+    final gesture = await tester.startGesture(
+      tester.getCenter(find.byKey(const Key('story-viewer'))),
+    );
     await tester.pump(const Duration(milliseconds: 700));
     final paused = value();
     await tester.pump(const Duration(seconds: 2));
@@ -50,7 +56,9 @@ void main() {
     await tester.pump(const Duration(milliseconds: 350));
   });
 
-  testWidgets('Süre sonunda açılmamış hikâyelere geçer ve kapanır', (tester) async {
+  testWidgets('Süre sonunda açılmamış hikâyelere geçer ve kapanır', (
+    tester,
+  ) async {
     CityStoryStore.instance.markViewed(1);
     CityStoryStore.instance.markViewed(3);
     await openFromHome(tester, 'Su Kesintisi');
@@ -66,15 +74,18 @@ void main() {
     expect(find.byKey(const Key('story-viewer')), findsNothing);
   });
 
-  testWidgets('Eczane bilgileri kurgusal olarak etiketlenmiş tabloyla görünür', (tester) async {
-    await openFromHome(tester, 'Nöbetçi Eczane');
-    expect(find.text('KURGUSAL · GERÇEK DUYURU DEĞİLDİR'), findsWidgets);
-    expect(find.text('Eczane'), findsOneWidget);
-    expect(find.text('Mahalle'), findsOneWidget);
-    expect(find.text('Adres'), findsOneWidget);
-    await tester.tap(find.byTooltip('Kapat'));
-    await tester.pumpAndSettle();
-  });
+  testWidgets(
+    'Eczane bilgileri örnek veri etiketiyle kart listesinde görünür',
+    (tester) async {
+      await openFromHome(tester, 'Nöbetçi Eczane');
+      expect(find.text('Örnek veri'), findsWidgets);
+      expect(find.text('Örnek Eczanesi'), findsOneWidget);
+      expect(find.text('Örnek Mahalle · Örnek Sokak No: 1'), findsOneWidget);
+      expect(find.byIcon(Icons.local_pharmacy_outlined), findsNWidgets(3));
+      await tester.tap(find.byTooltip('Kapat'));
+      await tester.pumpAndSettle();
+    },
+  );
 
   testWidgets('Uygulama arka plana geçince hikâye ilerlemez', (tester) async {
     await openFromHome(tester, 'Su Kesintisi');

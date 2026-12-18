@@ -53,12 +53,13 @@ void main() {
       findsOneWidget,
     );
     await tester.scrollUntilVisible(
-      find.text('Hızlı Erişim'),
+      find.text('Döviz & Değerli Madenler'),
       200,
       scrollable: find.byType(Scrollable).first,
     );
     await tester.pumpAndSettle();
-    expect(find.text('Döviz & Değerli\nMadenler'), findsOneWidget);
+    expect(find.text('Döviz & Değerli Madenler'), findsOneWidget);
+    expect(find.text('Hızlı Erişim'), findsNothing);
     expect(find.text('Sokak lambası çalışmıyor'), findsNothing);
   });
 
@@ -479,7 +480,7 @@ void main() {
     await tester.pumpAndSettle();
     await tester.tap(find.text('Tamam'));
     await tester.pumpAndSettle();
-    expect(find.text('Günaydın, Ayşe'), findsOneWidget);
+    expect(find.textContaining(', Ayşe'), findsOneWidget);
     await tester.tap(find.text('İşlemlerim').last);
     await tester.pumpAndSettle();
     expect(find.text('Aydınlatma bildirimi'), findsOneWidget);

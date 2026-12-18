@@ -1,0 +1,67 @@
+/// Tarih ve saatle ilgili kullanıcıya gösterilen Türkçe metinler.
+library;
+
+const _months = [
+  'Ocak',
+  'Şubat',
+  'Mart',
+  'Nisan',
+  'Mayıs',
+  'Haziran',
+  'Temmuz',
+  'Ağustos',
+  'Eylül',
+  'Ekim',
+  'Kasım',
+  'Aralık',
+];
+
+const _weekdays = [
+  'Pazartesi',
+  'Salı',
+  'Çarşamba',
+  'Perşembe',
+  'Cuma',
+  'Cumartesi',
+  'Pazar',
+];
+
+/// Günün saatine göre selamlama: Günaydın, İyi günler, İyi akşamlar,
+/// İyi geceler.
+String greetingFor(DateTime time) {
+  final hour = time.hour;
+  if (hour >= 5 && hour < 11) return 'Günaydın';
+  if (hour >= 11 && hour < 17) return 'İyi günler';
+  if (hour >= 17 && hour < 22) return 'İyi akşamlar';
+  return 'İyi geceler';
+}
+
+/// Örnek: "18 Aralık Cuma".
+String longDate(DateTime time) =>
+    '${time.day} ${_months[time.month - 1]} ${_weekdays[time.weekday - 1]}';
+
+bool _sameDay(DateTime a, DateTime b) =>
+    a.year == b.year && a.month == b.month && a.day == b.day;
+
+/// Bildirim listelerinde kullanılan grup adı: Bugün, Dün, Daha önce.
+String dayGroupOf(DateTime time, DateTime now) {
+  if (_sameDay(time, now)) return 'Bugün';
+  if (_sameDay(time, now.subtract(const Duration(days: 1)))) return 'Dün';
+  return 'Daha önce';
+}
+
+/// Örnek: "5 dk önce", "2 saat önce", "Dün 14.30", "3 gün önce", "2 Aralık".
+String relativeTime(DateTime time, DateTime now) {
+  final diff = now.difference(time);
+  if (diff.inMinutes < 1) return 'Şimdi';
+  if (diff.inMinutes < 60) return '${diff.inMinutes} dk önce';
+  if (_sameDay(time, now)) return '${diff.inHours} saat önce';
+  final clock =
+      '${time.hour.toString().padLeft(2, '0')}.'
+      '${time.minute.toString().padLeft(2, '0')}';
+  if (_sameDay(time, now.subtract(const Duration(days: 1)))) {
+    return 'Dün $clock';
+  }
+  if (diff.inDays < 7) return '${diff.inDays} gün önce';
+  return '${time.day} ${_months[time.month - 1]}';
+}
