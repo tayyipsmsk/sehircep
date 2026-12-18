@@ -237,18 +237,27 @@ class _CitizenHomeScreenState extends State<CitizenHomeScreen> {
                             child: Column(
                               crossAxisAlignment: CrossAxisAlignment.start,
                               children: [
-                                Text(
-                                  user == null
-                                      ? 'Hoş geldiniz'
-                                      : '${greetingFor(now)}, '
-                                            '${user.name.split(' ').first}',
-                                  style: Theme.of(context)
-                                      .textTheme
-                                      .headlineMedium
-                                      ?.copyWith(
-                                        color: AppBrand.ink,
-                                        fontWeight: FontWeight.w800,
-                                      ),
+                                // Selamlama günün saatine ve ada göre
+                                // uzayabilir; iki satıra taşıp sayfayı
+                                // kaydırılabilir yapmasın diye tek satırda
+                                // kalır, gerekirse biraz küçülür.
+                                FittedBox(
+                                  fit: BoxFit.scaleDown,
+                                  alignment: Alignment.centerLeft,
+                                  child: Text(
+                                    user == null
+                                        ? 'Hoş geldiniz'
+                                        : '${greetingFor(now)}, '
+                                              '${user.name.split(' ').first}',
+                                    maxLines: 1,
+                                    style: Theme.of(context)
+                                        .textTheme
+                                        .headlineMedium
+                                        ?.copyWith(
+                                          color: AppBrand.ink,
+                                          fontWeight: FontWeight.w800,
+                                        ),
+                                  ),
                                 ),
                                 const SizedBox(height: 2),
                                 Text(

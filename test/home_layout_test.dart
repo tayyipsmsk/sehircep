@@ -82,6 +82,25 @@ void main() {
     });
   }
 
+  testWidgets('Uzun selamlama dar ekranda tek satırda kalır', (tester) async {
+    if (!fontsLoaded) return markTestSkipped('Roboto bulunamadı');
+    // Selamlama saate göre değiştiği için en uzun hâli uzun bir adla
+    // denenir; böylece test günün her saatinde aynı sonucu verir.
+    SessionStore.instance.signInCitizen(
+      email: 'aysegul@ornek.com',
+      name: 'Ayşegül Karaosmanoğlu',
+    );
+    final position = await pumpHome(
+      tester,
+      size: const Size(360, 780),
+      top: 32,
+      bottom: 48,
+    );
+    expect(tester.takeException(), isNull);
+    expect(position.maxScrollExtent, 0);
+    expect(find.textContaining('Ayşegül'), findsOneWidget);
+  });
+
   testWidgets('Küçük ekranda içerik kesilmez, sayfa kaydırılır', (
     tester,
   ) async {
