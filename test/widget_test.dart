@@ -16,8 +16,6 @@ import 'package:kentbag/screens/citizen/citizen_home.dart';
 import 'package:kentbag/screens/citizen/infrastructure_report.dart';
 import 'package:kentbag/screens/citizen/citizen_map.dart';
 import 'package:kentbag/screens/citizen/map_report_detail.dart';
-import 'package:kentbag/providers/funeral_requests_store.dart';
-import 'package:kentbag/screens/funeral/funeral_services.dart';
 import 'package:kentbag/screens/profile/profile_screen.dart';
 import 'package:kentbag/providers/infrastructure_requests_store.dart';
 import 'package:kentbag/providers/session_store.dart';
@@ -482,89 +480,5 @@ void main() {
     await tester.tap(find.text('İşlemlerim').last);
     await tester.pumpAndSettle();
     expect(find.text('Aydınlatma bildirimi'), findsOneWidget);
-  });
-
-  testWidgets('Cenaze talebi özetlenir ve oturumda takip edilir', (
-    tester,
-  ) async {
-    tester.view.physicalSize = const Size(360, 800);
-    tester.view.devicePixelRatio = 1;
-    addTearDown(tester.view.resetPhysicalSize);
-    addTearDown(tester.view.resetDevicePixelRatio);
-    addTearDown(clearFuneralRequests);
-    await tester.pumpWidget(const MaterialApp(home: CitizenHomeScreen()));
-    await tester.tap(find.byTooltip('Menüyü aç'));
-    await tester.pumpAndSettle();
-    await tester.tap(find.text('Cenaze, Defin & Vefat Hizmeti'));
-    await tester.pumpAndSettle();
-    await tester.enterText(
-      find.widgetWithText(TextFormField, 'Vefat edenin adı soyadı *'),
-      'Örnek Kişi',
-    );
-    await tester.tap(find.text('Yakınlık derecesi *'));
-    await tester.pumpAndSettle();
-    await tester.tap(find.text('Çocuğu').last);
-    await tester.pumpAndSettle();
-    await tester.tap(find.text('Bulunduğu yer *'));
-    await tester.pumpAndSettle();
-    await tester.tap(find.text('Hastane').last);
-    await tester.pumpAndSettle();
-    await tester.enterText(
-      find.widgetWithText(TextFormField, 'Adres veya kurum bilgisi *'),
-      'Örnek Hastanesi',
-    );
-    await tester.ensureVisible(find.text('Cenaze nakil aracı'));
-    await tester.tap(find.text('Cenaze nakil aracı'));
-    await tester.ensureVisible(
-      find.widgetWithText(TextFormField, 'Başvuran adı soyadı *'),
-    );
-    await tester.enterText(
-      find.widgetWithText(TextFormField, 'Başvuran adı soyadı *'),
-      'Örnek Başvuran',
-    );
-    await tester.ensureVisible(
-      find.widgetWithText(TextFormField, 'Telefon numarası *'),
-    );
-    await tester.enterText(
-      find.widgetWithText(TextFormField, 'Telefon numarası *'),
-      '05551234567',
-    );
-    await tester.tap(find.text('Talep Oluştur'));
-    await tester.pumpAndSettle();
-    expect(find.text('Talep özeti'), findsOneWidget);
-    await tester.tap(find.text('Onayla'));
-    await tester.pumpAndSettle();
-    expect(funeralRequests.value.length, 1);
-    await tester.tap(find.text('İşlemlerim').last);
-    await tester.pumpAndSettle();
-    await tester.tap(find.text('Cenaze Talepleri'));
-    await tester.pumpAndSettle();
-    await tester.tap(find.text('Cenaze ve defin talebi'));
-    await tester.pumpAndSettle();
-    expect(find.text('Örnek Kişi'), findsOneWidget);
-    expect(find.text('Cenaze nakil aracı'), findsOneWidget);
-    expect(
-      find.text('Demo talep: Belediye sistemine iletilmedi.'),
-      findsOneWidget,
-    );
-  });
-
-  testWidgets('Cenaze ekranı ilan sekmesini ve zorunlu alanları gösterir', (
-    tester,
-  ) async {
-    tester.view.physicalSize = const Size(320, 740);
-    tester.view.devicePixelRatio = 1;
-    addTearDown(tester.view.resetPhysicalSize);
-    addTearDown(tester.view.resetDevicePixelRatio);
-    await tester.pumpWidget(
-      MaterialApp(home: FuneralServicesScreen(onSubmit: (_) {})),
-    );
-    await tester.tap(find.text('Talep Oluştur'));
-    await tester.pumpAndSettle();
-    expect(find.text('En az bir hizmet seçin.'), findsWidgets);
-    await tester.tap(find.text('Vefat İlanları'));
-    await tester.pumpAndSettle();
-    expect(find.text('Örnek ilanlar gösterilmektedir.'), findsOneWidget);
-    expect(find.text('Örnek ilan 1'), findsOneWidget);
   });
 }

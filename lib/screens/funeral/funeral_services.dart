@@ -1,14 +1,18 @@
 import 'package:flutter/material.dart';
 
 import 'package:kentbag/core/auth_gate.dart';
+import 'package:kentbag/core/theme/app_brand.dart';
 import 'package:kentbag/models/funeral_request.dart';
+import 'package:kentbag/providers/session_store.dart';
+import 'package:kentbag/screens/funeral/funeral_notices_screen.dart';
+import 'package:kentbag/screens/funeral/funeral_request_form.dart';
+import 'package:kentbag/screens/funeral/funeral_widgets.dart';
+import 'package:kentbag/screens/funeral/grave_search_screen.dart';
 
 export 'package:kentbag/models/funeral_request.dart';
 
-const _teal = Color(0xFF07575E);
-const _background = Color(0xFFF7FAFA);
-
-class FuneralServicesScreen extends StatefulWidget {
+/// Cenaze hizmetlerinin giriş ekranı: talep, vefat ilanları ve mezar yeri.
+class FuneralServicesScreen extends StatelessWidget {
   const FuneralServicesScreen({
     super.key,
     required this.onSubmit,
@@ -16,639 +20,245 @@ class FuneralServicesScreen extends StatefulWidget {
   });
 
   final ValueChanged<FuneralRequest> onSubmit;
+
+  /// `true` ise doğrudan vefat ilanları açılır.
   final bool showAnnouncements;
 
-  @override
-  State<FuneralServicesScreen> createState() => _FuneralServicesScreenState();
-}
-
-class _FuneralServicesScreenState extends State<FuneralServicesScreen> {
-  static const _services = [
-    'Cenaze nakil aracı',
-    'Gasilhane & yıkama hizmeti',
-    'Defin işlemi / mezar yeri',
-    'Taziye çadırı & sandalyesi',
-  ];
-
-  final _formKey = GlobalKey<FormState>();
-  final _deceasedController = TextEditingController();
-  final _addressController = TextEditingController();
-  final _applicantController = TextEditingController();
-  final _phoneController = TextEditingController();
-  final _notesController = TextEditingController();
-  final _tentAddressController = TextEditingController();
-  final _tentDetailsController = TextEditingController();
-  final _searchController = TextEditingController();
-  final _selectedServices = <String>{};
-  String? _relationship;
-  String? _locationType;
-  String _dateFilter = 'Bugün';
-  String _search = '';
-  int _tab = 0;
-  bool _serviceError = false;
-
-  @override
-  void initState() {
-    super.initState();
-    _tab = widget.showAnnouncements ? 1 : 0;
-  }
-
-  @override
-  void dispose() {
-    _deceasedController.dispose();
-    _addressController.dispose();
-    _applicantController.dispose();
-    _phoneController.dispose();
-    _notesController.dispose();
-    _tentAddressController.dispose();
-    _tentDetailsController.dispose();
-    _searchController.dispose();
-    super.dispose();
-  }
-
-  String? _required(String? value) =>
-      value == null || value.trim().isEmpty ? 'Bu alan zorunludur.' : null;
-
-  void _later(String what) {
-    ScaffoldMessenger.of(context)
-        .showSnackBar(SnackBar(content: Text('$what henüz bağlantılı değil.')));
-  }
-
-  Future<void> _reviewRequest() async {
-    FocusScope.of(context).unfocus();
-    final fieldsValid = _formKey.currentState!.validate();
-    setState(() => _serviceError = _selectedServices.isEmpty);
-    if (!fieldsValid || _selectedServices.isEmpty) {
-      if (_selectedServices.isEmpty) {
-        ScaffoldMessenger.of(context).showSnackBar(
-          const SnackBar(content: Text('En az bir hizmet seçin.')),
-        );
-      }
-      return;
-    }
-
-    final request = FuneralRequest(
-      id: 'CNZ-${DateTime.now().microsecondsSinceEpoch}',
-      deceasedName: _deceasedController.text.trim(),
-      relationship: _relationship!,
-      locationType: _locationType!,
-      locationAddress: _addressController.text.trim(),
-      services: List.unmodifiable(_services.where(_selectedServices.contains)),
-      applicantName: _applicantController.text.trim(),
-      phone: _phoneController.text.trim(),
-      notes: _notesController.text.trim(),
-      tentAddress: _selectedServices.contains(_services.last)
-          ? _tentAddressController.text.trim()
-          : '',
-      tentDetails: _selectedServices.contains(_services.last)
-          ? _tentDetailsController.text.trim()
-          : '',
-      createdAt: DateTime.now(),
-    );
-
-    final confirmed = await showDialog<bool>(
-      context: context,
-      builder: (dialogContext) => AlertDialog(
-        title: const Text('Talep özeti'),
-        content: SingleChildScrollView(
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            mainAxisSize: MainAxisSize.min,
-            children: [
-              _SummaryItem('Vefat eden', request.deceasedName),
-              _SummaryItem('Yakınlık derecesi', request.relationship),
-              _SummaryItem(
-                'Bulunduğu yer',
-                '${request.locationType} · ${request.locationAddress}',
-              ),
-              _SummaryItem(
-                'Talep edilen hizmetler',
-                request.services.join('\n'),
-              ),
-              if (request.tentAddress.isNotEmpty)
-                _SummaryItem('Taziye adresi', request.tentAddress),
-              if (request.tentDetails.isNotEmpty)
-                _SummaryItem('Taziye bilgisi', request.tentDetails),
-              _SummaryItem('Başvuran', request.applicantName),
-              _SummaryItem('Telefon', request.phone),
-              if (request.notes.isNotEmpty)
-                _SummaryItem('Zaman / not', request.notes),
-              const SizedBox(height: 8),
-              const Text(
-                'Demo: Talep yalnızca bu oturumda görüntülenir, belediyeye gönderilmez.',
-                style: TextStyle(fontSize: 12, color: Color(0xFF627576)),
-              ),
-            ],
-          ),
-        ),
-        actions: [
-          TextButton(
-            onPressed: () => Navigator.pop(dialogContext, false),
-            child: const Text('Düzenle'),
-          ),
-          FilledButton(
-            onPressed: () => Navigator.pop(dialogContext, true),
-            child: const Text('Onayla'),
-          ),
-        ],
-      ),
-    );
-    if (!mounted || confirmed != true) return;
-    widget.onSubmit(request);
-    Navigator.of(context).pop();
-  }
+  void _push(BuildContext context, Widget page) =>
+      Navigator.of(context).push(MaterialPageRoute<void>(builder: (_) => page));
 
   @override
   Widget build(BuildContext context) {
+    if (showAnnouncements) return const FuneralNoticesScreen();
     return Scaffold(
-      backgroundColor: _background,
+      backgroundColor: AppBrand.background,
       appBar: AppBar(
-        backgroundColor: _background,
-        titleSpacing: 0,
+        backgroundColor: AppBrand.background,
+        surfaceTintColor: Colors.transparent,
+        centerTitle: false,
         title: const Text(
-          'Cenaze, Defin & Vefat Hizmeti',
-          maxLines: 2,
-          style: TextStyle(fontSize: 17, fontWeight: FontWeight.w800),
+          'Cenaze Hizmetleri',
+          style: TextStyle(color: AppBrand.ink, fontWeight: FontWeight.w800),
         ),
-        actions: const [
-          Padding(
-            padding: EdgeInsets.only(right: 16),
-            child: Center(
-              child: Text(
-                'ŞEHİR',
-                style: TextStyle(color: _teal, fontWeight: FontWeight.w800),
-              ),
-            ),
-          ),
-        ],
       ),
       body: SafeArea(
+        top: false,
         child: Center(
           child: ConstrainedBox(
             constraints: const BoxConstraints(maxWidth: 600),
-            child: Column(
-              children: [
-                Padding(
-                  padding: const EdgeInsets.fromLTRB(18, 8, 18, 0),
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.stretch,
-                    children: [
-                      const Text(
-                        'Cenaze nakli, gasilhane, defin ve taziye desteği için başvuru oluşturabilir veya ilanları inceleyebilirsiniz.',
-                        style: TextStyle(
-                          color: Color(0xFF526A6C),
-                          height: 1.35,
-                        ),
+            child: ListenableBuilder(
+              listenable: SessionStore.instance,
+              builder: (context, _) => ListView(
+                padding: const EdgeInsets.fromLTRB(20, 4, 20, 24),
+                children: [
+                  const Text(
+                    'Cenaze nakli, defin ve taziye işlemlerinde belediye '
+                    'ekipleri ailelere destek olur.',
+                    style: TextStyle(color: AppBrand.muted, height: 1.4),
+                  ),
+                  const SizedBox(height: 16),
+                  const FuneralHotlineCard(),
+                  const SizedBox(height: 24),
+                  const Text(
+                    'Hizmetler',
+                    style: TextStyle(
+                      color: AppBrand.ink,
+                      fontSize: 18,
+                      fontWeight: FontWeight.w800,
+                    ),
+                  ),
+                  const SizedBox(height: 12),
+                  _ServiceCard(
+                    icon: Icons.volunteer_activism_outlined,
+                    title: 'Cenaze ve Defin Talebi',
+                    subtitle:
+                        'Nakil aracı, defin işlemi ve taziye çadırı için '
+                        'başvurun.',
+                    badge: SessionStore.instance.isGuest
+                        ? 'Giriş gerekir'
+                        : null,
+                    onTap: () => requireSignIn(
+                      context,
+                      reason: SignInReason.funeral,
+                      action: () => _push(
+                        context,
+                        FuneralRequestFormScreen(onSubmit: onSubmit),
                       ),
-                      const SizedBox(height: 14),
-                      _HotlineCard(
-                        onCall: () => _later('Cenaze hizmetleri hattı'),
+                    ),
+                  ),
+                  _ServiceCard(
+                    icon: Icons.feed_outlined,
+                    title: 'Vefat İlanları',
+                    subtitle:
+                        'Cenaze namazı vakitleri, defin yerleri ve taziye '
+                        'adresleri.',
+                    onTap: () => _push(context, const FuneralNoticesScreen()),
+                  ),
+                  _ServiceCard(
+                    icon: Icons.travel_explore,
+                    title: 'Mezar Yeri Bul',
+                    subtitle:
+                        'Yakınınızın mezar yerini bulun, yol tarifi alın.',
+                    onTap: () => _push(context, const GraveSearchScreen()),
+                  ),
+                  const SizedBox(height: 12),
+                  const _HowItWorks(),
+                ],
+              ),
+            ),
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+class _ServiceCard extends StatelessWidget {
+  const _ServiceCard({
+    required this.icon,
+    required this.title,
+    required this.subtitle,
+    required this.onTap,
+    this.badge,
+  });
+
+  final IconData icon;
+  final String title;
+  final String subtitle;
+  final VoidCallback onTap;
+  final String? badge;
+
+  @override
+  Widget build(BuildContext context) => Padding(
+    padding: const EdgeInsets.only(bottom: 10),
+    child: Material(
+      color: AppBrand.card,
+      shape: RoundedRectangleBorder(
+        borderRadius: BorderRadius.circular(18),
+        side: const BorderSide(color: AppBrand.cardBorder),
+      ),
+      child: InkWell(
+        onTap: onTap,
+        borderRadius: BorderRadius.circular(18),
+        child: Padding(
+          padding: const EdgeInsets.all(16),
+          child: Row(
+            children: [
+              FuneralTintedIcon(icon, size: 48),
+              const SizedBox(width: 14),
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text(
+                      title,
+                      style: const TextStyle(
+                        color: AppBrand.ink,
+                        fontSize: 15.5,
+                        fontWeight: FontWeight.w800,
                       ),
-                      const SizedBox(height: 14),
+                    ),
+                    const SizedBox(height: 3),
+                    Text(
+                      subtitle,
+                      style: const TextStyle(
+                        color: AppBrand.muted,
+                        fontSize: 12.5,
+                        height: 1.3,
+                      ),
+                    ),
+                    if (badge != null) ...[
+                      const SizedBox(height: 8),
                       Row(
                         children: [
-                          Expanded(
-                            child: _TabButton(
-                              label: 'Cenaze & Defin Talebi',
-                              selected: _tab == 0,
-                              onTap: () => setState(() => _tab = 0),
-                            ),
+                          const Icon(
+                            Icons.lock_outline_rounded,
+                            size: 14,
+                            color: funeralTeal,
                           ),
-                          const SizedBox(width: 6),
-                          Expanded(
-                            child: _TabButton(
-                              label: 'Vefat İlanları',
-                              selected: _tab == 1,
-                              onTap: () => setState(() => _tab = 1),
+                          const SizedBox(width: 4),
+                          Flexible(
+                            child: Text(
+                              badge!,
+                              style: const TextStyle(
+                                color: funeralTeal,
+                                fontSize: 12,
+                                fontWeight: FontWeight.w700,
+                              ),
                             ),
                           ),
                         ],
                       ),
                     ],
-                  ),
+                  ],
                 ),
-                const SizedBox(height: 14),
-                Expanded(
-                  child: _tab == 0 ? _buildForm() : _buildAnnouncements(),
-                ),
-                if (_tab == 0)
-                  Padding(
-                    padding: const EdgeInsets.fromLTRB(18, 8, 18, 12),
-                    child: SizedBox(
-                      width: double.infinity,
-                      height: 52,
-                      child: FilledButton(
-                        onPressed: () => requireSignIn(
-                          context,
-                          reason: SignInReason.funeral,
-                          action: _reviewRequest,
-                        ),
-                        style: FilledButton.styleFrom(backgroundColor: _teal),
-                        child: const Text('Talep Oluştur'),
-                      ),
+              ),
+              const SizedBox(width: 4),
+              const Icon(Icons.chevron_right_rounded, color: AppBrand.muted),
+            ],
+          ),
+        ),
+      ),
+    ),
+  );
+}
+
+/// Talebin birim ve ekip arasında nasıl ilerlediğini kısaca anlatır.
+class _HowItWorks extends StatelessWidget {
+  const _HowItWorks();
+
+  static const _steps = [
+    'Talebinizi oluşturun ya da Cenaze Hizmetleri Hattı’nı arayın.',
+    'Birim talebi değerlendirir, nakil ve defin ekibini yönlendirir.',
+    'Süreci İşlemlerim ekranından adım adım takip edin.',
+  ];
+
+  @override
+  Widget build(BuildContext context) => FuneralPanel(
+    child: Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        const Text(
+          'Süreç nasıl işler?',
+          style: TextStyle(
+            color: AppBrand.ink,
+            fontSize: 15,
+            fontWeight: FontWeight.w800,
+          ),
+        ),
+        const SizedBox(height: 12),
+        for (var i = 0; i < _steps.length; i++)
+          Padding(
+            padding: EdgeInsets.only(bottom: i == _steps.length - 1 ? 0 : 10),
+            child: Row(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                CircleAvatar(
+                  radius: 11,
+                  backgroundColor: AppBrand.softTint,
+                  child: Text(
+                    '${i + 1}',
+                    style: const TextStyle(
+                      color: funeralTeal,
+                      fontSize: 12,
+                      fontWeight: FontWeight.w800,
                     ),
                   ),
+                ),
+                const SizedBox(width: 10),
+                Expanded(
+                  child: Text(
+                    _steps[i],
+                    style: const TextStyle(
+                      color: AppBrand.ink,
+                      fontSize: 13,
+                      height: 1.35,
+                    ),
+                  ),
+                ),
               ],
             ),
           ),
-        ),
-      ),
-    );
-  }
-
-  Widget _buildForm() => Form(
-    key: _formKey,
-    child: SingleChildScrollView(
-      padding: const EdgeInsets.fromLTRB(18, 0, 18, 20),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.stretch,
-        children: [
-          const _SectionTitle('Vefat eden kişi bilgileri'),
-          const SizedBox(height: 10),
-          TextFormField(
-            controller: _deceasedController,
-            textCapitalization: TextCapitalization.words,
-            textInputAction: TextInputAction.next,
-            decoration: const InputDecoration(
-              labelText: 'Vefat edenin adı soyadı *',
-            ),
-            validator: _required,
-          ),
-          const SizedBox(height: 12),
-          DropdownButtonFormField<String>(
-            initialValue: _relationship,
-            isExpanded: true,
-            decoration: const InputDecoration(labelText: 'Yakınlık derecesi *'),
-            items: const [
-              DropdownMenuItem(value: 'Eşi', child: Text('Eşi')),
-              DropdownMenuItem(value: 'Çocuğu', child: Text('Çocuğu')),
-              DropdownMenuItem(
-                value: 'Anne/Babası',
-                child: Text('Anne/Babası'),
-              ),
-              DropdownMenuItem(value: 'Kardeşi', child: Text('Kardeşi')),
-              DropdownMenuItem(
-                value: 'Yakını / Yetkili',
-                child: Text('Yakını / Yetkili'),
-              ),
-            ],
-            validator: _required,
-            onChanged: (value) => setState(() => _relationship = value),
-          ),
-          const SizedBox(height: 12),
-          DropdownButtonFormField<String>(
-            initialValue: _locationType,
-            isExpanded: true,
-            decoration: const InputDecoration(labelText: 'Bulunduğu yer *'),
-            items: const [
-              DropdownMenuItem(value: 'Ev adresi', child: Text('Ev adresi')),
-              DropdownMenuItem(value: 'Hastane', child: Text('Hastane')),
-              DropdownMenuItem(value: 'Diğer', child: Text('Diğer')),
-            ],
-            validator: _required,
-            onChanged: (value) => setState(() => _locationType = value),
-          ),
-          const SizedBox(height: 12),
-          TextFormField(
-            controller: _addressController,
-            textInputAction: TextInputAction.next,
-            decoration: const InputDecoration(
-              labelText: 'Adres veya kurum bilgisi *',
-            ),
-            validator: _required,
-          ),
-          const SizedBox(height: 22),
-          const _SectionTitle('Talep edilen hizmetler'),
-          const SizedBox(height: 4),
-          for (final service in _services)
-            CheckboxListTile(
-              value: _selectedServices.contains(service),
-              title: Text(service),
-              contentPadding: EdgeInsets.zero,
-              controlAffinity: ListTileControlAffinity.leading,
-              dense: true,
-              onChanged: (selected) => setState(() {
-                if (selected == true) {
-                  _selectedServices.add(service);
-                  _serviceError = false;
-                } else {
-                  _selectedServices.remove(service);
-                }
-              }),
-            ),
-          if (_serviceError)
-            const Text(
-              'En az bir hizmet seçin.',
-              style: TextStyle(color: Color(0xFFB3261E), fontSize: 12),
-            ),
-          if (_selectedServices.contains(_services.last)) ...[
-            const SizedBox(height: 10),
-            TextFormField(
-              controller: _tentAddressController,
-              textInputAction: TextInputAction.next,
-              decoration: const InputDecoration(
-                labelText: 'Taziye çadırı adresi *',
-              ),
-              validator: _required,
-            ),
-            const SizedBox(height: 12),
-            TextFormField(
-              controller: _tentDetailsController,
-              textInputAction: TextInputAction.next,
-              decoration: const InputDecoration(
-                labelText: 'Tahmini kişi / alan bilgisi',
-              ),
-            ),
-          ],
-          const SizedBox(height: 22),
-          const _SectionTitle('İletişim ve zaman'),
-          const SizedBox(height: 10),
-          TextFormField(
-            controller: _applicantController,
-            textCapitalization: TextCapitalization.words,
-            textInputAction: TextInputAction.next,
-            decoration: const InputDecoration(
-              labelText: 'Başvuran adı soyadı *',
-            ),
-            validator: _required,
-          ),
-          const SizedBox(height: 12),
-          TextFormField(
-            controller: _phoneController,
-            keyboardType: TextInputType.phone,
-            textInputAction: TextInputAction.next,
-            decoration: const InputDecoration(labelText: 'Telefon numarası *'),
-            validator: (value) {
-              if (_required(value) != null) return 'Telefon numarası girin.';
-              final digits = value!.replaceAll(RegExp(r'[^0-9]'), '');
-              return digits.length >= 10 && digits.length <= 15
-                  ? null
-                  : 'Geçerli bir telefon numarası girin.';
-            },
-          ),
-          const SizedBox(height: 12),
-          TextFormField(
-            controller: _notesController,
-            maxLines: 3,
-            decoration: const InputDecoration(
-              labelText: 'Tercih edilen zaman / not',
-              alignLabelWithHint: true,
-            ),
-          ),
-        ],
-      ),
-    ),
-  );
-
-  Widget _buildAnnouncements() {
-    final examples = <_Announcement>[
-      const _Announcement(
-        name: 'Örnek ilan 1',
-        district: 'Merkez Mahallesi',
-        prayer: 'İkindi namazı · Merkez Camii',
-        cemetery: 'Merkez Mezarlığı',
-        date: 'Bugün',
-      ),
-      const _Announcement(
-        name: 'Örnek ilan 2',
-        district: 'Güven Mahallesi',
-        prayer: 'Öğle namazı · Mahalle Camii',
-        cemetery: 'Şehir Mezarlığı',
-        date: 'Dün',
-      ),
-    ];
-    final query = _search.trim().toLowerCase();
-    final filtered = examples
-        .where(
-          (item) =>
-              item.date == _dateFilter &&
-              (query.isEmpty ||
-                  '${item.name} ${item.district}'.toLowerCase().contains(
-                    query,
-                  )),
-        )
-        .toList();
-    return ListView(
-      padding: const EdgeInsets.fromLTRB(18, 0, 18, 20),
-      children: [
-        const Text(
-          'Örnek ilanlar gösterilmektedir.',
-          style: TextStyle(color: Color(0xFF627576), fontSize: 12),
-        ),
-        const SizedBox(height: 12),
-        DropdownButtonFormField<String>(
-          initialValue: _dateFilter,
-          decoration: const InputDecoration(
-            labelText: 'Tarih',
-            prefixIcon: Icon(Icons.calendar_today_outlined),
-          ),
-          items: const [
-            DropdownMenuItem(value: 'Bugün', child: Text('Bugün')),
-            DropdownMenuItem(value: 'Dün', child: Text('Dün')),
-          ],
-          onChanged: (value) => setState(() => _dateFilter = value ?? 'Bugün'),
-        ),
-        const SizedBox(height: 12),
-        TextField(
-          controller: _searchController,
-          onChanged: (value) => setState(() => _search = value),
-          decoration: const InputDecoration(
-            labelText: 'Mahalle veya isim ara',
-            prefixIcon: Icon(Icons.search_rounded),
-          ),
-        ),
-        const SizedBox(height: 14),
-        if (filtered.isEmpty)
-          const Padding(
-            padding: EdgeInsets.symmetric(vertical: 24),
-            child: Text(
-              'Bu ölçütlere uygun örnek ilan bulunamadı.',
-              textAlign: TextAlign.center,
-            ),
-          )
-        else
-          for (final item in filtered)
-            _AnnouncementCard(
-              item: item,
-              onDirections: () => _later('Yol tarifi'),
-              onShare: () => _later('Paylaşım'),
-            ),
-      ],
-    );
-  }
-}
-
-class _HotlineCard extends StatelessWidget {
-  const _HotlineCard({required this.onCall});
-  final VoidCallback onCall;
-  @override
-  Widget build(BuildContext context) => Container(
-    padding: const EdgeInsets.all(12),
-    decoration: BoxDecoration(
-      color: const Color(0xFFE2F0ED),
-      borderRadius: BorderRadius.circular(14),
-    ),
-    child: Row(
-      children: [
-        const Icon(Icons.phone_outlined, color: _teal),
-        const SizedBox(width: 10),
-        const Expanded(
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              Text(
-                'Cenaze Hizmetleri Hattı',
-                style: TextStyle(fontWeight: FontWeight.w800),
-              ),
-              SizedBox(height: 3),
-              Text(
-                'Telefon numarası henüz tanımlanmadı',
-                style: TextStyle(fontSize: 11, color: Color(0xFF526A6C)),
-              ),
-            ],
-          ),
-        ),
-        TextButton(onPressed: onCall, child: const Text('Ara')),
-      ],
-    ),
-  );
-}
-
-class _TabButton extends StatelessWidget {
-  const _TabButton({
-    required this.label,
-    required this.selected,
-    required this.onTap,
-  });
-  final String label;
-  final bool selected;
-  final VoidCallback onTap;
-  @override
-  Widget build(BuildContext context) => Semantics(
-    button: true,
-    selected: selected,
-    child: Material(
-      color: selected ? _teal : const Color(0xFFECEFEF),
-      borderRadius: BorderRadius.circular(12),
-      child: InkWell(
-        borderRadius: BorderRadius.circular(12),
-        onTap: onTap,
-        child: Container(
-          alignment: Alignment.center,
-          constraints: const BoxConstraints(minHeight: 48),
-          padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 8),
-          child: Text(
-            label,
-            textAlign: TextAlign.center,
-            style: TextStyle(
-              color: selected ? Colors.white : const Color(0xFF314746),
-              fontWeight: FontWeight.w700,
-              fontSize: 12,
-            ),
-          ),
-        ),
-      ),
-    ),
-  );
-}
-
-class _SectionTitle extends StatelessWidget {
-  const _SectionTitle(this.text);
-  final String text;
-  @override
-  Widget build(BuildContext context) => Text(
-    text,
-    style: const TextStyle(fontSize: 16, fontWeight: FontWeight.w800),
-  );
-}
-
-class _SummaryItem extends StatelessWidget {
-  const _SummaryItem(this.label, this.value);
-  final String label;
-  final String value;
-  @override
-  Widget build(BuildContext context) => Padding(
-    padding: const EdgeInsets.only(bottom: 10),
-    child: Column(
-      crossAxisAlignment: CrossAxisAlignment.start,
-      children: [
-        Text(
-          label,
-          style: const TextStyle(fontWeight: FontWeight.w700, fontSize: 12),
-        ),
-        const SizedBox(height: 3),
-        Text(value),
-      ],
-    ),
-  );
-}
-
-class _Announcement {
-  const _Announcement({
-    required this.name,
-    required this.district,
-    required this.prayer,
-    required this.cemetery,
-    required this.date,
-  });
-  final String name;
-  final String district;
-  final String prayer;
-  final String cemetery;
-  final String date;
-}
-
-class _AnnouncementCard extends StatelessWidget {
-  const _AnnouncementCard({
-    required this.item,
-    required this.onDirections,
-    required this.onShare,
-  });
-  final _Announcement item;
-  final VoidCallback onDirections;
-  final VoidCallback onShare;
-  @override
-  Widget build(BuildContext context) => Container(
-    margin: const EdgeInsets.only(bottom: 12),
-    padding: const EdgeInsets.all(14),
-    decoration: BoxDecoration(
-      color: Colors.white,
-      border: Border.all(color: const Color(0xFFDCE5E4)),
-      borderRadius: BorderRadius.circular(16),
-    ),
-    child: Column(
-      crossAxisAlignment: CrossAxisAlignment.start,
-      children: [
-        Text(
-          item.name,
-          style: const TextStyle(fontSize: 17, fontWeight: FontWeight.w800),
-        ),
-        const SizedBox(height: 4),
-        Text(item.district, style: const TextStyle(color: Color(0xFF627576))),
-        const Divider(height: 22),
-        Text('Cenaze namazı: ${item.prayer}'),
-        const SizedBox(height: 5),
-        Text('Defin yeri: ${item.cemetery}'),
-        const SizedBox(height: 12),
-        Row(
-          children: [
-            Expanded(
-              child: OutlinedButton.icon(
-                onPressed: onDirections,
-                icon: const Icon(Icons.near_me_outlined, size: 18),
-                label: const FittedBox(child: Text('Yol Tarifi')),
-              ),
-            ),
-            const SizedBox(width: 8),
-            Expanded(
-              child: OutlinedButton.icon(
-                onPressed: onShare,
-                icon: const Icon(Icons.share_outlined, size: 18),
-                label: const FittedBox(child: Text('Paylaş')),
-              ),
-            ),
-          ],
-        ),
       ],
     ),
   );

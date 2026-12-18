@@ -11,6 +11,7 @@ import 'package:kentbag/screens/citizen/infrastructure_report.dart';
 import 'package:kentbag/screens/citizen/map_report_detail.dart';
 import 'package:kentbag/screens/funeral/funeral_request_detail.dart';
 import 'package:kentbag/screens/profile/profile_screen.dart';
+import 'package:kentbag/widgets/empty_state_view.dart';
 import 'package:kentbag/widgets/report_status_chip.dart';
 
 const _teal = AppBrand.primaryDark;
@@ -19,7 +20,10 @@ const _teal = AppBrand.primaryDark;
 const _receivedStatus = 'Alındı';
 
 class MyRequestsScreen extends StatefulWidget {
-  const MyRequestsScreen({super.key});
+  const MyRequestsScreen({super.key, this.initialTab = 0});
+
+  /// 0: arıza bildirimleri, 1: cenaze talepleri.
+  final int initialTab;
 
   @override
   State<MyRequestsScreen> createState() => _MyRequestsScreenState();
@@ -80,6 +84,7 @@ class _MyRequestsScreenState extends State<MyRequestsScreen> {
   Widget build(BuildContext context) {
     return DefaultTabController(
       length: 2,
+      initialIndex: widget.initialTab,
       child: Scaffold(
         backgroundColor: AppBrand.background,
         appBar: AppBar(
@@ -213,7 +218,7 @@ class _MyRequestsScreenState extends State<MyRequestsScreen> {
                         ),
                       ),
                     if (own.isEmpty && samples.isEmpty)
-                      const _EmptyState(
+                      const EmptyStateView(
                         icon: Icons.inbox_outlined,
                         title: 'Bu durumda bildiriminiz yok',
                         message:
@@ -230,7 +235,7 @@ class _MyRequestsScreenState extends State<MyRequestsScreen> {
                 if (requests.isEmpty) {
                   return const Center(
                     child: SingleChildScrollView(
-                      child: _EmptyState(
+                      child: EmptyStateView(
                         icon: Icons.volunteer_activism_outlined,
                         title: 'Henüz cenaze talebiniz yok',
                         message:
@@ -249,18 +254,21 @@ class _MyRequestsScreenState extends State<MyRequestsScreen> {
                       icon: Icons.volunteer_activism_outlined,
                       title: 'Cenaze ve defin talebi',
                       subtitle:
-                          'Talep No: ${request.id} · '
+                          '${request.deceasedName} · '
                           '${shortDate(request.createdAt)}',
-                      status: 'Taslak (demo)',
+                      status: _receivedStatus,
                       onTap: () => _push(
                         FuneralRequestDetailScreen(
                           title: request.deceasedName,
                           code: request.id,
                           date: request.createdAt,
                           services: request.services,
-                          status: 'Taslak (demo)',
-                          location: request.locationAddress,
+                          status: _receivedStatus,
+                          location:
+                              '${request.locationType} · '
+                              '${request.locationAddress}',
                           initialNote: request.notes,
+                          noticeRequested: request.publishNotice,
                         ),
                       ),
                     );
@@ -499,51 +507,6 @@ class _RequestListItem extends StatelessWidget {
           ),
         ),
       ),
-    ),
-  );
-}
-
-class _EmptyState extends StatelessWidget {
-  const _EmptyState({
-    required this.icon,
-    required this.title,
-    required this.message,
-  });
-  final IconData icon;
-  final String title;
-  final String message;
-
-  @override
-  Widget build(BuildContext context) => Padding(
-    padding: const EdgeInsets.symmetric(horizontal: 32, vertical: 48),
-    child: Column(
-      mainAxisSize: MainAxisSize.min,
-      children: [
-        Container(
-          padding: const EdgeInsets.all(16),
-          decoration: const BoxDecoration(
-            color: AppBrand.softTint,
-            shape: BoxShape.circle,
-          ),
-          child: Icon(icon, size: 32, color: _teal),
-        ),
-        const SizedBox(height: 14),
-        Text(
-          title,
-          textAlign: TextAlign.center,
-          style: const TextStyle(
-            color: AppBrand.ink,
-            fontSize: 16,
-            fontWeight: FontWeight.w800,
-          ),
-        ),
-        const SizedBox(height: 6),
-        Text(
-          message,
-          textAlign: TextAlign.center,
-          style: const TextStyle(color: AppBrand.muted, height: 1.4),
-        ),
-      ],
     ),
   );
 }

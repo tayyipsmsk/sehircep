@@ -1,9 +1,10 @@
 import 'package:flutter/material.dart';
 
-const _petrol = Color(0xFF07575E);
-const _textMuted = Color(0xFF647778);
+import 'package:kentbag/core/theme/app_brand.dart';
+import 'package:kentbag/screens/funeral/funeral_widgets.dart';
+import 'package:kentbag/widgets/report_status_chip.dart';
 
-/// Displays a locally created funeral request. The parent supplies its data.
+/// Vatandaşın oluşturduğu cenaze talebinin ayrıntısı ve süreci.
 class FuneralRequestDetailScreen extends StatefulWidget {
   const FuneralRequestDetailScreen({
     super.key,
@@ -14,8 +15,10 @@ class FuneralRequestDetailScreen extends StatefulWidget {
     required this.status,
     this.location,
     this.initialNote,
+    this.noticeRequested = false,
   });
 
+  /// Vefat eden kişinin adı.
   final String title;
   final String code;
   final DateTime date;
@@ -24,6 +27,9 @@ class FuneralRequestDetailScreen extends StatefulWidget {
   final String? location;
   final String? initialNote;
 
+  /// Aile vefat ilanı yayımlanmasını istedi.
+  final bool noticeRequested;
+
   @override
   State<FuneralRequestDetailScreen> createState() =>
       _FuneralRequestDetailScreenState();
@@ -31,24 +37,19 @@ class FuneralRequestDetailScreen extends StatefulWidget {
 
 class _FuneralRequestDetailScreenState
     extends State<FuneralRequestDetailScreen> {
-  String? _note;
+  static const _stages = [
+    ('Talep Alındı', 'Alındı'),
+    ('Ekip Yönlendirildi', 'Ekip Yönlendirildi'),
+    ('Planlandı', 'Planlandı'),
+    ('Tamamlandı', 'Tamamlandı'),
+  ];
 
-  @override
-  void initState() {
-    super.initState();
-    _note = widget.initialNote;
-  }
+  late String? _note = widget.initialNote;
 
-  String _formatDate(DateTime date) =>
-      '${date.day.toString().padLeft(2, '0')}.${date.month.toString().padLeft(2, '0')}.${date.year} '
-      '${date.hour.toString().padLeft(2, '0')}:${date.minute.toString().padLeft(2, '0')}';
-
-  void _call() {
-    ScaffoldMessenger.of(context).showSnackBar(
-      const SnackBar(
-        content: Text('Cenaze hizmetleri hattı henüz tanımlanmadı.'),
-      ),
-    );
+  String _formatDate(DateTime date) {
+    String two(int value) => value.toString().padLeft(2, '0');
+    return '${two(date.day)}.${two(date.month)}.${date.year} '
+        '${two(date.hour)}:${two(date.minute)}';
   }
 
   Future<void> _editNote() async {
@@ -83,32 +84,22 @@ class _FuneralRequestDetailScreenState
     controller.dispose();
     if (!mounted || result == null) return;
     setState(() => _note = result);
-    ScaffoldMessenger.of(context).showSnackBar(
-      const SnackBar(content: Text('Not bu ekranda gösteriliyor.')),
-    );
   }
 
   @override
   Widget build(BuildContext context) {
-    const stages = ['Alındı', 'Ekip Yönlendirildi', 'Planlandı', 'Tamamlandı'];
-    final matchedStage = stages.indexOf(widget.status);
-    final currentStage = matchedStage;
-
+    final currentStage = _stages.indexWhere((s) => s.$2 == widget.status);
+    final hasNote = _note != null && _note!.isNotEmpty;
     return Scaffold(
-      backgroundColor: const Color(0xFFF7FAFA),
+      backgroundColor: AppBrand.background,
       appBar: AppBar(
-        title: const Text('Cenaze Talebi Detayı'),
-        actions: const [
-          Padding(
-            padding: EdgeInsets.only(right: 20),
-            child: Center(
-              child: Text(
-                'ŞEHİR',
-                style: TextStyle(color: _petrol, fontWeight: FontWeight.w800),
-              ),
-            ),
-          ),
-        ],
+        backgroundColor: AppBrand.background,
+        surfaceTintColor: Colors.transparent,
+        centerTitle: false,
+        title: const Text(
+          'Cenaze Talebi Detayı',
+          style: TextStyle(color: AppBrand.ink, fontWeight: FontWeight.w800),
+        ),
       ),
       body: SafeArea(
         child: Center(
@@ -118,164 +109,189 @@ class _FuneralRequestDetailScreenState
               children: [
                 Expanded(
                   child: ListView(
-                    padding: const EdgeInsets.fromLTRB(20, 12, 20, 20),
+                    padding: const EdgeInsets.fromLTRB(20, 4, 20, 24),
                     children: [
-                      Text(
-                        'Demo talep: Belediye sistemine iletilmedi.',
-                        style: Theme.of(context).textTheme.bodyMedium
-                            ?.copyWith(color: _textMuted),
+                      Align(
+                        alignment: Alignment.centerLeft,
+                        child: ReportStatusChip(widget.status),
                       ),
-                      const SizedBox(height: 18),
-                      _Card(
-                        child: Row(
-                          children: [
-                            const Icon(
-                              Icons.volunteer_activism_outlined,
-                              color: _petrol,
-                            ),
-                            const SizedBox(width: 12),
-                            Expanded(
-                              child: Text(
-                                widget.status,
-                                style: const TextStyle(
-                                  fontSize: 16,
-                                  fontWeight: FontWeight.w800,
-                                ),
-                              ),
-                            ),
-                            Container(
-                              padding: const EdgeInsets.symmetric(
-                                horizontal: 10,
-                                vertical: 6,
-                              ),
-                              decoration: BoxDecoration(
-                                color: const Color(0xFFE1F1EC),
-                                borderRadius: BorderRadius.circular(20),
-                              ),
-                              child: const Text(
-                                'Talep',
-                                style: TextStyle(color: _petrol, fontSize: 12),
-                              ),
-                            ),
-                          ],
+                      const SizedBox(height: 8),
+                      const Text(
+                        'Cenaze ve defin talebi',
+                        style: TextStyle(
+                          color: AppBrand.ink,
+                          fontSize: 23,
+                          height: 1.15,
+                          fontWeight: FontWeight.w800,
                         ),
                       ),
-                      const SizedBox(height: 12),
-                      _Card(
+                      const SizedBox(height: 4),
+                      Text(
+                        'Talep No: ${widget.code}',
+                        style: const TextStyle(
+                          color: AppBrand.muted,
+                          fontWeight: FontWeight.w600,
+                        ),
+                      ),
+                      const SizedBox(height: 16),
+                      FuneralPanel(
+                        padding: const EdgeInsets.fromLTRB(14, 10, 14, 10),
                         child: Column(
                           children: [
-                            _DetailRow(label: 'Talep No', value: widget.code),
-                            _DetailRow(
-                              label: 'Oluşturulma',
-                              value: _formatDate(widget.date),
-                            ),
-                            _DetailRow(
+                            FuneralInfoRow(
+                              icon: Icons.person_outline_rounded,
                               label: 'Vefat eden',
                               value: widget.title,
                             ),
                             if (widget.location != null &&
                                 widget.location!.isNotEmpty)
-                              _DetailRow(
+                              FuneralInfoRow(
+                                icon: Icons.location_on_outlined,
                                 label: 'Bulunduğu yer',
                                 value: widget.location!,
                               ),
+                            FuneralInfoRow(
+                              icon: Icons.event_outlined,
+                              label: 'Oluşturulma',
+                              value: _formatDate(widget.date),
+                            ),
+                            FuneralInfoRow(
+                              icon: Icons.feed_outlined,
+                              label: 'Vefat ilanı',
+                              value: widget.noticeRequested
+                                  ? 'Onaydan sonra yayımlanacak'
+                                  : 'İstenmedi',
+                            ),
                           ],
                         ),
                       ),
                       const SizedBox(height: 12),
-                      _Card(
+                      FuneralPanel(
                         child: Column(
                           crossAxisAlignment: CrossAxisAlignment.start,
                           children: [
                             const Text(
-                              'Talep Edilen Hizmetler',
+                              'İstenen Hizmetler',
                               style: TextStyle(
+                                color: AppBrand.ink,
                                 fontWeight: FontWeight.w800,
-                                fontSize: 16,
+                                fontSize: 15,
                               ),
                             ),
-                            const SizedBox(height: 9),
+                            const SizedBox(height: 10),
                             for (final service in widget.services)
                               Padding(
                                 padding: const EdgeInsets.only(bottom: 8),
                                 child: Row(
-                                  crossAxisAlignment: CrossAxisAlignment.start,
                                   children: [
                                     const Icon(
-                                      Icons.check_rounded,
-                                      color: _petrol,
-                                      size: 19,
+                                      Icons.check_circle_outline_rounded,
+                                      color: funeralTeal,
+                                      size: 20,
                                     ),
-                                    const SizedBox(width: 9),
-                                    Expanded(child: Text(service)),
+                                    const SizedBox(width: 10),
+                                    Expanded(
+                                      child: Text(
+                                        service,
+                                        style: const TextStyle(
+                                          color: AppBrand.ink,
+                                          fontWeight: FontWeight.w600,
+                                        ),
+                                      ),
+                                    ),
                                   ],
                                 ),
                               ),
                           ],
                         ),
                       ),
-                      const SizedBox(height: 12),
-                      _Card(
-                        child: Column(
-                          crossAxisAlignment: CrossAxisAlignment.start,
-                          children: [
-                            const Text(
-                              'Talep Süreci',
-                              style: TextStyle(
-                                fontWeight: FontWeight.w800,
-                                fontSize: 16,
-                              ),
-                            ),
-                            const SizedBox(height: 14),
-                            for (var i = 0; i < stages.length; i++)
-                              _TimelineItem(
-                                title: i == 0 ? 'Talep Alındı' : stages[i],
-                                active: i <= currentStage,
-                                last: i == stages.length - 1,
-                                subtitle: i == 0 && currentStage >= 0
-                                    ? _formatDate(widget.date)
-                                    : (i <= currentStage
-                                          ? 'Durum güncellendi'
-                                          : 'Bekleniyor'),
-                              ),
-                          ],
-                        ),
-                      ),
-                      if (_note != null && _note!.isNotEmpty) ...[
+                      if (hasNote) ...[
                         const SizedBox(height: 12),
-                        _Card(
+                        FuneralPanel(
                           child: Column(
                             crossAxisAlignment: CrossAxisAlignment.start,
                             children: [
-                              const Text(
-                                'Not',
-                                style: TextStyle(fontWeight: FontWeight.w800),
+                              const Row(
+                                children: [
+                                  Icon(
+                                    Icons.notes_rounded,
+                                    size: 20,
+                                    color: funeralTeal,
+                                  ),
+                                  SizedBox(width: 8),
+                                  Text(
+                                    'Not',
+                                    style: TextStyle(
+                                      color: funeralTeal,
+                                      fontSize: 15,
+                                      fontWeight: FontWeight.w800,
+                                    ),
+                                  ),
+                                ],
                               ),
-                              const SizedBox(height: 6),
-                              Text(_note!),
+                              const SizedBox(height: 8),
+                              Text(
+                                _note!,
+                                style: const TextStyle(
+                                  color: AppBrand.ink,
+                                  height: 1.4,
+                                ),
+                              ),
                             ],
                           ),
                         ),
                       ],
+                      const SizedBox(height: 24),
+                      const Text(
+                        'Süreç Takibi',
+                        style: TextStyle(
+                          color: AppBrand.ink,
+                          fontSize: 18,
+                          fontWeight: FontWeight.w800,
+                        ),
+                      ),
+                      const SizedBox(height: 14),
+                      FuneralPanel(
+                        padding: const EdgeInsets.fromLTRB(14, 16, 14, 2),
+                        child: Column(
+                          children: [
+                            for (var i = 0; i < _stages.length; i++)
+                              _TimelineStep(
+                                title: _stages[i].$1,
+                                subtitle: i == 0
+                                    ? _formatDate(widget.date)
+                                    : i <= currentStage
+                                    ? 'Tamamlandı'
+                                    : 'Bekleniyor',
+                                done: i <= currentStage,
+                                lineDone: i < currentStage,
+                                last: i == _stages.length - 1,
+                              ),
+                          ],
+                        ),
+                      ),
                     ],
                   ),
                 ),
                 Container(
-                  color: Colors.white,
-                  padding: const EdgeInsets.fromLTRB(16, 10, 16, 12),
+                  width: double.infinity,
+                  padding: const EdgeInsets.fromLTRB(20, 12, 20, 12),
+                  decoration: const BoxDecoration(
+                    color: AppBrand.card,
+                    border: Border(top: BorderSide(color: AppBrand.cardBorder)),
+                  ),
                   child: Row(
                     children: [
                       Expanded(
                         child: FilledButton.icon(
-                          onPressed: _call,
+                          onPressed: () => callFuneralHotline(context),
                           style: FilledButton.styleFrom(
-                            backgroundColor: _petrol,
-                            padding: const EdgeInsets.symmetric(
-                              horizontal: 8,
-                              vertical: 13,
-                            ),
+                            backgroundColor: funeralTeal,
+                            minimumSize: const Size(0, 48),
+                            shape: const StadiumBorder(),
+                            padding: const EdgeInsets.symmetric(horizontal: 8),
                           ),
-                          icon: const Icon(Icons.phone_outlined, size: 18),
+                          icon: const Icon(Icons.call_outlined, size: 19),
                           label: const FittedBox(
                             child: Text('Cenaze Hattını Ara'),
                           ),
@@ -286,14 +302,15 @@ class _FuneralRequestDetailScreenState
                         child: OutlinedButton.icon(
                           onPressed: _editNote,
                           style: OutlinedButton.styleFrom(
-                            foregroundColor: _petrol,
-                            padding: const EdgeInsets.symmetric(
-                              horizontal: 8,
-                              vertical: 13,
-                            ),
+                            foregroundColor: funeralTeal,
+                            side: const BorderSide(color: funeralTeal),
+                            minimumSize: const Size(0, 48),
+                            shape: const StadiumBorder(),
                           ),
                           icon: const Icon(Icons.edit_note_rounded, size: 20),
-                          label: const Text('Not Ekle'),
+                          label: FittedBox(
+                            child: Text(hasNote ? 'Notu Düzenle' : 'Not Ekle'),
+                          ),
                         ),
                       ),
                     ],
@@ -308,60 +325,20 @@ class _FuneralRequestDetailScreenState
   }
 }
 
-class _Card extends StatelessWidget {
-  const _Card({required this.child});
-  final Widget child;
-
-  @override
-  Widget build(BuildContext context) => Container(
-    width: double.infinity,
-    padding: const EdgeInsets.all(16),
-    decoration: BoxDecoration(
-      color: Colors.white,
-      borderRadius: BorderRadius.circular(16),
-      border: Border.all(color: const Color(0xFFE2E9E9)),
-    ),
-    child: child,
-  );
-}
-
-class _DetailRow extends StatelessWidget {
-  const _DetailRow({required this.label, required this.value});
-  final String label;
-  final String value;
-
-  @override
-  Widget build(BuildContext context) => Padding(
-    padding: const EdgeInsets.symmetric(vertical: 4),
-    child: Row(
-      crossAxisAlignment: CrossAxisAlignment.start,
-      children: [
-        SizedBox(
-          width: 104,
-          child: Text(label, style: const TextStyle(color: _textMuted)),
-        ),
-        Expanded(
-          child: Text(
-            value,
-            style: const TextStyle(fontWeight: FontWeight.w600),
-          ),
-        ),
-      ],
-    ),
-  );
-}
-
-class _TimelineItem extends StatelessWidget {
-  const _TimelineItem({
+class _TimelineStep extends StatelessWidget {
+  const _TimelineStep({
     required this.title,
-    required this.active,
-    required this.last,
     required this.subtitle,
+    required this.done,
+    required this.lineDone,
+    required this.last,
   });
+
   final String title;
-  final bool active;
-  final bool last;
   final String subtitle;
+  final bool done;
+  final bool lineDone;
+  final bool last;
 
   @override
   Widget build(BuildContext context) => IntrinsicHeight(
@@ -372,35 +349,45 @@ class _TimelineItem extends StatelessWidget {
           width: 26,
           child: Column(
             children: [
-              Icon(
-                active
-                    ? Icons.check_circle_rounded
-                    : Icons.radio_button_unchecked_rounded,
-                color: active ? _petrol : const Color(0xFFADBCBA),
-                size: 20,
+              CircleAvatar(
+                radius: 12,
+                backgroundColor: done ? funeralTeal : AppBrand.cardBorder,
+                child: Icon(
+                  done ? Icons.check : Icons.circle,
+                  color: Colors.white,
+                  size: done ? 15 : 8,
+                ),
               ),
               if (!last)
                 Expanded(
-                  child: Container(width: 2, color: const Color(0xFFBFD0CD)),
+                  child: Container(
+                    width: 2,
+                    margin: const EdgeInsets.symmetric(vertical: 3),
+                    color: lineDone ? funeralTeal : AppBrand.cardBorder,
+                  ),
                 ),
             ],
           ),
         ),
-        const SizedBox(width: 10),
+        const SizedBox(width: 12),
         Expanded(
           child: Padding(
-            padding: EdgeInsets.only(bottom: last ? 0 : 16),
+            padding: const EdgeInsets.only(bottom: 16),
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
                 Text(
                   title,
-                  style: const TextStyle(fontWeight: FontWeight.w700),
+                  style: TextStyle(
+                    color: done ? AppBrand.ink : AppBrand.muted,
+                    fontWeight: FontWeight.w800,
+                    fontSize: 14.5,
+                  ),
                 ),
-                const SizedBox(height: 3),
+                const SizedBox(height: 2),
                 Text(
                   subtitle,
-                  style: const TextStyle(color: _textMuted, fontSize: 12),
+                  style: const TextStyle(color: AppBrand.muted, fontSize: 12.5),
                 ),
               ],
             ),

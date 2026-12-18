@@ -1,6 +1,6 @@
 import 'package:flutter/foundation.dart';
 
-/// A request stored only for the current demo session.
+/// Vatandaşın cenaze ve defin hizmeti talebi.
 @immutable
 class FuneralRequest {
   const FuneralRequest({
@@ -16,6 +16,7 @@ class FuneralRequest {
     required this.tentAddress,
     required this.tentDetails,
     required this.createdAt,
+    this.publishNotice = false,
   });
 
   final String id;
@@ -30,4 +31,7 @@ class FuneralRequest {
   final String tentAddress;
   final String tentDetails;
   final DateTime createdAt;
+
+  /// Aile, talep onaylandığında vefat ilanı yayımlanmasını istedi.
+  final bool publishNotice;
 }

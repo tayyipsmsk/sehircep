@@ -109,7 +109,7 @@ abstract final class SignInReason {
   static const support =
       'Bir bildirime destek vermek için hesabınızla giriş yapın. Böylece her kişi yalnızca bir kez destek verebilir.';
   static const funeral =
-      'Cenaze hizmeti talebi oluşturmak için hesabınızla giriş yapmanız gerekir. Vefat ilanlarını giriş yapmadan görebilirsiniz.';
+      'Cenaze hizmeti talebi oluşturmak için hesabınızla giriş yapmanız gerekir. Vefat ilanlarını ve mezar yeri aramasını giriş yapmadan kullanabilirsiniz.';
   static const transitCard =
       'Ulaşım kartınızı ve bakiyenizi görmek için hesabınızla giriş yapın.';
 }
