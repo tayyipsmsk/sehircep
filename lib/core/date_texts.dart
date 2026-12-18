@@ -40,6 +40,9 @@ String greetingFor(DateTime time) {
 String longDate(DateTime time) =>
     '${time.day} ${_months[time.month - 1]} ${_weekdays[time.weekday - 1]}';
 
+/// Gün ve ay, ör. "18 Aralık".
+String shortDate(DateTime time) => '${time.day} ${_months[time.month - 1]}';
+
 bool _sameDay(DateTime a, DateTime b) =>
     a.year == b.year && a.month == b.month && a.day == b.day;
 

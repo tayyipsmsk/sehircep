@@ -1,13 +1,13 @@
 import 'package:flutter/material.dart';
 
 import 'package:kentbag/core/auth_gate.dart';
+import 'package:kentbag/core/theme/app_brand.dart';
 import 'package:kentbag/screens/citizen/infrastructure_report.dart';
+import 'package:kentbag/widgets/report_status_chip.dart';
 
-const _teal = Color(0xFF07575E);
-const _green = Color(0xFF399B67);
-const _muted = Color(0xFF718180);
+const _teal = AppBrand.primaryDark;
 
-/// Haritadaki örnek kayıtlar için ayrıntı ve çözüm görünümü.
+/// Haritadaki ve İşlemlerim'deki bildirimlerin ayrıntı ve çözüm görünümü.
 class MapReportDetailScreen extends StatefulWidget {
   const MapReportDetailScreen({
     super.key,
@@ -35,6 +35,9 @@ class MapReportDetailScreen extends StatefulWidget {
   final bool selected;
   final VoidCallback onToggle;
   final VoidCallback onDirections;
+
+  /// Vatandaşın kendi oluşturduğu bildirim; destekleme ve yol tarifi
+  /// düğmeleri gösterilmez.
   final bool isDraft;
   final String? note;
   final String? dateLabel;
@@ -62,32 +65,29 @@ class _MapReportDetailScreenState extends State<MapReportDetailScreen> {
     final count = widget.count == null
         ? null
         : widget.count! + (_selected ? 1 : 0);
+    final details = [
+      if (widget.category != null)
+        (Icons.category_outlined, 'Kategori', widget.category!),
+      if (widget.dateLabel != null)
+        (Icons.event_outlined, 'Oluşturulma', widget.dateLabel!),
+      if (widget.previousReportTitle != null)
+        (Icons.history_rounded, 'Önceki bildirim', widget.previousReportTitle!),
+    ];
     return Scaffold(
-      backgroundColor: Colors.white,
+      backgroundColor: AppBrand.background,
       appBar: AppBar(
-        backgroundColor: Colors.white,
-        titleSpacing: 0,
+        backgroundColor: AppBrand.background,
+        surfaceTintColor: Colors.transparent,
+        centerTitle: false,
         title: Text(
           resolved ? 'Çözüm Detayı' : 'Bildirim Detayı',
           maxLines: 1,
           overflow: TextOverflow.ellipsis,
           style: const TextStyle(
-            color: Color(0xFF193939),
+            color: AppBrand.ink,
             fontWeight: FontWeight.w800,
-            fontSize: 21,
           ),
         ),
-        actions: const [
-          Padding(
-            padding: EdgeInsets.only(right: 18),
-            child: Center(
-              child: Text(
-                'ŞEHİR',
-                style: TextStyle(color: _teal, fontWeight: FontWeight.w800),
-              ),
-            ),
-          ),
-        ],
       ),
       body: SafeArea(
         child: Center(
@@ -97,7 +97,7 @@ class _MapReportDetailScreenState extends State<MapReportDetailScreen> {
               children: [
                 Expanded(
                   child: ListView(
-                    padding: const EdgeInsets.fromLTRB(18, 12, 18, 22),
+                    padding: const EdgeInsets.fromLTRB(20, 4, 20, 24),
                     children: [
                       if (resolved)
                         const Row(
@@ -105,14 +105,14 @@ class _MapReportDetailScreenState extends State<MapReportDetailScreen> {
                             Expanded(
                               child: _PhotoPlaceholder(
                                 label: 'Öncesi',
-                                height: 230,
+                                height: 200,
                               ),
                             ),
                             SizedBox(width: 10),
                             Expanded(
                               child: _PhotoPlaceholder(
                                 label: 'Sonrası',
-                                height: 230,
+                                height: 200,
                                 after: true,
                               ),
                             ),
@@ -121,113 +121,108 @@ class _MapReportDetailScreenState extends State<MapReportDetailScreen> {
                       else
                         const _PhotoPlaceholder(
                           label: 'Bildirim fotoğrafı',
-                          height: 180,
+                          height: 190,
                         ),
-                      const SizedBox(height: 20),
-                      Row(
-                        crossAxisAlignment: CrossAxisAlignment.start,
-                        children: [
-                          Expanded(
-                            child: Text(
-                              widget.address,
-                              style: const TextStyle(
-                                color: Color(0xFF405755),
-                                fontSize: 18,
-                                fontWeight: FontWeight.w800,
-                              ),
-                            ),
-                          ),
-                          const SizedBox(width: 8),
-                          _StatusBadge(
-                            status: widget.status,
-                            resolved: resolved,
-                          ),
-                        ],
+                      const SizedBox(height: 18),
+                      Align(
+                        alignment: Alignment.centerLeft,
+                        child: ReportStatusChip(widget.status),
                       ),
-                      const SizedBox(height: 6),
+                      const SizedBox(height: 8),
                       Text(
                         widget.title,
                         style: const TextStyle(
+                          color: AppBrand.ink,
                           fontSize: 23,
                           height: 1.15,
                           fontWeight: FontWeight.w800,
                         ),
                       ),
-                      const SizedBox(height: 5),
-                      Text(
-                        widget.isDraft
-                            ? 'Demo bildirim belediye sistemine iletilmedi.'
-                            : resolved
-                            ? 'Örnek kayıt · tamamlanma zamanı mevcut değil'
-                            : 'Örnek kayıt · mesafe hesaplanmadı',
-                        style: const TextStyle(fontSize: 13, color: _muted),
+                      const SizedBox(height: 6),
+                      Row(
+                        children: [
+                          const Icon(
+                            Icons.location_on_outlined,
+                            size: 18,
+                            color: AppBrand.muted,
+                          ),
+                          const SizedBox(width: 4),
+                          Expanded(
+                            child: Text(
+                              widget.address,
+                              style: const TextStyle(
+                                color: AppBrand.muted,
+                                fontSize: 14,
+                                fontWeight: FontWeight.w600,
+                              ),
+                            ),
+                          ),
+                        ],
                       ),
-                      const SizedBox(height: 20),
-                      if (widget.category != null) ...[
-                        Text(
-                          'Kategori: ${widget.category}',
-                          style: const TextStyle(color: _muted),
+                      if (details.isNotEmpty) ...[
+                        const SizedBox(height: 16),
+                        _Card(
+                          padding: const EdgeInsets.symmetric(
+                            horizontal: 14,
+                            vertical: 4,
+                          ),
+                          child: Column(
+                            children: [
+                              for (final (index, (icon, label, value))
+                                  in details.indexed) ...[
+                                if (index > 0)
+                                  const Divider(
+                                    height: 1,
+                                    color: AppBrand.cardBorder,
+                                  ),
+                                _DetailRow(
+                                  icon: icon,
+                                  label: label,
+                                  value: value,
+                                ),
+                              ],
+                            ],
+                          ),
                         ),
-                        const SizedBox(height: 8),
                       ],
-                      if (widget.dateLabel != null) ...[
-                        Text(
-                          'Oluşturulma: ${widget.dateLabel}',
-                          style: const TextStyle(color: _muted),
-                        ),
-                        const SizedBox(height: 8),
-                      ],
-                      if (widget.previousReportTitle != null) ...[
-                        Text(
-                          'Önceki bildirim: ${widget.previousReportTitle}',
-                          style: const TextStyle(color: _muted),
-                        ),
-                        const SizedBox(height: 8),
-                      ],
+                      const SizedBox(height: 12),
                       _NoteCard(resolved: resolved, note: widget.note),
                       const SizedBox(height: 24),
-                      if (widget.isDraft) ...[
-                        const Text(
-                          'Süreç Takibi',
-                          style: TextStyle(
-                            fontSize: 19,
-                            fontWeight: FontWeight.w800,
-                          ),
+                      const Text(
+                        'Süreç Takibi',
+                        style: TextStyle(
+                          color: AppBrand.ink,
+                          fontSize: 18,
+                          fontWeight: FontWeight.w800,
                         ),
-                        const SizedBox(height: 15),
-                        const _TimelineStep(
-                          icon: Icons.check,
-                          color: _teal,
-                          title: 'Taslak oluşturuldu',
-                          subtitle: 'Belediyeye iletilmedi.',
-                        ),
-                      ] else if (resolved)
-                        const _ResolvedTimeline()
-                      else ...[
-                        const Text(
-                          'Süreç Takibi',
-                          style: TextStyle(
-                            fontSize: 19,
-                            fontWeight: FontWeight.w800,
-                          ),
-                        ),
-                        const SizedBox(height: 15),
-                        _OpenTimeline(
-                          inProgress:
-                              widget.status == 'İnceleniyor' ||
-                              widget.status == 'Saha ekibine atandı',
-                        ),
-                      ],
+                      ),
+                      const SizedBox(height: 14),
+                      _Timeline(
+                        stage: resolved
+                            ? 3
+                            : widget.status == 'İnceleniyor' ||
+                                  widget.status == 'Saha ekibine atandı'
+                            ? 2
+                            : 1,
+                        reviewLabel: widget.status == 'Saha ekibine atandı'
+                            ? 'Saha ekibine atandı'
+                            : 'İlgili birim inceliyor',
+                        receivedLabel: widget.dateLabel == null
+                            ? 'Bildirim kaydedildi'
+                            : '${widget.dateLabel} tarihinde kaydedildi',
+                      ),
                     ],
                   ),
                 ),
                 if (!widget.isDraft)
                   Container(
                     width: double.infinity,
-                    padding: const EdgeInsets.fromLTRB(18, 12, 18, 8),
+                    padding: const EdgeInsets.fromLTRB(20, 12, 20, 8),
                     decoration: const BoxDecoration(
-                      color: Colors.white,
-                      border: Border(top: BorderSide(color: Color(0xFFE8EEEE))),
+                      color: AppBrand.card,
+                      border: Border(
+                        top: BorderSide(color: AppBrand.cardBorder),
+                      ),
                     ),
                     child: Column(
                       mainAxisSize: MainAxisSize.min,
@@ -239,9 +234,10 @@ class _MapReportDetailScreenState extends State<MapReportDetailScreen> {
                                 onPressed: _toggle,
                                 style: FilledButton.styleFrom(
                                   backgroundColor: _teal,
-                                  minimumSize: const Size(0, 46),
+                                  minimumSize: const Size(0, 48),
+                                  shape: const StadiumBorder(),
                                   padding: const EdgeInsets.symmetric(
-                                    horizontal: 5,
+                                    horizontal: 8,
                                   ),
                                 ),
                                 icon: Icon(
@@ -249,8 +245,10 @@ class _MapReportDetailScreenState extends State<MapReportDetailScreen> {
                                       ? (_selected
                                             ? Icons.favorite
                                             : Icons.favorite_border)
-                                      : Icons.arrow_drop_up_rounded,
-                                  size: 20,
+                                      : (_selected
+                                            ? Icons.thumb_up_alt
+                                            : Icons.thumb_up_alt_outlined),
+                                  size: 19,
                                 ),
                                 label: FittedBox(
                                   child: Text(
@@ -263,14 +261,19 @@ class _MapReportDetailScreenState extends State<MapReportDetailScreen> {
                             ),
                             const SizedBox(width: 10),
                             Expanded(
-                              child: OutlinedButton(
+                              child: OutlinedButton.icon(
                                 onPressed: widget.onDirections,
                                 style: OutlinedButton.styleFrom(
-                                  minimumSize: const Size(0, 46),
+                                  minimumSize: const Size(0, 48),
+                                  shape: const StadiumBorder(),
                                   foregroundColor: _teal,
                                   side: const BorderSide(color: _teal),
                                 ),
-                                child: const FittedBox(
+                                icon: const Icon(
+                                  Icons.directions_outlined,
+                                  size: 19,
+                                ),
+                                label: const FittedBox(
                                   child: Text('Yol Tarifi'),
                                 ),
                               ),
@@ -293,7 +296,7 @@ class _MapReportDetailScreenState extends State<MapReportDetailScreen> {
                               ),
                             ),
                             style: TextButton.styleFrom(
-                              foregroundColor: _muted,
+                              foregroundColor: AppBrand.muted,
                               visualDensity: VisualDensity.compact,
                             ),
                             child: const Text(
@@ -315,6 +318,24 @@ class _MapReportDetailScreenState extends State<MapReportDetailScreen> {
   }
 }
 
+class _Card extends StatelessWidget {
+  const _Card({required this.child, this.padding = const EdgeInsets.all(16)});
+  final Widget child;
+  final EdgeInsetsGeometry padding;
+
+  @override
+  Widget build(BuildContext context) => Container(
+    width: double.infinity,
+    padding: padding,
+    decoration: BoxDecoration(
+      color: AppBrand.card,
+      borderRadius: BorderRadius.circular(18),
+      border: Border.all(color: AppBrand.cardBorder),
+    ),
+    child: child,
+  );
+}
+
 class _PhotoPlaceholder extends StatelessWidget {
   const _PhotoPlaceholder({
     required this.label,
@@ -330,20 +351,20 @@ class _PhotoPlaceholder extends StatelessWidget {
     height: height,
     decoration: BoxDecoration(
       color: const Color(0xFFDCE8E6),
-      borderRadius: BorderRadius.circular(16),
+      borderRadius: BorderRadius.circular(18),
     ),
     child: Stack(
       children: [
-        Center(
+        const Center(
           child: Column(
             mainAxisSize: MainAxisSize.min,
             children: [
-              const Icon(Icons.image_outlined, color: _teal, size: 40),
-              const SizedBox(height: 6),
+              Icon(Icons.image_outlined, color: _teal, size: 40),
+              SizedBox(height: 6),
               Text(
                 'Fotoğraf henüz yok',
                 textAlign: TextAlign.center,
-                style: TextStyle(fontSize: 12, color: Colors.grey.shade700),
+                style: TextStyle(fontSize: 12, color: AppBrand.muted),
               ),
             ],
           ),
@@ -354,12 +375,18 @@ class _PhotoPlaceholder extends StatelessWidget {
           child: Container(
             padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 5),
             decoration: BoxDecoration(
-              color: after ? _green : const Color(0xFF526563),
+              color: after
+                  ? reportStatusColor('Çözüldü')
+                  : const Color(0xFF526563),
               borderRadius: BorderRadius.circular(16),
             ),
             child: Text(
               label,
-              style: const TextStyle(color: Colors.white, fontSize: 11),
+              style: const TextStyle(
+                color: Colors.white,
+                fontSize: 11,
+                fontWeight: FontWeight.w600,
+              ),
             ),
           ),
         ),
@@ -368,213 +395,209 @@ class _PhotoPlaceholder extends StatelessWidget {
   );
 }
 
-class _StatusBadge extends StatelessWidget {
-  const _StatusBadge({required this.status, required this.resolved});
-  final String status;
-  final bool resolved;
+class _DetailRow extends StatelessWidget {
+  const _DetailRow({
+    required this.icon,
+    required this.label,
+    required this.value,
+  });
+  final IconData icon;
+  final String label;
+  final String value;
+
   @override
-  Widget build(BuildContext context) {
-    final color = resolved
-        ? _green
-        : status == 'Açık'
-        ? const Color(0xFFC44843)
-        : const Color(0xFFAE7D00);
-    return Container(
-      padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
-      decoration: BoxDecoration(
-        color: color.withValues(alpha: .14),
-        borderRadius: BorderRadius.circular(20),
-      ),
-      child: Text(
-        status,
-        style: TextStyle(
-          color: color,
-          fontSize: 12,
-          fontWeight: FontWeight.w700,
+  Widget build(BuildContext context) => Padding(
+    padding: const EdgeInsets.symmetric(vertical: 11),
+    child: Row(
+      children: [
+        Icon(icon, size: 20, color: _teal),
+        const SizedBox(width: 12),
+        Text(
+          label,
+          style: const TextStyle(color: AppBrand.muted, fontSize: 13),
         ),
-      ),
-    );
-  }
+        const SizedBox(width: 12),
+        Expanded(
+          child: Text(
+            value,
+            textAlign: TextAlign.right,
+            style: const TextStyle(
+              color: AppBrand.ink,
+              fontSize: 13.5,
+              fontWeight: FontWeight.w700,
+            ),
+          ),
+        ),
+      ],
+    ),
+  );
 }
 
 class _NoteCard extends StatelessWidget {
   const _NoteCard({required this.resolved, this.note});
   final bool resolved;
   final String? note;
+
   @override
-  Widget build(BuildContext context) => Container(
-    width: double.infinity,
-    padding: const EdgeInsets.all(16),
-    decoration: BoxDecoration(
-      color: Colors.white,
-      borderRadius: BorderRadius.circular(16),
-      border: Border.all(color: const Color(0xFFE3E9E8)),
-      boxShadow: const [
-        BoxShadow(
-          color: Color(0x12000000),
-          blurRadius: 10,
-          offset: Offset(0, 4),
-        ),
-      ],
-    ),
-    child: Column(
-      crossAxisAlignment: CrossAxisAlignment.start,
-      children: [
-        Text(
-          resolved ? 'Ekip Çözüm Notu' : 'Vatandaş Açıklaması',
-          style: const TextStyle(
-            color: _teal,
-            fontSize: 16,
-            fontWeight: FontWeight.w800,
+  Widget build(BuildContext context) {
+    final hasNote = note != null && note!.isNotEmpty;
+    return _Card(
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Row(
+            children: [
+              Icon(
+                resolved ? Icons.engineering_outlined : Icons.notes_rounded,
+                size: 20,
+                color: _teal,
+              ),
+              const SizedBox(width: 8),
+              Expanded(
+                child: Text(
+                  resolved ? 'Ekip Çözüm Notu' : 'Vatandaş Açıklaması',
+                  style: const TextStyle(
+                    color: _teal,
+                    fontSize: 15,
+                    fontWeight: FontWeight.w800,
+                  ),
+                ),
+              ),
+            ],
           ),
-        ),
-        const SizedBox(height: 7),
-        Text(
-          note != null && note!.isNotEmpty
-              ? note!
-              : resolved
-              ? 'Bu örnek kayıt için çözüm notu henüz yok.'
-              : 'Bu örnek kayıt için açıklama henüz yok.',
-          style: const TextStyle(height: 1.4),
-        ),
-      ],
-    ),
-  );
+          const SizedBox(height: 8),
+          Text(
+            hasNote
+                ? note!
+                : resolved
+                ? 'Çözüm notu eklenmemiş.'
+                : 'Açıklama eklenmemiş.',
+            style: TextStyle(
+              color: hasNote ? AppBrand.ink : AppBrand.muted,
+              height: 1.4,
+            ),
+          ),
+        ],
+      ),
+    );
+  }
 }
 
-class _OpenTimeline extends StatelessWidget {
-  const _OpenTimeline({required this.inProgress});
-  final bool inProgress;
+/// Alındı → İnceleniyor → Çözüldü adımları. [stage] tamamlanan adım sayısıdır.
+class _Timeline extends StatelessWidget {
+  const _Timeline({
+    required this.stage,
+    required this.reviewLabel,
+    required this.receivedLabel,
+  });
+  final int stage;
+  final String reviewLabel;
+  final String receivedLabel;
+
   @override
-  Widget build(BuildContext context) => Column(
-    children: [
-      _TimelineStep(
-        icon: Icons.check,
-        color: _teal,
-        title: 'Bildirim Alındı',
-        subtitle: 'Örnek bildirim',
-        lineColor: inProgress ? _teal : const Color(0xFFD2DADA),
+  Widget build(BuildContext context) {
+    final steps = [
+      ('Bildirim Alındı', receivedLabel),
+      ('İnceleniyor', stage >= 2 ? reviewLabel : 'Bekleniyor'),
+      ('Çözüldü', stage >= 3 ? 'Sorun giderildi' : 'Bekleniyor'),
+    ];
+    return _Card(
+      padding: const EdgeInsets.fromLTRB(14, 16, 14, 2),
+      child: Column(
+        children: [
+          for (var i = 0; i < steps.length; i++)
+            _TimelineStep(
+              title: steps[i].$1,
+              subtitle: steps[i].$2,
+              done: i < stage,
+              current: stage == 2 && i == 1,
+              last: i == steps.length - 1,
+              lineDone: i + 1 < stage,
+            ),
+        ],
       ),
-      _TimelineStep(
-        icon: Icons.circle_outlined,
-        color: inProgress ? const Color(0xFFBE9000) : const Color(0xFFB9C4C3),
-        title: 'İnceleniyor',
-        subtitle: inProgress ? 'İlgili birim incelemesinde' : 'Bekleniyor',
-        lineColor: const Color(0xFFD2DADA),
-      ),
-      const _TimelineStep(
-        icon: Icons.circle,
-        color: Color(0xFFCCD5D4),
-        title: 'Çözüldü',
-        subtitle: 'Bekleniyor',
-      ),
-    ],
-  );
+    );
+  }
 }
 
 class _TimelineStep extends StatelessWidget {
   const _TimelineStep({
-    required this.icon,
-    required this.color,
     required this.title,
     required this.subtitle,
-    this.lineColor,
+    required this.done,
+    required this.current,
+    required this.last,
+    required this.lineDone,
   });
-  final IconData icon;
-  final Color color;
   final String title;
   final String subtitle;
-  final Color? lineColor;
+  final bool done;
+  final bool current;
+  final bool last;
+  final bool lineDone;
+
   @override
-  Widget build(BuildContext context) => IntrinsicHeight(
-    child: Row(
-      crossAxisAlignment: CrossAxisAlignment.start,
-      children: [
-        SizedBox(
-          width: 34,
-          child: Column(
-            children: [
-              CircleAvatar(
-                radius: 12,
-                backgroundColor: color,
-                child: Icon(icon, color: Colors.white, size: 15),
-              ),
-              if (lineColor != null)
-                Expanded(child: Container(width: 2, color: lineColor)),
-            ],
-          ),
-        ),
-        const SizedBox(width: 10),
-        Expanded(
-          child: Padding(
-            padding: const EdgeInsets.only(bottom: 15),
+  Widget build(BuildContext context) {
+    final color = done
+        ? (current ? reportStatusColor('İnceleniyor') : _teal)
+        : AppBrand.cardBorder;
+    return IntrinsicHeight(
+      child: Row(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          SizedBox(
+            width: 26,
             child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                Text(
-                  title,
-                  style: const TextStyle(
-                    fontWeight: FontWeight.w800,
-                    fontSize: 15,
+                CircleAvatar(
+                  radius: 12,
+                  backgroundColor: color,
+                  child: Icon(
+                    done && !current ? Icons.check : Icons.circle,
+                    color: Colors.white,
+                    size: done && !current ? 15 : 8,
                   ),
                 ),
-                const SizedBox(height: 3),
-                Text(
-                  subtitle,
-                  style: const TextStyle(color: _muted, fontSize: 12),
-                ),
+                if (!last)
+                  Expanded(
+                    child: Container(
+                      width: 2,
+                      margin: const EdgeInsets.symmetric(vertical: 3),
+                      color: lineDone ? _teal : AppBrand.cardBorder,
+                    ),
+                  ),
               ],
             ),
           ),
-        ),
-      ],
-    ),
-  );
-}
-
-class _ResolvedTimeline extends StatelessWidget {
-  const _ResolvedTimeline();
-  @override
-  Widget build(BuildContext context) => Column(
-    children: [
-      Row(
-        children: [
-          for (var i = 0; i < 3; i++) ...[
-            if (i > 0) Expanded(child: Container(height: 3, color: _green)),
-            const CircleAvatar(
-              radius: 12,
-              backgroundColor: _green,
-              child: Icon(Icons.check, color: Colors.white, size: 16),
-            ),
-          ],
-        ],
-      ),
-      const SizedBox(height: 8),
-      const Row(
-        children: [
+          const SizedBox(width: 12),
           Expanded(
-            child: Text(
-              'Bildirim Alındı',
-              textAlign: TextAlign.left,
-              style: TextStyle(fontWeight: FontWeight.w700, fontSize: 11),
-            ),
-          ),
-          Expanded(
-            child: Text(
-              'İncelendi',
-              textAlign: TextAlign.center,
-              style: TextStyle(fontWeight: FontWeight.w700, fontSize: 11),
-            ),
-          ),
-          Expanded(
-            child: Text(
-              'Çözüldü',
-              textAlign: TextAlign.right,
-              style: TextStyle(fontWeight: FontWeight.w700, fontSize: 11),
+            child: Padding(
+              padding: const EdgeInsets.only(bottom: 16),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Text(
+                    title,
+                    style: TextStyle(
+                      color: done ? AppBrand.ink : AppBrand.muted,
+                      fontWeight: FontWeight.w800,
+                      fontSize: 14.5,
+                    ),
+                  ),
+                  const SizedBox(height: 2),
+                  Text(
+                    subtitle,
+                    style: const TextStyle(
+                      color: AppBrand.muted,
+                      fontSize: 12.5,
+                    ),
+                  ),
+                ],
+              ),
             ),
           ),
         ],
       ),
-    ],
-  );
+    );
+  }
 }

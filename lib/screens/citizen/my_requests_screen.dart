@@ -1,13 +1,22 @@
 import 'package:flutter/material.dart';
 
+import 'package:kentbag/core/date_texts.dart';
+import 'package:kentbag/core/theme/app_brand.dart';
 import 'package:kentbag/providers/funeral_requests_store.dart';
 import 'package:kentbag/providers/infrastructure_requests_store.dart';
+import 'package:kentbag/providers/session_store.dart';
 import 'package:kentbag/screens/citizen/citizen_home.dart';
 import 'package:kentbag/screens/citizen/citizen_map.dart';
 import 'package:kentbag/screens/citizen/infrastructure_report.dart';
 import 'package:kentbag/screens/citizen/map_report_detail.dart';
 import 'package:kentbag/screens/funeral/funeral_request_detail.dart';
 import 'package:kentbag/screens/profile/profile_screen.dart';
+import 'package:kentbag/widgets/report_status_chip.dart';
+
+const _teal = AppBrand.primaryDark;
+
+/// Vatandaşın oluşturduğu bildirimlerin durumu.
+const _receivedStatus = 'Alındı';
 
 class MyRequestsScreen extends StatefulWidget {
   const MyRequestsScreen({super.key});
@@ -20,6 +29,8 @@ class _MyRequestsScreenState extends State<MyRequestsScreen> {
   String _filter = 'Tümü';
   final _sampleSelections = <String>{};
 
+  static const _filters = ['Tümü', 'Açık', 'İnceleniyor', 'Çözüldü'];
+
   static const _samples = [
     (
       icon: Icons.lightbulb_outline_rounded,
@@ -27,7 +38,6 @@ class _MyRequestsScreenState extends State<MyRequestsScreen> {
       address: 'Atatürk Caddesi',
       date: '12 Ekim',
       status: 'İnceleniyor',
-      color: Color(0xFFAE6A00),
       group: 'İnceleniyor',
       category: 'Aydınlatma',
     ),
@@ -37,7 +47,6 @@ class _MyRequestsScreenState extends State<MyRequestsScreen> {
       address: 'Güven Mahallesi',
       date: '10 Ekim',
       status: 'Saha ekibine atandı',
-      color: Color(0xFFAE6A00),
       group: 'İnceleniyor',
       category: 'Sokak Hayvanı',
     ),
@@ -47,47 +56,63 @@ class _MyRequestsScreenState extends State<MyRequestsScreen> {
       address: 'Cumhuriyet Mahallesi',
       date: '4 Ekim',
       status: 'Çözüldü',
-      color: Color(0xFF137C5E),
       group: 'Çözüldü',
       category: 'Çöp & Temizlik',
     ),
   ];
 
+  static const _categoryIcons = {
+    'Yol & Kaldırım': Icons.construction_outlined,
+    'Aydınlatma': Icons.lightbulb_outline_rounded,
+    'Çöp & Temizlik': Icons.delete_outline_rounded,
+    'Su & Kanal': Icons.water_drop_outlined,
+    'Park & Bahçe': Icons.park_outlined,
+    'Sokak Hayvanı': Icons.pets_outlined,
+  };
+
   String _date(DateTime date) =>
       '${date.day.toString().padLeft(2, '0')}.${date.month.toString().padLeft(2, '0')}.${date.year}';
 
+  void _push(Widget page) =>
+      Navigator.of(context).push(MaterialPageRoute<void>(builder: (_) => page));
+
   @override
   Widget build(BuildContext context) {
-    const teal = Color(0xFF07575E);
     return DefaultTabController(
       length: 2,
       child: Scaffold(
+        backgroundColor: AppBrand.background,
         appBar: AppBar(
+          backgroundColor: AppBrand.background,
+          surfaceTintColor: Colors.transparent,
+          centerTitle: false,
           title: const Text(
             'İşlemlerim',
-            style: TextStyle(fontWeight: FontWeight.w800),
+            style: TextStyle(color: AppBrand.ink, fontWeight: FontWeight.w800),
           ),
           bottom: PreferredSize(
             preferredSize: const Size.fromHeight(58),
             child: Container(
-              height: 48,
-              margin: const EdgeInsets.fromLTRB(20, 0, 20, 10),
+              height: 46,
+              margin: const EdgeInsets.fromLTRB(20, 0, 20, 12),
+              padding: const EdgeInsets.all(4),
               decoration: BoxDecoration(
-                color: const Color(0xFFE7EDED),
-                borderRadius: BorderRadius.circular(14),
+                color: AppBrand.card,
+                borderRadius: BorderRadius.circular(16),
+                border: Border.all(color: AppBrand.cardBorder),
               ),
               child: TabBar(
                 indicatorSize: TabBarIndicatorSize.tab,
                 dividerColor: Colors.transparent,
                 indicator: BoxDecoration(
-                  color: teal,
-                  borderRadius: BorderRadius.circular(14),
+                  color: _teal,
+                  borderRadius: BorderRadius.circular(12),
                 ),
                 labelColor: Colors.white,
-                unselectedLabelColor: const Color(0xFF263D3E),
+                unselectedLabelColor: AppBrand.ink,
                 labelStyle: const TextStyle(
                   fontWeight: FontWeight.w700,
-                  fontSize: 12,
+                  fontSize: 13,
                 ),
                 tabs: const [
                   Tab(text: 'Arıza Bildirimleri'),
@@ -102,43 +127,42 @@ class _MyRequestsScreenState extends State<MyRequestsScreen> {
             ValueListenableBuilder<List<InfrastructureRequest>>(
               valueListenable: infrastructureRequests,
               builder: (context, requests, _) {
-                final showDrafts = _filter == 'Tümü';
+                // Yeni bildirimler "Açık" durumundaki kayıtlarla listelenir.
+                final own = _filter == 'Tümü' || _filter == 'Açık'
+                    ? requests
+                    : const <InfrastructureRequest>[];
                 final samples = _samples
                     .where((item) => _filter == 'Tümü' || item.group == _filter)
                     .toList();
                 return ListView(
-                  padding: const EdgeInsets.fromLTRB(20, 10, 20, 24),
+                  padding: const EdgeInsets.fromLTRB(20, 4, 20, 24),
                   children: [
                     SingleChildScrollView(
                       scrollDirection: Axis.horizontal,
                       child: Row(
                         children: [
-                          for (final filter in [
-                            'Tümü',
-                            'Açık',
-                            'İnceleniyor',
-                            'Çözüldü',
-                          ])
+                          for (final filter in _filters)
                             Padding(
-                              padding: const EdgeInsets.only(right: 7),
+                              padding: const EdgeInsets.only(right: 8),
                               child: ChoiceChip(
                                 label: Text(filter),
                                 selected: _filter == filter,
                                 showCheckmark: false,
                                 onSelected: (_) =>
                                     setState(() => _filter = filter),
-                                selectedColor: teal,
-                                backgroundColor: const Color(0xFFF0F4F3),
+                                selectedColor: _teal,
+                                backgroundColor: AppBrand.card,
                                 side: BorderSide(
                                   color: _filter == filter
-                                      ? teal
-                                      : const Color(0xFFD8E2E1),
+                                      ? _teal
+                                      : AppBrand.cardBorder,
                                 ),
                                 labelStyle: TextStyle(
                                   color: _filter == filter
                                       ? Colors.white
-                                      : const Color(0xFF304446),
-                                  fontSize: 12,
+                                      : AppBrand.ink,
+                                  fontSize: 13,
+                                  fontWeight: FontWeight.w600,
                                 ),
                                 shape: const StadiumBorder(),
                               ),
@@ -147,46 +171,40 @@ class _MyRequestsScreenState extends State<MyRequestsScreen> {
                       ),
                     ),
                     const SizedBox(height: 14),
-                    if (showDrafts)
-                      for (final request in requests)
-                        _RequestListItem(
-                          icon: Icons.report_problem_outlined,
-                          title: '${request.category} bildirimi',
-                          subtitle: '${request.address} · Örnek',
-                          date: _date(request.createdAt),
-                          status: 'Taslak (demo)',
-                          color: teal,
-                          onTap: () => Navigator.of(context).push(
-                            MaterialPageRoute<void>(
-                              builder: (_) => MapReportDetailScreen(
-                                title: '${request.category} bildirimi',
-                                address: '${request.address} (örnek)',
-                                category: request.category,
-                                status: 'Taslak (demo)',
-                                isResolved: false,
-                                count: null,
-                                selected: false,
-                                onToggle: () {},
-                                onDirections: () {},
-                                isDraft: true,
-                                note: request.note,
-                                dateLabel: _date(request.createdAt),
-                                previousReportTitle:
-                                    request.previousReportTitle,
-                              ),
-                            ),
+                    for (final request in own)
+                      _RequestListItem(
+                        icon:
+                            _categoryIcons[request.category] ??
+                            Icons.report_problem_outlined,
+                        title: '${request.category} bildirimi',
+                        subtitle:
+                            '${request.address} · ${shortDate(request.createdAt)}',
+                        status: _receivedStatus,
+                        onTap: () => _push(
+                          MapReportDetailScreen(
+                            title: '${request.category} bildirimi',
+                            address: request.address,
+                            category: request.category,
+                            status: _receivedStatus,
+                            isResolved: false,
+                            count: null,
+                            selected: false,
+                            onToggle: () {},
+                            onDirections: () {},
+                            isDraft: true,
+                            note: request.note,
+                            dateLabel: _date(request.createdAt),
+                            previousReportTitle: request.previousReportTitle,
                           ),
                         ),
+                      ),
                     for (final item in samples)
                       _RequestListItem(
                         icon: item.icon,
                         title: item.title,
-                        subtitle: item.address,
-                        date: item.date,
+                        subtitle: '${item.address} · ${item.date}',
                         status: item.status,
-                        color: item.color,
                         onTap: () => _openDetail(
-                          context,
                           item.title,
                           item.status,
                           item.address,
@@ -194,13 +212,13 @@ class _MyRequestsScreenState extends State<MyRequestsScreen> {
                           item.category,
                         ),
                       ),
-                    if (samples.isEmpty && (!showDrafts || requests.isEmpty))
-                      const Padding(
-                        padding: EdgeInsets.symmetric(vertical: 40),
-                        child: Text(
-                          'Bu durumda bildirim bulunmuyor.',
-                          textAlign: TextAlign.center,
-                        ),
+                    if (own.isEmpty && samples.isEmpty)
+                      const _EmptyState(
+                        icon: Icons.inbox_outlined,
+                        title: 'Bu durumda bildiriminiz yok',
+                        message:
+                            'Farklı bir durum seçebilir ya da yeni bir arıza '
+                            'bildirebilirsiniz.',
                       ),
                   ],
                 );
@@ -211,7 +229,15 @@ class _MyRequestsScreenState extends State<MyRequestsScreen> {
               builder: (context, requests, _) {
                 if (requests.isEmpty) {
                   return const Center(
-                    child: Text('Henüz cenaze talebiniz bulunmuyor.'),
+                    child: SingleChildScrollView(
+                      child: _EmptyState(
+                        icon: Icons.volunteer_activism_outlined,
+                        title: 'Henüz cenaze talebiniz yok',
+                        message:
+                            'Cenaze hizmetleri menüsünden talep '
+                            'oluşturabilirsiniz.',
+                      ),
+                    ),
                   );
                 }
                 return ListView.builder(
@@ -222,21 +248,19 @@ class _MyRequestsScreenState extends State<MyRequestsScreen> {
                     return _RequestListItem(
                       icon: Icons.volunteer_activism_outlined,
                       title: 'Cenaze ve defin talebi',
-                      subtitle: 'Talep No: ${request.id}',
-                      date: _date(request.createdAt),
+                      subtitle:
+                          'Talep No: ${request.id} · '
+                          '${shortDate(request.createdAt)}',
                       status: 'Taslak (demo)',
-                      color: teal,
-                      onTap: () => Navigator.of(context).push(
-                        MaterialPageRoute<void>(
-                          builder: (_) => FuneralRequestDetailScreen(
-                            title: request.deceasedName,
-                            code: request.id,
-                            date: request.createdAt,
-                            services: request.services,
-                            status: 'Taslak (demo)',
-                            location: request.locationAddress,
-                            initialNote: request.notes,
-                          ),
+                      onTap: () => _push(
+                        FuneralRequestDetailScreen(
+                          title: request.deceasedName,
+                          code: request.id,
+                          date: request.createdAt,
+                          services: request.services,
+                          status: 'Taslak (demo)',
+                          location: request.locationAddress,
+                          initialNote: request.notes,
                         ),
                       ),
                     );
@@ -266,27 +290,19 @@ class _MyRequestsScreenState extends State<MyRequestsScreen> {
                 _MyRequestsNavItem(
                   icon: Icons.map_outlined,
                   label: 'Harita',
-                  onTap: () => Navigator.of(context).push(
-                    MaterialPageRoute<void>(
-                      builder: (_) => const CitizenMapScreen(),
-                    ),
-                  ),
+                  onTap: () => _push(const CitizenMapScreen()),
                 ),
                 Expanded(
                   child: Column(
                     mainAxisSize: MainAxisSize.min,
                     children: [
                       Material(
-                        color: teal,
+                        color: _teal,
                         shape: const CircleBorder(),
                         child: InkWell(
                           customBorder: const CircleBorder(),
-                          onTap: () => Navigator.of(context).push(
-                            MaterialPageRoute<void>(
-                              builder: (_) =>
-                                  const InfrastructureReportScreen(),
-                            ),
-                          ),
+                          onTap: () =>
+                              _push(const InfrastructureReportScreen()),
                           child: const SizedBox(
                             width: 52,
                             height: 52,
@@ -315,15 +331,16 @@ class _MyRequestsScreenState extends State<MyRequestsScreen> {
                 _MyRequestsNavItem(
                   icon: Icons.person_outline_rounded,
                   label: 'Profil',
-                  onTap: () => Navigator.of(context).push(
-                    MaterialPageRoute<void>(
-                      builder: (_) => const ProfileScreen(
-                        name: 'Ayşe Yılmaz',
+                  onTap: () {
+                    final name = SessionStore.instance.user?.name ?? '';
+                    _push(
+                      ProfileScreen(
+                        name: name,
                         roleLabel: 'Vatandaş hesabı',
-                        initials: 'A',
+                        initials: initialsOf(name),
                       ),
-                    ),
-                  ),
+                    );
+                  },
                 ),
               ],
             ),
@@ -334,32 +351,29 @@ class _MyRequestsScreenState extends State<MyRequestsScreen> {
   }
 
   void _openDetail(
-    BuildContext context,
     String title,
     String status,
     String address,
     String date,
     String category,
   ) {
-    Navigator.of(context).push(
-      MaterialPageRoute<void>(
-        builder: (_) => MapReportDetailScreen(
-          title: title,
-          status: status,
-          address: address,
-          category: category,
-          dateLabel: '$date (örnek)',
-          isResolved: status == 'Çözüldü',
-          count: null,
-          selected: _sampleSelections.contains(title),
-          onToggle: () => setState(() {
-            if (!_sampleSelections.add(title)) {
-              _sampleSelections.remove(title);
-            }
-          }),
-          onDirections: () => ScaffoldMessenger.of(context).showSnackBar(
-            const SnackBar(content: Text('Yol tarifi henüz bağlantılı değil.')),
-          ),
+    _push(
+      MapReportDetailScreen(
+        title: title,
+        status: status,
+        address: address,
+        category: category,
+        dateLabel: date,
+        isResolved: status == 'Çözüldü',
+        count: null,
+        selected: _sampleSelections.contains(title),
+        onToggle: () => setState(() {
+          if (!_sampleSelections.add(title)) {
+            _sampleSelections.remove(title);
+          }
+        }),
+        onDirections: () => ScaffoldMessenger.of(context).showSnackBar(
+          const SnackBar(content: Text('Yol tarifi henüz bağlantılı değil.')),
         ),
       ),
     );
@@ -386,7 +400,7 @@ class _MyRequestsNavItem extends StatelessWidget {
       child: Container(
         padding: const EdgeInsets.symmetric(vertical: 7, horizontal: 2),
         decoration: BoxDecoration(
-          color: selected ? const Color(0xFF07575E) : Colors.transparent,
+          color: selected ? _teal : Colors.transparent,
           borderRadius: BorderRadius.circular(14),
         ),
         child: Column(
@@ -419,47 +433,41 @@ class _RequestListItem extends StatelessWidget {
     required this.icon,
     required this.title,
     required this.subtitle,
-    required this.date,
     required this.status,
-    required this.color,
     required this.onTap,
   });
   final IconData icon;
   final String title;
   final String subtitle;
-  final String date;
   final String status;
-  final Color color;
   final VoidCallback onTap;
 
   @override
   Widget build(BuildContext context) => Padding(
     padding: const EdgeInsets.only(bottom: 10),
     child: Material(
-      color: Colors.white,
-      borderRadius: BorderRadius.circular(16),
+      color: AppBrand.card,
+      shape: RoundedRectangleBorder(
+        borderRadius: BorderRadius.circular(18),
+        side: const BorderSide(color: AppBrand.cardBorder),
+      ),
       child: InkWell(
         onTap: onTap,
-        borderRadius: BorderRadius.circular(16),
-        child: Container(
-          decoration: BoxDecoration(
-            border: Border.all(color: const Color(0xFFE3EAE9)),
-            borderRadius: BorderRadius.circular(16),
-          ),
-          padding: const EdgeInsets.all(12),
+        borderRadius: BorderRadius.circular(18),
+        child: Padding(
+          padding: const EdgeInsets.all(14),
           child: Row(
-            crossAxisAlignment: CrossAxisAlignment.start,
             children: [
               Container(
                 width: 44,
                 height: 44,
                 decoration: BoxDecoration(
-                  color: const Color(0xFFE3F0EE),
+                  color: AppBrand.softTint,
                   borderRadius: BorderRadius.circular(13),
                 ),
-                child: Icon(icon, color: const Color(0xFF07575E), size: 23),
+                child: Icon(icon, color: _teal, size: 23),
               ),
-              const SizedBox(width: 10),
+              const SizedBox(width: 12),
               Expanded(
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
@@ -467,66 +475,75 @@ class _RequestListItem extends StatelessWidget {
                     Text(
                       title,
                       style: const TextStyle(
+                        color: AppBrand.ink,
                         fontWeight: FontWeight.w800,
-                        fontSize: 14,
-                      ),
-                    ),
-                    const SizedBox(height: 6),
-                    Text(
-                      subtitle,
-                      style: const TextStyle(
-                        color: Color(0xFF627576),
-                        fontSize: 12,
+                        fontSize: 14.5,
                       ),
                     ),
                     const SizedBox(height: 3),
-                    Row(
-                      children: [
-                        const Icon(
-                          Icons.calendar_today_outlined,
-                          size: 12,
-                          color: Color(0xFF627576),
-                        ),
-                        const SizedBox(width: 4),
-                        Expanded(
-                          child: Text(
-                            date,
-                            style: const TextStyle(
-                              color: Color(0xFF627576),
-                              fontSize: 11,
-                            ),
-                          ),
-                        ),
-                      ],
-                    ),
-                    const SizedBox(height: 7),
-                    Container(
-                      padding: const EdgeInsets.symmetric(
-                        horizontal: 8,
-                        vertical: 4,
-                      ),
-                      decoration: BoxDecoration(
-                        color: color.withValues(alpha: .12),
-                        borderRadius: BorderRadius.circular(20),
-                      ),
-                      child: Text(
-                        status,
-                        style: TextStyle(
-                          color: color,
-                          fontSize: 11,
-                          fontWeight: FontWeight.w700,
-                        ),
+                    Text(
+                      subtitle,
+                      style: const TextStyle(
+                        color: AppBrand.muted,
+                        fontSize: 12.5,
                       ),
                     ),
+                    const SizedBox(height: 8),
+                    ReportStatusChip(status),
                   ],
                 ),
               ),
               const SizedBox(width: 4),
-              const Icon(Icons.chevron_right_rounded, color: Color(0xFF718788)),
+              const Icon(Icons.chevron_right_rounded, color: AppBrand.muted),
             ],
           ),
         ),
       ),
+    ),
+  );
+}
+
+class _EmptyState extends StatelessWidget {
+  const _EmptyState({
+    required this.icon,
+    required this.title,
+    required this.message,
+  });
+  final IconData icon;
+  final String title;
+  final String message;
+
+  @override
+  Widget build(BuildContext context) => Padding(
+    padding: const EdgeInsets.symmetric(horizontal: 32, vertical: 48),
+    child: Column(
+      mainAxisSize: MainAxisSize.min,
+      children: [
+        Container(
+          padding: const EdgeInsets.all(16),
+          decoration: const BoxDecoration(
+            color: AppBrand.softTint,
+            shape: BoxShape.circle,
+          ),
+          child: Icon(icon, size: 32, color: _teal),
+        ),
+        const SizedBox(height: 14),
+        Text(
+          title,
+          textAlign: TextAlign.center,
+          style: const TextStyle(
+            color: AppBrand.ink,
+            fontSize: 16,
+            fontWeight: FontWeight.w800,
+          ),
+        ),
+        const SizedBox(height: 6),
+        Text(
+          message,
+          textAlign: TextAlign.center,
+          style: const TextStyle(color: AppBrand.muted, height: 1.4),
+        ),
+      ],
     ),
   );
 }

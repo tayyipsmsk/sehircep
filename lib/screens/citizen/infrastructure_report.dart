@@ -1,11 +1,15 @@
 import 'package:flutter/material.dart';
 
+import 'package:kentbag/core/theme/app_brand.dart';
 import 'package:kentbag/providers/infrastructure_requests_store.dart';
+import 'package:kentbag/screens/citizen/my_requests_screen.dart';
+import 'package:kentbag/widgets/report_status_chip.dart';
 
-const _teal = Color(0xFF07575E);
-const _background = Color(0xFFF1F7F6);
+const _teal = AppBrand.primaryDark;
+const _sampleAddress = 'Atatürk Cad. No: 28';
 
-/// Saha bildirimi için kamera ve konum servisleri bağlanana kadar demo akışı.
+/// Arıza bildirimi: fotoğraf ve konum, kategori, onay adımları. Kamera ve
+/// konum servisleri bağlanana kadar örnek fotoğraf ve adres kullanılır.
 class InfrastructureReportScreen extends StatefulWidget {
   const InfrastructureReportScreen({
     super.key,
@@ -32,22 +36,28 @@ class InfrastructureReportScreen extends StatefulWidget {
 
 class _InfrastructureReportScreenState
     extends State<InfrastructureReportScreen> {
-  static const _categories = <(String, IconData)>[
-    ('Yol & Kaldırım', Icons.construction_outlined),
-    ('Aydınlatma', Icons.lightbulb_outline_rounded),
-    ('Çöp & Temizlik', Icons.delete_outline_rounded),
-    ('Su & Kanal', Icons.water_drop_outlined),
-    ('Park & Bahçe', Icons.park_outlined),
-    ('Sokak Hayvanı', Icons.pets_outlined),
+  static const _categories = <(String, IconData, String)>[
+    ('Yol & Kaldırım', Icons.construction_outlined, 'Çukur, kırık kaldırım'),
+    ('Aydınlatma', Icons.lightbulb_outline_rounded, 'Yanmayan sokak lambası'),
+    (
+      'Çöp & Temizlik',
+      Icons.delete_outline_rounded,
+      'Taşan konteyner, kirlilik',
+    ),
+    ('Su & Kanal', Icons.water_drop_outlined, 'Su kaçağı, tıkalı rögar'),
+    ('Park & Bahçe', Icons.park_outlined, 'Kırık bank, bakımsız alan'),
+    ('Sokak Hayvanı', Icons.pets_outlined, 'Yaralı veya sahipsiz hayvan'),
   ];
 
   final _noteController = TextEditingController();
   int _step = 0;
   int? _selectedCategory;
   bool _samplePhotoAdded = false;
-  bool _similarExampleShown = false;
   bool _saved = false;
   bool get _isFollowUp => widget.previousReportTitle != null;
+  String get _address => widget.previousReportAddress ?? _sampleAddress;
+  String get _category =>
+      widget.previousReportCategory ?? _categories[_selectedCategory!].$1;
 
   @override
   void initState() {
@@ -73,13 +83,14 @@ class _InfrastructureReportScreenState
 
   void _showMessage(String message) {
     ScaffoldMessenger.of(context)
-        .showSnackBar(SnackBar(content: Text(message)));
+      ..hideCurrentSnackBar()
+      ..showSnackBar(SnackBar(content: Text(message)));
   }
 
   Future<void> _continue() async {
     if (_step == 0) {
       if (!_samplePhotoAdded) {
-        _showMessage('Devam etmek için örnek fotoğrafı ekleyin.');
+        _showMessage('Devam etmek için bir fotoğraf ekleyin.');
         return;
       }
       setState(() => _step = _isFollowUp ? 2 : 1);
@@ -90,8 +101,8 @@ class _InfrastructureReportScreenState
         _showMessage('Lütfen bir sorun kategorisi seçin.');
         return;
       }
+      // Örnek benzer kayıt, yol ve kaldırım kategorisinde gösterilir.
       if (_selectedCategory == 0) {
-        _similarExampleShown = true;
         final choice = await showDialog<_DuplicateChoice>(
           context: context,
           builder: (context) => const _SimilarReportDialog(),
@@ -102,50 +113,37 @@ class _InfrastructureReportScreenState
           Navigator.of(context).pop();
           messenger.showSnackBar(
             const SnackBar(
-              content: Text(
-                'Demo destekleme gösterildi; destek veya talep kaydedilmedi.',
-              ),
+              content: Text('Mevcut bildirim desteklendi (örnek kayıt).'),
             ),
           );
           return;
         }
-      } else {
-        _similarExampleShown = false;
       }
       setState(() => _step = 2);
       return;
     }
     if (_saved) return;
-    final category =
-        widget.previousReportCategory ?? _categories[_selectedCategory!].$1;
     addInfrastructureRequest(
       InfrastructureRequest(
-        category: category,
-        address: widget.previousReportAddress ?? 'Atatürk Cad. No: 28',
+        category: _category,
+        address: _address,
         note: _noteController.text.trim(),
         previousReportTitle: widget.previousReportTitle,
         createdAt: DateTime.now(),
       ),
     );
     setState(() => _saved = true);
-    await showDialog<void>(
+    final openRequests = await showDialog<bool>(
       context: context,
-      builder: (context) => AlertDialog(
-        title: const Text('Demo akışı tamamlandı'),
-        content: const Text(
-          'Bildirim yalnızca bu demo oturumunda İşlemlerim listesine eklendi. Belediye sistemine gönderilmedi.',
-        ),
-        actions: [
-          TextButton(
-            onPressed: () => Navigator.of(context).pop(),
-            child: const Text('Tamam'),
-          ),
-        ],
-      ),
+      builder: (context) => const _ReportSentDialog(),
     );
     if (!mounted) return;
     final navigator = Navigator.of(context);
-    if (navigator.canPop()) {
+    if (openRequests ?? false) {
+      navigator.pushReplacement(
+        MaterialPageRoute<void>(builder: (_) => const MyRequestsScreen()),
+      );
+    } else if (navigator.canPop()) {
       navigator.pop();
     }
   }
@@ -160,9 +158,11 @@ class _InfrastructureReportScreenState
         }
       },
       child: Scaffold(
-        backgroundColor: _background,
+        backgroundColor: AppBrand.background,
         appBar: AppBar(
-          backgroundColor: _background,
+          backgroundColor: AppBrand.background,
+          surfaceTintColor: Colors.transparent,
+          centerTitle: false,
           leading: IconButton(
             tooltip: 'Geri',
             onPressed: _goBack,
@@ -170,49 +170,64 @@ class _InfrastructureReportScreenState
           ),
           title: const Text(
             'Arıza Bildir',
-            style: TextStyle(fontWeight: FontWeight.w800),
+            style: TextStyle(color: AppBrand.ink, fontWeight: FontWeight.w800),
           ),
           actions: [
             Container(
-              margin: const EdgeInsets.only(right: 20),
-              padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 7),
+              margin: const EdgeInsets.only(right: 16),
+              padding: const EdgeInsets.symmetric(horizontal: 11, vertical: 6),
               decoration: BoxDecoration(
-                color: const Color(0xFFDCE5E4),
+                color: AppBrand.softTint,
                 borderRadius: BorderRadius.circular(20),
               ),
               child: Text(
                 _isFollowUp
                     ? 'Adım ${_step == 0 ? 1 : 2} / 2'
                     : 'Adım ${_step + 1} / 3',
+                style: const TextStyle(
+                  color: _teal,
+                  fontSize: 12,
+                  fontWeight: FontWeight.w700,
+                ),
               ),
             ),
           ],
         ),
         body: SafeArea(
+          bottom: false,
           child: Center(
             child: ConstrainedBox(
               constraints: const BoxConstraints(maxWidth: 560),
               child: ListView(
-                padding: const EdgeInsets.fromLTRB(20, 16, 20, 24),
+                padding: const EdgeInsets.fromLTRB(20, 8, 20, 20),
                 children: [
                   _ProgressIndicator(step: _step, isFollowUp: _isFollowUp),
-                  const SizedBox(height: 24),
+                  const SizedBox(height: 22),
                   if (_step == 0) _buildPhotoStep(),
                   if (_step == 1) _buildCategoryStep(),
                   if (_step == 2) _buildSummaryStep(),
-                  const SizedBox(height: 20),
-                  SizedBox(
-                    height: 54,
-                    child: FilledButton(
-                      onPressed: _saved ? null : _continue,
-                      style: FilledButton.styleFrom(
-                        backgroundColor: _teal,
-                        shape: const StadiumBorder(),
-                      ),
-                      child: Text(_step == 2 ? 'Bildirimi Gönder' : 'Devam Et'),
-                    ),
-                  ),
                 ],
+              ),
+            ),
+          ),
+        ),
+        // Ana düğme her adımda ekranın altında sabit durur.
+        bottomNavigationBar: SafeArea(
+          child: Padding(
+            padding: const EdgeInsets.fromLTRB(20, 8, 20, 12),
+            child: SizedBox(
+              height: 54,
+              child: FilledButton(
+                onPressed: _saved ? null : _continue,
+                style: FilledButton.styleFrom(
+                  backgroundColor: _teal,
+                  shape: const StadiumBorder(),
+                  textStyle: const TextStyle(
+                    fontSize: 16,
+                    fontWeight: FontWeight.w700,
+                  ),
+                ),
+                child: Text(_step == 2 ? 'Bildirimi Gönder' : 'Devam Et'),
               ),
             ),
           ),
@@ -221,83 +236,129 @@ class _InfrastructureReportScreenState
     );
   }
 
+  Widget _heading(String title, String subtitle) => Column(
+    crossAxisAlignment: CrossAxisAlignment.start,
+    children: [
+      Text(
+        title,
+        style: const TextStyle(
+          color: AppBrand.ink,
+          fontSize: 21,
+          fontWeight: FontWeight.w800,
+        ),
+      ),
+      const SizedBox(height: 4),
+      Text(
+        subtitle,
+        style: const TextStyle(color: AppBrand.muted, height: 1.35),
+      ),
+    ],
+  );
+
   Widget _buildPhotoStep() => Column(
     crossAxisAlignment: CrossAxisAlignment.stretch,
     children: [
       if (widget.previousReportTitle != null) ...[
         _Panel(
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
+          child: Row(
             children: [
-              const Text(
-                'Önceki çözülmüş bildirim',
-                style: TextStyle(color: _teal, fontWeight: FontWeight.w800),
-              ),
-              const SizedBox(height: 5),
-              Text(widget.previousReportTitle!),
-              Text(
-                widget.previousReportAddress!,
-                style: const TextStyle(color: Color(0xFF526A6C)),
+              const _TintedIcon(Icons.history_rounded),
+              const SizedBox(width: 12),
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    const Text(
+                      'Önceki çözülmüş bildirim',
+                      style: TextStyle(
+                        color: _teal,
+                        fontSize: 12,
+                        fontWeight: FontWeight.w800,
+                      ),
+                    ),
+                    const SizedBox(height: 2),
+                    Text(
+                      widget.previousReportTitle!,
+                      style: const TextStyle(
+                        color: AppBrand.ink,
+                        fontWeight: FontWeight.w700,
+                      ),
+                    ),
+                    Text(
+                      widget.previousReportAddress!,
+                      style: const TextStyle(
+                        color: AppBrand.muted,
+                        fontSize: 12.5,
+                      ),
+                    ),
+                  ],
+                ),
               ),
             ],
           ),
         ),
-        const SizedBox(height: 16),
+        const SizedBox(height: 18),
       ],
-      Text(
+      _heading(
         'Fotoğraf ve Konum',
-        style: Theme.of(context).textTheme.titleLarge
-            ?.copyWith(fontWeight: FontWeight.w800),
+        'Sorunun fotoğrafını ekleyin ve konumu kontrol edin.',
       ),
-      const SizedBox(height: 6),
-      const Text(
-        'Kamera ve konum bağlantıları henüz hazır değil; bu ekranda örnek veriler kullanılır.',
-        style: TextStyle(color: Color(0xFF526A6C), height: 1.4),
+      const SizedBox(height: 16),
+      _PhotoPicker(
+        added: _samplePhotoAdded,
+        onAdd: () => setState(() => _samplePhotoAdded = true),
       ),
-      const SizedBox(height: 14),
-      _PhotoPreview(
-        selected: _samplePhotoAdded,
-        onTap: () => setState(() => _samplePhotoAdded = true),
-      ),
-      const SizedBox(height: 14),
+      const SizedBox(height: 12),
       _Panel(
+        padding: const EdgeInsets.fromLTRB(12, 10, 4, 10),
         child: Row(
           children: [
-            const Icon(Icons.location_on_outlined, color: _teal),
-            const SizedBox(width: 10),
+            const _TintedIcon(Icons.location_on_outlined),
+            const SizedBox(width: 12),
             Expanded(
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
                   Text(
-                    widget.previousReportAddress ?? 'Atatürk Cad. No: 28',
-                    style: const TextStyle(fontWeight: FontWeight.w700),
+                    _address,
+                    style: const TextStyle(
+                      color: AppBrand.ink,
+                      fontWeight: FontWeight.w700,
+                    ),
                   ),
                   const Text(
-                    'Örnek adres · gerçek konum alınmadı',
-                    style: TextStyle(fontSize: 11, color: Color(0xFF526A6C)),
+                    'Örnek konum',
+                    style: TextStyle(fontSize: 12, color: AppBrand.muted),
                   ),
                 ],
               ),
             ),
             TextButton(
               onPressed: () => _showMessage(
-                'Konum seçimi GPS ve harita bağlantısı eklendiğinde kullanılabilecek.',
+                'Konum seçimi harita bağlantısı eklendiğinde kullanılabilecek.',
               ),
-              child: const Text('Konumu Düzelt'),
+              child: const Text('Düzelt'),
             ),
           ],
         ),
       ),
-      const SizedBox(height: 14),
+      const SizedBox(height: 12),
       TextField(
         controller: _noteController,
-        maxLines: 2,
+        minLines: 2,
+        maxLines: 4,
         maxLength: 250,
-        decoration: const InputDecoration(
-          labelText: 'Kısa not ekle (opsiyonel)',
-          prefixIcon: Icon(Icons.edit_note_rounded),
+        decoration: InputDecoration(
+          labelText: 'Not (isteğe bağlı)',
+          hintText: 'Sorunu kısaca anlatın',
           alignLabelWithHint: true,
+          filled: true,
+          fillColor: AppBrand.card,
+          border: OutlineInputBorder(borderRadius: BorderRadius.circular(16)),
+          enabledBorder: OutlineInputBorder(
+            borderRadius: BorderRadius.circular(16),
+            borderSide: const BorderSide(color: AppBrand.cardBorder),
+          ),
         ),
       ),
     ],
@@ -306,17 +367,11 @@ class _InfrastructureReportScreenState
   Widget _buildCategoryStep() => Column(
     crossAxisAlignment: CrossAxisAlignment.start,
     children: [
-      Text(
+      _heading(
         'Sorun Kategorisini Seçin',
-        style: Theme.of(context).textTheme.titleLarge
-            ?.copyWith(fontWeight: FontWeight.w800),
+        'Bildiriminiz seçtiğiniz kategoriye göre ilgili birime iletilir.',
       ),
-      const SizedBox(height: 6),
-      const Text(
-        'Doğru birime yönlendirme için en uygun kategoriyi seçin.',
-        style: TextStyle(color: Color(0xFF526A6C), height: 1.4),
-      ),
-      const SizedBox(height: 18),
+      const SizedBox(height: 16),
       GridView.builder(
         shrinkWrap: true,
         physics: const NeverScrollableScrollPhysics(),
@@ -325,53 +380,16 @@ class _InfrastructureReportScreenState
           crossAxisCount: 2,
           mainAxisSpacing: 12,
           crossAxisSpacing: 12,
-          childAspectRatio: 1.25,
+          mainAxisExtent: 136,
         ),
         itemBuilder: (context, index) {
-          final (label, icon) = _categories[index];
-          final selected = _selectedCategory == index;
-          return Material(
-            color: Colors.white,
-            elevation: 2,
-            shadowColor: Colors.black12,
-            shape: RoundedRectangleBorder(
-              borderRadius: BorderRadius.circular(18),
-              side: BorderSide(
-                color: selected ? _teal : const Color(0xFFD7E1E0),
-                width: selected ? 2 : 1,
-              ),
-            ),
-            child: InkWell(
-              borderRadius: BorderRadius.circular(18),
-              onTap: () => setState(() => _selectedCategory = index),
-              child: Stack(
-                children: [
-                  Center(
-                    child: Padding(
-                      padding: const EdgeInsets.all(8),
-                      child: Column(
-                        mainAxisSize: MainAxisSize.min,
-                        children: [
-                          Icon(icon, size: 34, color: _teal),
-                          const SizedBox(height: 9),
-                          Text(
-                            label,
-                            textAlign: TextAlign.center,
-                            style: const TextStyle(fontWeight: FontWeight.w700),
-                          ),
-                        ],
-                      ),
-                    ),
-                  ),
-                  if (selected)
-                    const Positioned(
-                      right: 9,
-                      top: 9,
-                      child: Icon(Icons.check_circle, color: _teal, size: 20),
-                    ),
-                ],
-              ),
-            ),
+          final (label, icon, example) = _categories[index];
+          return _CategoryTile(
+            label: label,
+            icon: icon,
+            example: example,
+            selected: _selectedCategory == index,
+            onTap: () => setState(() => _selectedCategory = index),
           );
         },
       ),
@@ -381,43 +399,37 @@ class _InfrastructureReportScreenState
   Widget _buildSummaryStep() => Column(
     crossAxisAlignment: CrossAxisAlignment.stretch,
     children: [
-      const Text(
+      _heading(
+        'Bildirimi Onaylayın',
         'Göndermeden önce bilgileri kontrol edin.',
-        style: TextStyle(color: Color(0xFF526A6C)),
       ),
-      const SizedBox(height: 14),
+      const SizedBox(height: 16),
       _Panel(
+        padding: const EdgeInsets.all(12),
         child: Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
+          crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
-            const _ExampleImage(height: 175),
-            const SizedBox(height: 18),
-            _SummaryRow(
+            const _SamplePhoto(height: 150),
+            const SizedBox(height: 6),
+            _InfoRow(
               icon: Icons.category_outlined,
               label: 'Kategori',
-              value:
-                  widget.previousReportCategory ??
-                  _categories[_selectedCategory!].$1,
+              value: _category,
             ),
-            const SizedBox(height: 14),
-            _SummaryRow(
+            _InfoRow(
               icon: Icons.location_on_outlined,
               label: 'Konum',
-              value:
-                  '${widget.previousReportAddress ?? 'Atatürk Cad. No: 28'} (örnek)',
+              value: _address,
             ),
-            if (widget.previousReportTitle != null) ...[
-              const SizedBox(height: 14),
-              _SummaryRow(
+            if (widget.previousReportTitle != null)
+              _InfoRow(
                 icon: Icons.history_rounded,
                 label: 'Önceki bildirim',
                 value: widget.previousReportTitle!,
               ),
-            ],
-            const SizedBox(height: 14),
-            _SummaryRow(
-              icon: Icons.edit_note_rounded,
-              label: 'Açıklama',
+            _InfoRow(
+              icon: Icons.notes_rounded,
+              label: 'Not',
               value: _noteController.text.trim().isEmpty
                   ? 'Not eklenmedi'
                   : _noteController.text.trim(),
@@ -426,18 +438,19 @@ class _InfrastructureReportScreenState
         ),
       ),
       const SizedBox(height: 14),
-      Container(
-        padding: const EdgeInsets.all(12),
-        decoration: BoxDecoration(
-          color: const Color(0xFFDEEAE8),
-          borderRadius: BorderRadius.circular(16),
-        ),
-        child: Text(
-          _similarExampleShown
-              ? 'Örnek benzer kayıt gösterildi. Gerçek yakınlık sorgusu bağlı değil.'
-              : '40 metre yakınlık kontrolü henüz bağlı değil.',
-          style: const TextStyle(color: _teal, fontSize: 12),
-        ),
+      const Row(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Icon(Icons.info_outline_rounded, size: 18, color: AppBrand.muted),
+          SizedBox(width: 8),
+          Expanded(
+            child: Text(
+              'Bildiriminiz ilgili birime iletilir. Durumunu İşlemlerim '
+              'ekranından takip edebilirsiniz.',
+              style: TextStyle(color: AppBrand.muted, fontSize: 12.5),
+            ),
+          ),
+        ],
       ),
     ],
   );
@@ -450,48 +463,81 @@ class _SimilarReportDialog extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) => AlertDialog(
-    shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(22)),
-    title: const Column(
-      children: [
-        Icon(Icons.warning_amber_rounded, color: Color(0xFFB27A12), size: 36),
-        SizedBox(height: 8),
-        Text('Yakınınızda Benzer Bildirim Var!', textAlign: TextAlign.center),
-      ],
+    backgroundColor: AppBrand.card,
+    surfaceTintColor: Colors.transparent,
+    shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(24)),
+    icon: Container(
+      padding: const EdgeInsets.all(12),
+      decoration: const BoxDecoration(
+        color: Color(0xFFFBF0DA),
+        shape: BoxShape.circle,
+      ),
+      child: const Icon(
+        Icons.campaign_outlined,
+        color: Color(0xFFB07A00),
+        size: 30,
+      ),
+    ),
+    title: const Text(
+      'Yakınınızda benzer bildirim var',
+      textAlign: TextAlign.center,
+      style: TextStyle(
+        color: AppBrand.ink,
+        fontSize: 19,
+        fontWeight: FontWeight.w800,
+      ),
     ),
     content: SingleChildScrollView(
       child: Column(
         mainAxisSize: MainAxisSize.min,
         children: [
           const Text(
-            'Bu pencere örnek bir kaydı gösterir; gerçek yakınlık sorgusu henüz bağlı değil.',
+            'Aynı sorun daha önce bildirilmiş olabilir. Mevcut bildirimi '
+            'desteklemek çözümü hızlandırır.',
             textAlign: TextAlign.center,
+            style: TextStyle(color: AppBrand.muted, height: 1.35),
           ),
           const SizedBox(height: 16),
           Container(
-            padding: const EdgeInsets.all(10),
+            padding: const EdgeInsets.all(12),
             decoration: BoxDecoration(
-              color: _background,
-              borderRadius: BorderRadius.circular(14),
+              color: AppBrand.background,
+              borderRadius: BorderRadius.circular(16),
             ),
             child: const Row(
               children: [
-                Icon(Icons.image_outlined, size: 36, color: _teal),
-                SizedBox(width: 10),
+                _TintedIcon(Icons.construction_outlined),
+                SizedBox(width: 12),
                 Expanded(
                   child: Column(
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
                       Text(
-                        'Kırık Kaldırım Taşı',
-                        style: TextStyle(fontWeight: FontWeight.w700),
+                        'Kırık kaldırım taşı',
+                        style: TextStyle(
+                          color: AppBrand.ink,
+                          fontWeight: FontWeight.w700,
+                        ),
                       ),
                       Text(
-                        'Atatürk Cad. No: 28',
-                        style: TextStyle(fontSize: 12),
+                        _sampleAddress,
+                        style: TextStyle(fontSize: 12, color: AppBrand.muted),
                       ),
-                      Text(
-                        'İnceleniyor · ▲ 14 destek (örnek)',
-                        style: TextStyle(fontSize: 11, color: _teal),
+                      SizedBox(height: 6),
+                      Row(
+                        children: [
+                          ReportStatusChip('İnceleniyor'),
+                          SizedBox(width: 8),
+                          Flexible(
+                            child: Text(
+                              '14 kişi destekliyor',
+                              style: TextStyle(
+                                fontSize: 11.5,
+                                color: AppBrand.muted,
+                              ),
+                            ),
+                          ),
+                        ],
                       ),
                     ],
                   ),
@@ -499,25 +545,80 @@ class _SimilarReportDialog extends StatelessWidget {
               ],
             ),
           ),
-          const SizedBox(height: 16),
+          const SizedBox(height: 18),
           SizedBox(
             width: double.infinity,
+            height: 48,
             child: FilledButton(
-              style: FilledButton.styleFrom(backgroundColor: _teal),
-              onPressed: () => Navigator.pop(context, _DuplicateChoice.support),
-              child: const Text(
-                'Mevcut Bildirimi Destekle (+1)',
-                textAlign: TextAlign.center,
+              style: FilledButton.styleFrom(
+                backgroundColor: _teal,
+                shape: const StadiumBorder(),
               ),
+              onPressed: () => Navigator.pop(context, _DuplicateChoice.support),
+              child: const Text('Mevcut Bildirimi Destekle'),
             ),
           ),
+          const SizedBox(height: 4),
           TextButton(
             onPressed: () => Navigator.pop(context, _DuplicateChoice.createNew),
-            child: const Text('Yine de Yeni Kayıt Oluştur'),
+            child: const Text('Yine de Yeni Bildirim Oluştur'),
           ),
         ],
       ),
     ),
+  );
+}
+
+/// Gönderim sonrası onay penceresi; `true` İşlemlerim'e geçilmek istendiğini
+/// belirtir.
+class _ReportSentDialog extends StatelessWidget {
+  const _ReportSentDialog();
+
+  @override
+  Widget build(BuildContext context) => AlertDialog(
+    backgroundColor: AppBrand.card,
+    surfaceTintColor: Colors.transparent,
+    shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(24)),
+    icon: Container(
+      padding: const EdgeInsets.all(12),
+      decoration: BoxDecoration(
+        color: reportStatusColor('Çözüldü').withValues(alpha: .14),
+        shape: BoxShape.circle,
+      ),
+      child: Icon(
+        Icons.check_rounded,
+        color: reportStatusColor('Çözüldü'),
+        size: 32,
+      ),
+    ),
+    title: const Text(
+      'Bildiriminiz alındı',
+      textAlign: TextAlign.center,
+      style: TextStyle(
+        color: AppBrand.ink,
+        fontSize: 20,
+        fontWeight: FontWeight.w800,
+      ),
+    ),
+    content: const Text(
+      'Bildiriminiz ilgili birime iletildi. Durumunu İşlemlerim ekranından '
+      'takip edebilirsiniz.',
+      textAlign: TextAlign.center,
+      style: TextStyle(color: AppBrand.muted, height: 1.35),
+    ),
+    actionsAlignment: MainAxisAlignment.center,
+    actionsOverflowDirection: VerticalDirection.up,
+    actions: [
+      TextButton(
+        onPressed: () => Navigator.pop(context, false),
+        child: const Text('Tamam'),
+      ),
+      FilledButton(
+        style: FilledButton.styleFrom(backgroundColor: _teal),
+        onPressed: () => Navigator.pop(context, true),
+        child: const Text('İşlemlerime Git'),
+      ),
+    ],
   );
 }
 
@@ -541,17 +642,28 @@ class _ProgressIndicator extends StatelessWidget {
                 Expanded(
                   child: Container(
                     height: 3,
-                    color: i <= activeStep ? _teal : const Color(0xFFCFDAD9),
+                    margin: const EdgeInsets.symmetric(horizontal: 6),
+                    decoration: BoxDecoration(
+                      color: i <= activeStep ? _teal : AppBrand.cardBorder,
+                      borderRadius: BorderRadius.circular(2),
+                    ),
                   ),
                 ),
               CircleAvatar(
-                radius: 9,
-                backgroundColor: i <= activeStep
-                    ? _teal
-                    : const Color(0xFFCFDAD9),
+                radius: 12,
+                backgroundColor: i <= activeStep ? _teal : AppBrand.cardBorder,
                 child: i < activeStep
-                    ? const Icon(Icons.check, color: Colors.white, size: 13)
-                    : null,
+                    ? const Icon(Icons.check, color: Colors.white, size: 15)
+                    : Text(
+                        '${i + 1}',
+                        style: TextStyle(
+                          color: i == activeStep
+                              ? Colors.white
+                              : AppBrand.muted,
+                          fontSize: 12,
+                          fontWeight: FontWeight.w800,
+                        ),
+                      ),
               ),
             ],
           ],
@@ -563,17 +675,15 @@ class _ProgressIndicator extends StatelessWidget {
             for (var i = 0; i < labels.length; i++)
               Expanded(
                 child: Text(
-                  '${i + 1}. ${labels[i]}',
+                  labels[i],
                   textAlign: i == 0
                       ? TextAlign.left
                       : i < labels.length - 1
                       ? TextAlign.center
                       : TextAlign.right,
                   style: TextStyle(
-                    fontSize: 10,
-                    color: i <= activeStep
-                        ? Colors.black87
-                        : const Color(0xFF94A4A4),
+                    fontSize: 11.5,
+                    color: i <= activeStep ? AppBrand.ink : AppBrand.muted,
                     fontWeight: i == activeStep
                         ? FontWeight.w800
                         : FontWeight.w500,
@@ -587,79 +697,249 @@ class _ProgressIndicator extends StatelessWidget {
   }
 }
 
-class _PhotoPreview extends StatelessWidget {
-  const _PhotoPreview({required this.selected, required this.onTap});
-  final bool selected;
-  final VoidCallback onTap;
+/// Fotoğraf alanı: eklenmeden önce yönlendirme, eklendikten sonra önizleme.
+class _PhotoPicker extends StatelessWidget {
+  const _PhotoPicker({required this.added, required this.onAdd});
+  final bool added;
+  final VoidCallback onAdd;
 
   @override
-  Widget build(BuildContext context) => Stack(
-    alignment: Alignment.bottomRight,
-    children: [
-      _ExampleImage(height: 220, selected: selected),
-      Padding(
-        padding: const EdgeInsets.all(12),
-        child: FilledButton.tonalIcon(
-          onPressed: onTap,
-          icon: const Icon(Icons.camera_alt_outlined),
-          label: Text(
-            selected ? 'Örnek Fotoğrafı Yenile' : 'Örnek Fotoğraf Kullan',
+  Widget build(BuildContext context) {
+    if (added) {
+      return Stack(
+        children: [
+          const _SamplePhoto(height: 210),
+          Positioned(
+            left: 12,
+            top: 12,
+            child: Container(
+              padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 5),
+              decoration: BoxDecoration(
+                color: reportStatusColor('Çözüldü'),
+                borderRadius: BorderRadius.circular(20),
+              ),
+              child: const Row(
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  Icon(Icons.check_rounded, color: Colors.white, size: 15),
+                  SizedBox(width: 4),
+                  Text(
+                    'Fotoğraf eklendi',
+                    style: TextStyle(
+                      color: Colors.white,
+                      fontSize: 12,
+                      fontWeight: FontWeight.w700,
+                    ),
+                  ),
+                ],
+              ),
+            ),
           ),
-        ),
+          Positioned(
+            right: 12,
+            bottom: 12,
+            child: FilledButton.tonalIcon(
+              onPressed: onAdd,
+              icon: const Icon(Icons.refresh_rounded, size: 18),
+              label: const Text('Değiştir'),
+            ),
+          ),
+        ],
+      );
+    }
+    return Container(
+      height: 210,
+      decoration: BoxDecoration(
+        color: AppBrand.card,
+        borderRadius: BorderRadius.circular(20),
+        border: Border.all(color: AppBrand.cardBorder, width: 1.5),
       ),
-    ],
-  );
+      child: Column(
+        mainAxisAlignment: MainAxisAlignment.center,
+        children: [
+          Container(
+            padding: const EdgeInsets.all(14),
+            decoration: const BoxDecoration(
+              color: AppBrand.softTint,
+              shape: BoxShape.circle,
+            ),
+            child: const Icon(
+              Icons.photo_camera_outlined,
+              color: _teal,
+              size: 30,
+            ),
+          ),
+          const SizedBox(height: 10),
+          const Text(
+            'Sorunun fotoğrafını ekleyin',
+            style: TextStyle(color: AppBrand.ink, fontWeight: FontWeight.w800),
+          ),
+          const SizedBox(height: 2),
+          const Text(
+            'Sorun net görünecek şekilde çekin.',
+            style: TextStyle(color: AppBrand.muted, fontSize: 12.5),
+          ),
+          const SizedBox(height: 12),
+          FilledButton.tonalIcon(
+            onPressed: onAdd,
+            icon: const Icon(Icons.add_photo_alternate_outlined, size: 19),
+            label: const Text('Örnek Fotoğraf Ekle'),
+          ),
+        ],
+      ),
+    );
+  }
 }
 
-class _ExampleImage extends StatelessWidget {
-  const _ExampleImage({required this.height, this.selected = true});
+/// Kamera bağlanana kadar kullanılan örnek fotoğraf görünümü.
+class _SamplePhoto extends StatelessWidget {
+  const _SamplePhoto({required this.height});
   final double height;
-  final bool selected;
 
   @override
   Widget build(BuildContext context) => Container(
-    width: double.infinity,
     height: height,
+    width: double.infinity,
     decoration: BoxDecoration(
       color: const Color(0xFFD9E5E3),
-      borderRadius: BorderRadius.circular(18),
+      borderRadius: BorderRadius.circular(16),
     ),
-    child: Column(
+    child: const Column(
       mainAxisAlignment: MainAxisAlignment.center,
       children: [
-        Icon(
-          selected ? Icons.image_outlined : Icons.camera_alt_outlined,
-          size: 56,
-          color: _teal,
-        ),
-        const SizedBox(height: 8),
+        Icon(Icons.image_outlined, size: 48, color: _teal),
+        SizedBox(height: 6),
         Text(
-          selected ? 'Örnek fotoğraf önizlemesi' : 'Kamera henüz bağlı değil',
-          style: const TextStyle(color: _teal, fontWeight: FontWeight.w700),
+          'Örnek fotoğraf',
+          style: TextStyle(color: _teal, fontWeight: FontWeight.w700),
         ),
       ],
     ),
   );
 }
 
+class _CategoryTile extends StatelessWidget {
+  const _CategoryTile({
+    required this.label,
+    required this.icon,
+    required this.example,
+    required this.selected,
+    required this.onTap,
+  });
+  final String label;
+  final IconData icon;
+  final String example;
+  final bool selected;
+  final VoidCallback onTap;
+
+  @override
+  Widget build(BuildContext context) => Semantics(
+    selected: selected,
+    button: true,
+    child: Material(
+      color: selected ? AppBrand.softTint : AppBrand.card,
+      shape: RoundedRectangleBorder(
+        borderRadius: BorderRadius.circular(18),
+        side: BorderSide(
+          color: selected ? _teal : AppBrand.cardBorder,
+          width: selected ? 2 : 1,
+        ),
+      ),
+      child: InkWell(
+        borderRadius: BorderRadius.circular(18),
+        onTap: onTap,
+        child: Padding(
+          padding: const EdgeInsets.all(14),
+          child: Stack(
+            children: [
+              Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Container(
+                    width: 42,
+                    height: 42,
+                    decoration: BoxDecoration(
+                      color: selected ? _teal : AppBrand.softTint,
+                      borderRadius: BorderRadius.circular(12),
+                    ),
+                    child: Icon(
+                      icon,
+                      color: selected ? Colors.white : _teal,
+                      size: 23,
+                    ),
+                  ),
+                  const Spacer(),
+                  Text(
+                    label,
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                    style: const TextStyle(
+                      color: AppBrand.ink,
+                      fontWeight: FontWeight.w800,
+                    ),
+                  ),
+                  const SizedBox(height: 2),
+                  Text(
+                    example,
+                    maxLines: 2,
+                    overflow: TextOverflow.ellipsis,
+                    style: const TextStyle(
+                      color: AppBrand.muted,
+                      fontSize: 11.5,
+                      height: 1.25,
+                    ),
+                  ),
+                ],
+              ),
+              if (selected)
+                const Positioned(
+                  right: 0,
+                  top: 0,
+                  child: Icon(Icons.check_circle, color: _teal, size: 22),
+                ),
+            ],
+          ),
+        ),
+      ),
+    ),
+  );
+}
+
 class _Panel extends StatelessWidget {
-  const _Panel({required this.child});
+  const _Panel({required this.child, this.padding = const EdgeInsets.all(14)});
   final Widget child;
+  final EdgeInsetsGeometry padding;
 
   @override
   Widget build(BuildContext context) => Container(
-    padding: const EdgeInsets.all(14),
+    padding: padding,
     decoration: BoxDecoration(
-      color: Colors.white,
+      color: AppBrand.card,
       borderRadius: BorderRadius.circular(18),
-      border: Border.all(color: const Color(0xFFD8E2E0)),
+      border: Border.all(color: AppBrand.cardBorder),
     ),
     child: child,
   );
 }
 
-class _SummaryRow extends StatelessWidget {
-  const _SummaryRow({
+class _TintedIcon extends StatelessWidget {
+  const _TintedIcon(this.icon);
+  final IconData icon;
+
+  @override
+  Widget build(BuildContext context) => Container(
+    width: 40,
+    height: 40,
+    decoration: BoxDecoration(
+      color: AppBrand.softTint,
+      borderRadius: BorderRadius.circular(12),
+    ),
+    child: Icon(icon, color: _teal, size: 22),
+  );
+}
+
+class _InfoRow extends StatelessWidget {
+  const _InfoRow({
     required this.icon,
     required this.label,
     required this.value,
@@ -669,24 +949,33 @@ class _SummaryRow extends StatelessWidget {
   final String value;
 
   @override
-  Widget build(BuildContext context) => Row(
-    crossAxisAlignment: CrossAxisAlignment.start,
-    children: [
-      Icon(icon, color: _teal),
-      const SizedBox(width: 12),
-      Expanded(
-        child: Text.rich(
-          TextSpan(
+  Widget build(BuildContext context) => Padding(
+    padding: const EdgeInsets.only(top: 12),
+    child: Row(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        _TintedIcon(icon),
+        const SizedBox(width: 12),
+        Expanded(
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
             children: [
-              TextSpan(
-                text: '$label: ',
-                style: const TextStyle(fontWeight: FontWeight.w700),
+              Text(
+                label,
+                style: const TextStyle(color: AppBrand.muted, fontSize: 12),
               ),
-              TextSpan(text: value),
+              const SizedBox(height: 1),
+              Text(
+                value,
+                style: const TextStyle(
+                  color: AppBrand.ink,
+                  fontWeight: FontWeight.w700,
+                ),
+              ),
             ],
           ),
         ),
-      ),
-    ],
+      ],
+    ),
   );
 }

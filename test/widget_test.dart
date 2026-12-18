@@ -141,7 +141,7 @@ void main() {
     expect(find.text('Sokak lambası çalışmıyor'), findsNothing);
     await tester.tap(find.text('Cenaze Talepleri'));
     await tester.pumpAndSettle();
-    expect(find.text('Henüz cenaze talebiniz bulunmuyor.'), findsOneWidget);
+    expect(find.text('Henüz cenaze talebiniz yok'), findsOneWidget);
   });
 
   testWidgets('İşlemlerim haritadaki ortak detay ekranlarını kullanır', (
@@ -311,7 +311,7 @@ void main() {
     await tester.pumpWidget(const MaterialApp(home: CitizenMapScreen()));
     await tester.tap(find.bySemanticsLabel('Açık: Kırık kaldırım taşı'));
     await tester.pump();
-    await tester.tap(find.text('Detaya Git ›'));
+    await tester.tap(find.text('Detaylar'));
     await tester.pumpAndSettle();
     expect(find.text('Bildirim Detayı'), findsOneWidget);
     expect(find.text('Kırık kaldırım taşı'), findsOneWidget);
@@ -343,7 +343,7 @@ void main() {
     await tester.pumpWidget(
       const MaterialApp(home: InfrastructureReportScreen()),
     );
-    await tester.tap(find.text('Örnek Fotoğraf Kullan'));
+    await tester.tap(find.text('Örnek Fotoğraf Ekle'));
     await tester.pumpAndSettle();
     await tester.scrollUntilVisible(
       find.text('Devam Et'),
@@ -364,8 +364,10 @@ void main() {
     await tester.pumpAndSettle();
     await tester.tap(find.text('Devam Et'));
     await tester.pumpAndSettle();
-    expect(find.text('Yakınınızda Benzer Bildirim Var!'), findsOneWidget);
-    await tester.tap(find.text('Yine de Yeni Kayıt Oluştur'));
+    expect(find.text('Yakınınızda benzer bildirim var'), findsOneWidget);
+    await tester.ensureVisible(find.text('Yine de Yeni Bildirim Oluştur'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Yine de Yeni Bildirim Oluştur'));
     await tester.pumpAndSettle();
     expect(find.text('Adım 3 / 3'), findsOneWidget);
     await tester.scrollUntilVisible(
@@ -377,7 +379,7 @@ void main() {
     await tester.pumpAndSettle();
     await tester.tap(find.text('Bildirimi Gönder'));
     await tester.pumpAndSettle();
-    expect(find.text('Demo akışı tamamlandı'), findsOneWidget);
+    expect(find.text('Bildiriminiz alındı'), findsOneWidget);
     expect(infrastructureRequests.value.length, 1);
     await tester.tap(find.text('Tamam'));
     await tester.pumpAndSettle();
@@ -386,11 +388,10 @@ void main() {
     expect(find.text('Yol & Kaldırım bildirimi'), findsOneWidget);
     await tester.tap(find.text('Yol & Kaldırım bildirimi'));
     await tester.pumpAndSettle();
-    expect(
-      find.text('Demo bildirim belediye sistemine iletilmedi.'),
-      findsOneWidget,
-    );
-    expect(find.text('Atatürk Cad. No: 28 (örnek)'), findsOneWidget);
+    expect(find.text('Alındı'), findsOneWidget);
+    expect(find.text('Atatürk Cad. No: 28'), findsOneWidget);
+    expect(find.text('Bildirim Alındı'), findsOneWidget);
+    expect(find.text('Destekle'), findsNothing);
   });
 
   testWidgets('Devam eden sorun önceki bildirim bilgileriyle açılır', (
@@ -418,7 +419,7 @@ void main() {
     expect(find.text('Güneş Sokak'), findsNWidgets(2));
     expect(find.text('Sorun devam ediyor.'), findsOneWidget);
     expect(find.text('Adım 1 / 2'), findsOneWidget);
-    await tester.tap(find.text('Örnek Fotoğraf Kullan'));
+    await tester.tap(find.text('Örnek Fotoğraf Ekle'));
     await tester.pumpAndSettle();
     await tester.scrollUntilVisible(
       find.text('Devam Et'),
@@ -431,10 +432,7 @@ void main() {
     await tester.pumpAndSettle();
     expect(find.text('Adım 2 / 2'), findsOneWidget);
     expect(find.text('Sorun Kategorisini Seçin'), findsNothing);
-    expect(
-      find.textContaining('Su & Kanal', findRichText: true),
-      findsOneWidget,
-    );
+    expect(find.text('Su & Kanal'), findsOneWidget);
   });
 
   testWidgets('Ana sayfadan bildirim oluşturup İşlemlerim içinde görür', (
@@ -448,7 +446,7 @@ void main() {
     await tester.pumpWidget(const MaterialApp(home: CitizenHomeScreen()));
     await tester.tap(find.byIcon(Icons.add_rounded));
     await tester.pumpAndSettle();
-    await tester.tap(find.text('Örnek Fotoğraf Kullan'));
+    await tester.tap(find.text('Örnek Fotoğraf Ekle'));
     await tester.pumpAndSettle();
     await tester.scrollUntilVisible(
       find.text('Devam Et'),

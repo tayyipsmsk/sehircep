@@ -8,18 +8,20 @@ import 'package:kentbag/screens/citizen/map_report_detail.dart';
 import 'package:kentbag/screens/profile/profile_screen.dart';
 import 'package:kentbag/screens/citizen/my_requests_screen.dart';
 import 'package:kentbag/core/auth_gate.dart';
+import 'package:kentbag/core/theme/app_brand.dart';
 import 'package:kentbag/providers/session_store.dart';
+import 'package:kentbag/widgets/report_status_chip.dart';
 
-const _teal = Color(0xFF07575E);
+const _teal = AppBrand.primaryDark;
 
 enum _ReportStatus {
-  open('Açık', Color(0xFFC44843)),
-  inProgress('İnceleniyor', Color(0xFFB58100)),
-  resolved('Çözüldü', Color(0xFF398B61));
+  open('Açık'),
+  inProgress('İnceleniyor'),
+  resolved('Çözüldü');
 
-  const _ReportStatus(this.label, this.color);
+  const _ReportStatus(this.label);
   final String label;
-  final Color color;
+  Color get color => reportStatusColor(label);
 }
 
 class _MapReport {
@@ -330,12 +332,12 @@ class _CitizenMapScreenState extends State<CitizenMapScreen> {
     }).toList();
 
     return Scaffold(
-      backgroundColor: Colors.white,
+      backgroundColor: AppBrand.background,
       body: SafeArea(
         child: Column(
           children: [
             Padding(
-              padding: const EdgeInsets.fromLTRB(12, 8, 12, 10),
+              padding: const EdgeInsets.fromLTRB(8, 4, 16, 12),
               child: Column(
                 children: [
                   Row(
@@ -345,73 +347,90 @@ class _CitizenMapScreenState extends State<CitizenMapScreen> {
                         onPressed: _goHome,
                         icon: const Icon(Icons.arrow_back_rounded),
                       ),
-                      Expanded(
+                      const Expanded(
                         child: Text(
                           'Harita',
                           maxLines: 1,
                           overflow: TextOverflow.ellipsis,
-                          style: Theme.of(context).textTheme.titleLarge
-                              ?.copyWith(fontWeight: FontWeight.w800),
-                        ),
-                      ),
-                      const SizedBox(width: 4),
-                      const Text(
-                        'ŞEHİR',
-                        style: TextStyle(
-                          color: _teal,
-                          fontSize: 13,
-                          fontWeight: FontWeight.w800,
+                          style: TextStyle(
+                            color: AppBrand.ink,
+                            fontSize: 22,
+                            fontWeight: FontWeight.w800,
+                          ),
                         ),
                       ),
                     ],
                   ),
-                  const SizedBox(height: 8),
-                  TextField(
-                    controller: _searchController,
-                    onChanged: (value) => setState(() {
-                      _search = value;
-                      _selected = null;
-                    }),
-                    decoration: InputDecoration(
-                      hintText: 'Mahalle, sokak veya sorun ara...',
-                      hintStyle: const TextStyle(fontSize: 13),
-                      prefixIcon: const Icon(Icons.search_rounded),
-                      isDense: true,
-                      filled: true,
-                      fillColor: Colors.white,
-                      border: OutlineInputBorder(
-                        borderRadius: BorderRadius.circular(12),
-                      ),
-                    ),
-                  ),
-                  const SizedBox(height: 10),
-                  Row(
-                    children: [
-                      for (final status in _ReportStatus.values)
-                        Expanded(
-                          child: Padding(
-                            padding: EdgeInsets.only(
-                              right: status == _ReportStatus.resolved ? 0 : 5,
+                  const SizedBox(height: 6),
+                  Padding(
+                    padding: const EdgeInsets.only(left: 8),
+                    child: Column(
+                      children: [
+                        TextField(
+                          controller: _searchController,
+                          onChanged: (value) => setState(() {
+                            _search = value;
+                            _selected = null;
+                          }),
+                          decoration: InputDecoration(
+                            hintText: 'Mahalle, sokak veya sorun ara',
+                            hintStyle: const TextStyle(
+                              fontSize: 14,
+                              color: AppBrand.muted,
                             ),
-                            child: _StatusFilter(
-                              status: status,
-                              count: _reports
-                                  .where((report) => report.status == status)
-                                  .length,
-                              selected: _enabled.contains(status),
-                              onTap: () => setState(() {
-                                if (!_enabled.add(status)) {
-                                  _enabled.remove(status);
-                                }
-                                if (_selected?.status == status &&
-                                    !_enabled.contains(status)) {
-                                  _selected = null;
-                                }
-                              }),
+                            prefixIcon: const Icon(
+                              Icons.search_rounded,
+                              color: AppBrand.muted,
+                            ),
+                            isDense: true,
+                            filled: true,
+                            fillColor: AppBrand.card,
+                            border: OutlineInputBorder(
+                              borderRadius: BorderRadius.circular(16),
+                            ),
+                            enabledBorder: OutlineInputBorder(
+                              borderRadius: BorderRadius.circular(16),
+                              borderSide: const BorderSide(
+                                color: AppBrand.cardBorder,
+                              ),
                             ),
                           ),
                         ),
-                    ],
+                        const SizedBox(height: 10),
+                        Row(
+                          children: [
+                            for (final status in _ReportStatus.values)
+                              Expanded(
+                                child: Padding(
+                                  padding: EdgeInsets.only(
+                                    right: status == _ReportStatus.resolved
+                                        ? 0
+                                        : 5,
+                                  ),
+                                  child: _StatusFilter(
+                                    status: status,
+                                    count: _reports
+                                        .where(
+                                          (report) => report.status == status,
+                                        )
+                                        .length,
+                                    selected: _enabled.contains(status),
+                                    onTap: () => setState(() {
+                                      if (!_enabled.add(status)) {
+                                        _enabled.remove(status);
+                                      }
+                                      if (_selected?.status == status &&
+                                          !_enabled.contains(status)) {
+                                        _selected = null;
+                                      }
+                                    }),
+                                  ),
+                                ),
+                              ),
+                          ],
+                        ),
+                      ],
+                    ),
                   ),
                 ],
               ),
@@ -430,24 +449,35 @@ class _CitizenMapScreenState extends State<CitizenMapScreen> {
                         ),
                       ),
                       const Positioned(
-                        left: 10,
-                        top: 10,
+                        left: 12,
+                        top: 12,
                         child: DecoratedBox(
                           decoration: BoxDecoration(
                             color: Color(0xEEFFFFFF),
-                            borderRadius: BorderRadius.all(Radius.circular(8)),
+                            borderRadius: BorderRadius.all(Radius.circular(20)),
                           ),
                           child: Padding(
                             padding: EdgeInsets.symmetric(
-                              horizontal: 8,
+                              horizontal: 10,
                               vertical: 5,
                             ),
-                            child: Text(
-                              'Örnek harita ve veriler',
-                              style: TextStyle(
-                                fontSize: 10,
-                                color: Color(0xFF46635F),
-                              ),
+                            child: Row(
+                              mainAxisSize: MainAxisSize.min,
+                              children: [
+                                Icon(
+                                  Icons.info_outline_rounded,
+                                  size: 14,
+                                  color: AppBrand.muted,
+                                ),
+                                SizedBox(width: 4),
+                                Text(
+                                  'Örnek harita ve veriler',
+                                  style: TextStyle(
+                                    fontSize: 11,
+                                    color: AppBrand.muted,
+                                  ),
+                                ),
+                              ],
                             ),
                           ),
                         ),
@@ -603,19 +633,15 @@ class _StatusFilter extends StatelessWidget {
     selected: selected,
     label: '${status.label}, $count örnek kayıt',
     child: Material(
-      color: selected
-          ? status.color.withValues(alpha: .14)
-          : const Color(0xFFF5F6F6),
+      color: selected ? status.color.withValues(alpha: .12) : AppBrand.card,
       shape: StadiumBorder(
-        side: BorderSide(
-          color: selected ? status.color : const Color(0xFFCCD5D4),
-        ),
+        side: BorderSide(color: selected ? status.color : AppBrand.cardBorder),
       ),
       child: InkWell(
         onTap: onTap,
         customBorder: const StadiumBorder(),
         child: Container(
-          height: 42,
+          height: 40,
           padding: const EdgeInsets.symmetric(horizontal: 4),
           child: FittedBox(
             fit: BoxFit.scaleDown,
@@ -625,7 +651,7 @@ class _StatusFilter extends StatelessWidget {
                 Icon(
                   selected ? Icons.check_circle : Icons.circle,
                   size: 16,
-                  color: selected ? status.color : const Color(0xFFBFC9C8),
+                  color: selected ? status.color : AppBrand.cardBorder,
                 ),
                 const SizedBox(width: 4),
                 Text(
@@ -633,7 +659,7 @@ class _StatusFilter extends StatelessWidget {
                   style: TextStyle(
                     fontSize: 12,
                     fontWeight: selected ? FontWeight.w700 : FontWeight.w400,
-                    color: selected ? Colors.black87 : Colors.black54,
+                    color: selected ? AppBrand.ink : AppBrand.muted,
                   ),
                 ),
               ],
@@ -668,158 +694,149 @@ class _ReportCard extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final resolved = report.status == _ReportStatus.resolved;
+    final count = report.count + ((resolved ? liked : supported) ? 1 : 0);
+    final buttonStyle = OutlinedButton.styleFrom(
+      minimumSize: const Size(0, 44),
+      padding: const EdgeInsets.symmetric(horizontal: 6),
+      foregroundColor: _teal,
+      side: const BorderSide(color: AppBrand.cardBorder),
+      shape: const StadiumBorder(),
+    );
     return Material(
-      color: Colors.white,
-      elevation: 8,
-      borderRadius: const BorderRadius.vertical(top: Radius.circular(22)),
+      color: AppBrand.card,
+      elevation: 10,
+      shadowColor: Colors.black26,
+      borderRadius: const BorderRadius.vertical(top: Radius.circular(24)),
       child: Padding(
-        padding: const EdgeInsets.fromLTRB(16, 8, 16, 12),
+        padding: const EdgeInsets.fromLTRB(18, 8, 10, 14),
         child: Column(
           mainAxisSize: MainAxisSize.min,
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
             Center(
               child: Container(
-                width: 44,
+                width: 40,
                 height: 4,
                 decoration: BoxDecoration(
-                  color: const Color(0xFFBAC6C5),
+                  color: AppBrand.cardBorder,
                   borderRadius: BorderRadius.circular(4),
                 ),
               ),
             ),
             Row(
               children: [
-                Expanded(
-                  child: Text(
-                    report.address,
-                    style: const TextStyle(
-                      fontSize: 16,
-                      fontWeight: FontWeight.w800,
-                    ),
-                  ),
-                ),
-                Container(
-                  padding: const EdgeInsets.symmetric(
-                    horizontal: 8,
-                    vertical: 5,
-                  ),
-                  decoration: BoxDecoration(
-                    color: report.status.color.withValues(alpha: .14),
-                    borderRadius: BorderRadius.circular(20),
-                  ),
-                  child: Text(
-                    report.status.label,
-                    style: TextStyle(
-                      color: report.status.color,
-                      fontSize: 11,
-                      fontWeight: FontWeight.w700,
-                    ),
-                  ),
-                ),
+                ReportStatusChip(report.status.label),
+                const Spacer(),
                 IconButton(
                   tooltip: 'Kartı kapat',
                   visualDensity: VisualDensity.compact,
                   onPressed: onClose,
-                  icon: const Icon(Icons.close, size: 19),
+                  icon: const Icon(Icons.close, size: 20),
                 ),
               ],
             ),
-            Text(
-              report.title,
-              style: const TextStyle(fontSize: 17, fontWeight: FontWeight.w700),
-            ),
-            const SizedBox(height: 3),
-            const Text(
-              'Örnek kayıt · mesafe hesaplanmadı',
-              style: TextStyle(fontSize: 11, color: Color(0xFF627576)),
-            ),
-            const SizedBox(height: 9),
-            if (resolved)
-              Row(
-                children: [
-                  Expanded(
-                    child: FilledButton.tonal(
-                      onPressed: onDetails,
-                      style: FilledButton.styleFrom(
-                        visualDensity: VisualDensity.compact,
-                        padding: const EdgeInsets.symmetric(horizontal: 4),
-                      ),
-                      child: const FittedBox(child: Text('Çözümü Gör')),
-                    ),
-                  ),
-                  const SizedBox(width: 6),
-                  Expanded(
-                    child: OutlinedButton.icon(
-                      onPressed: onLike,
-                      style: OutlinedButton.styleFrom(
-                        visualDensity: VisualDensity.compact,
-                        padding: const EdgeInsets.symmetric(horizontal: 4),
-                      ),
-                      icon: Icon(
-                        liked ? Icons.favorite : Icons.favorite_border,
-                        size: 16,
-                        color: const Color(0xFFB83F43),
-                      ),
-                      label: Text('${report.count + (liked ? 1 : 0)}'),
-                    ),
-                  ),
-                  const SizedBox(width: 6),
-                  Expanded(
-                    child: OutlinedButton(
-                      onPressed: onDirections,
-                      style: OutlinedButton.styleFrom(
-                        visualDensity: VisualDensity.compact,
-                        padding: const EdgeInsets.symmetric(horizontal: 4),
-                      ),
-                      child: const FittedBox(child: Text('Yol Tarifi')),
-                    ),
-                  ),
-                ],
-              )
-            else
-              Wrap(
-                alignment: WrapAlignment.center,
-                spacing: 6,
-                runSpacing: 4,
-                crossAxisAlignment: WrapCrossAlignment.center,
+            Padding(
+              padding: const EdgeInsets.only(right: 8),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
                   Text(
-                    '${report.count + (supported ? 1 : 0)} destekçi',
-                    style: const TextStyle(fontSize: 12),
-                  ),
-                  FilledButton.tonal(
-                    onPressed: onSupport,
-                    style: FilledButton.styleFrom(
-                      visualDensity: VisualDensity.compact,
-                    ),
-                    child: Text(
-                      supported ? 'Desteklendi' : '▲ Destekle',
-                      style: const TextStyle(fontSize: 11),
+                    report.title,
+                    style: const TextStyle(
+                      color: AppBrand.ink,
+                      fontSize: 18,
+                      fontWeight: FontWeight.w800,
                     ),
                   ),
-                  OutlinedButton(
-                    onPressed: onDirections,
-                    style: OutlinedButton.styleFrom(
-                      visualDensity: VisualDensity.compact,
-                    ),
-                    child: const Text(
-                      'Yol Tarifi',
-                      style: TextStyle(fontSize: 11),
-                    ),
+                  const SizedBox(height: 4),
+                  Row(
+                    children: [
+                      const Icon(
+                        Icons.location_on_outlined,
+                        size: 16,
+                        color: AppBrand.muted,
+                      ),
+                      const SizedBox(width: 3),
+                      Expanded(
+                        child: Text(
+                          report.address,
+                          style: const TextStyle(
+                            color: AppBrand.muted,
+                            fontSize: 13,
+                          ),
+                        ),
+                      ),
+                      Icon(
+                        resolved ? Icons.favorite : Icons.thumb_up_alt,
+                        size: 14,
+                        color: AppBrand.muted,
+                      ),
+                      const SizedBox(width: 4),
+                      Text(
+                        resolved ? '$count beğeni' : '$count destekçi',
+                        style: const TextStyle(
+                          color: AppBrand.muted,
+                          fontSize: 13,
+                        ),
+                      ),
+                    ],
                   ),
-                  TextButton(
-                    onPressed: onDetails,
-                    style: TextButton.styleFrom(
-                      visualDensity: VisualDensity.compact,
-                    ),
-                    child: const Text(
-                      'Detaya Git ›',
-                      style: TextStyle(fontSize: 11),
-                    ),
+                  const SizedBox(height: 14),
+                  Row(
+                    children: [
+                      Expanded(
+                        child: OutlinedButton.icon(
+                          onPressed: resolved ? onLike : onSupport,
+                          style: buttonStyle,
+                          icon: Icon(
+                            resolved
+                                ? (liked
+                                      ? Icons.favorite
+                                      : Icons.favorite_border)
+                                : (supported
+                                      ? Icons.thumb_up_alt
+                                      : Icons.thumb_up_alt_outlined),
+                            size: 17,
+                            color: resolved ? const Color(0xFFB83F43) : _teal,
+                          ),
+                          label: FittedBox(
+                            child: Text(
+                              resolved
+                                  ? (liked ? 'Beğenildi' : 'Beğen')
+                                  : (supported ? 'Desteklendi' : 'Destekle'),
+                            ),
+                          ),
+                        ),
+                      ),
+                      const SizedBox(width: 8),
+                      Expanded(
+                        child: OutlinedButton.icon(
+                          onPressed: onDirections,
+                          style: buttonStyle,
+                          icon: const Icon(Icons.directions_outlined, size: 17),
+                          label: const FittedBox(child: Text('Yol Tarifi')),
+                        ),
+                      ),
+                      const SizedBox(width: 8),
+                      Expanded(
+                        child: FilledButton(
+                          onPressed: onDetails,
+                          style: FilledButton.styleFrom(
+                            backgroundColor: _teal,
+                            minimumSize: const Size(0, 44),
+                            padding: const EdgeInsets.symmetric(horizontal: 6),
+                            shape: const StadiumBorder(),
+                          ),
+                          child: FittedBox(
+                            child: Text(resolved ? 'Çözümü Gör' : 'Detaylar'),
+                          ),
+                        ),
+                      ),
+                    ],
                   ),
                 ],
               ),
+            ),
           ],
         ),
       ),
