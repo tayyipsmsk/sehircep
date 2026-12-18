@@ -40,7 +40,7 @@ void main() {
     addTearDown(tester.view.resetPhysicalSize);
     addTearDown(tester.view.resetDevicePixelRatio);
     await tester.pumpWidget(const MaterialApp(home: CitizenHomeScreen()));
-    expect(find.text('Hava Durumu'), findsOneWidget);
+    expect(find.text('Şehriniz'), findsOneWidget);
     expect(find.text('Şehirdeki Gelişmeler'), findsOneWidget);
     expect(
       find.byWidgetPredicate(

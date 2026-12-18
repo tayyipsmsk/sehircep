@@ -1,0 +1,12 @@
+{
+  "version": "2.0.0",
+  "tasks": [
+    {
+      "label": "iPhone 17 Pro simülatörünü aç",
+      "type": "shell",
+      "command": "xcrun simctl bootstatus 'iPhone 17 Pro' -b && open -b com.apple.dt.Devices",
+      "presentation": { "reveal": "silent" },
+      "problemMatcher": []
+    }
+  ]
+}

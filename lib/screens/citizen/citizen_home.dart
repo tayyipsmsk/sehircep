@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:flutter/rendering.dart';
 
 import 'package:kentbag/screens/citizen/citizen_map.dart';
 import 'package:kentbag/screens/citizen/city_stories.dart';
@@ -167,157 +168,197 @@ class _CitizenHomeScreenState extends State<CitizenHomeScreen> {
       drawer: _CitizenDrawer(user: user, onFeature: _openFeature),
       body: SafeArea(
         child: Builder(
-          builder: (context) => ListView(
-            padding: const EdgeInsets.fromLTRB(20, 8, 20, 24),
-            children: [
-              Row(
-                children: [
-                  IconButton(
-                    tooltip: 'Menüyü aç',
-                    onPressed: () => Scaffold.of(context).openDrawer(),
-                    icon: const Icon(Icons.menu_rounded, size: 28),
-                  ),
-                  const SmartCityLogo(size: 26),
-                  const SizedBox(width: 8),
-                  const Expanded(
-                    child: Text(
-                      AppBrand.appName,
-                      maxLines: 1,
-                      overflow: TextOverflow.ellipsis,
-                      style: TextStyle(
-                        color: _teal,
-                        fontSize: 20,
-                        fontWeight: FontWeight.w800,
-                      ),
-                    ),
-                  ),
-                  IconButton(
-                    tooltip: 'Bildirimler',
-                    onPressed: _openNotifications,
-                    icon: const Icon(Icons.notifications_none_rounded),
-                  ),
-                  IconButton(
-                    tooltip: 'Profil',
-                    onPressed: _profile,
-                    icon: CircleAvatar(
-                      radius: 18,
-                      backgroundColor: const Color(0xFFD9E5E5),
-                      foregroundColor: const Color(0xFF18282A),
-                      child: user == null
-                          ? const Icon(Icons.person_outline_rounded, size: 20)
-                          : Text(
-                              initialsOf(user.name),
-                              style: const TextStyle(
-                                fontWeight: FontWeight.w700,
+          // Sayfa tek ekrana sığar: haber kartı kalan boşluğu doldurur.
+          // Ekran çok kısaysa (küçük telefon, büyük yazı boyutu) içerik
+          // kesilmesin diye sayfa kaydırılabilir olur.
+          builder: (context) => CustomScrollView(
+            primary: false,
+            slivers: [
+              SliverFillRemaining(
+                hasScrollBody: false,
+                child: Padding(
+                  padding: const EdgeInsets.fromLTRB(20, 4, 20, 14),
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.stretch,
+                    children: [
+                      Row(
+                        children: [
+                          IconButton(
+                            tooltip: 'Menüyü aç',
+                            onPressed: () => Scaffold.of(context).openDrawer(),
+                            icon: const Icon(Icons.menu_rounded, size: 28),
+                          ),
+                          const SmartCityLogo(size: 26),
+                          const SizedBox(width: 8),
+                          const Expanded(
+                            child: Text(
+                              AppBrand.appName,
+                              maxLines: 1,
+                              overflow: TextOverflow.ellipsis,
+                              style: TextStyle(
+                                color: _teal,
+                                fontSize: 20,
+                                fontWeight: FontWeight.w800,
                               ),
                             ),
-                    ),
-                  ),
-                ],
-              ),
-              const SizedBox(height: 8),
-              Text(
-                user == null
-                    ? 'Hoş geldiniz'
-                    : '${greetingFor(now)}, ${user.name.split(' ').first}',
-                style: Theme.of(context).textTheme.headlineMedium?.copyWith(
-                  color: AppBrand.ink,
-                  fontWeight: FontWeight.w800,
-                ),
-              ),
-              const SizedBox(height: 2),
-              Text(
-                longDate(now),
-                style: const TextStyle(color: AppBrand.muted, fontSize: 14),
-              ),
-              const SizedBox(height: 22),
-              Row(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  Expanded(
-                    child: _StoryButton(
-                      icon: Icons.water_drop_outlined,
-                      label: 'Su Kesintisi',
-                      storyIndex: 0,
-                      onTap: () => _openStory(0),
-                    ),
-                  ),
-                  Expanded(
-                    child: _StoryButton(
-                      icon: Icons.medical_services_outlined,
-                      label: 'Nöbetçi Eczane',
-                      storyIndex: 1,
-                      onTap: () => _openStory(1),
-                    ),
-                  ),
-                  Expanded(
-                    child: _StoryButton(
-                      icon: Icons.groups_outlined,
-                      label: 'Toplanma',
-                      storyIndex: 2,
-                      onTap: () => _openStory(2),
-                    ),
-                  ),
-                  Expanded(
-                    child: _StoryButton(
-                      icon: Icons.volunteer_activism_outlined,
-                      label: 'Vefat İlanı',
-                      storyIndex: 3,
-                      onTap: () => _openStory(3),
-                    ),
-                  ),
-                ],
-              ),
-              const SizedBox(height: 24),
-              const _WeatherCard(),
-              const SizedBox(height: 24),
-              const _SectionHeading('Şehirdeki Gelişmeler'),
-              const SizedBox(height: 12),
-              SizedBox(
-                height: 220,
-                child: PageView.builder(
-                  controller: _pageController,
-                  onPageChanged: (index) => setState(() => _newsIndex = index),
-                  itemCount: _news.length,
-                  itemBuilder: (context, index) {
-                    final (title, category, icon, color) = _news[index];
-                    return Padding(
-                      padding: const EdgeInsets.only(right: 9),
-                      child: _CityNewsCard(
-                        title: title,
-                        category: category,
-                        icon: icon,
-                        color: color,
-                        imageAsset: index == 0
-                            ? 'assets/images/city_park.png'
-                            : null,
-                        onTap: () => _later('Haber detayı'),
+                          ),
+                          IconButton(
+                            tooltip: 'Bildirimler',
+                            onPressed: _openNotifications,
+                            icon: const Icon(Icons.notifications_none_rounded),
+                          ),
+                          IconButton(
+                            tooltip: 'Profil',
+                            onPressed: _profile,
+                            icon: CircleAvatar(
+                              radius: 18,
+                              backgroundColor: const Color(0xFFD9E5E5),
+                              foregroundColor: const Color(0xFF18282A),
+                              child: user == null
+                                  ? const Icon(
+                                      Icons.person_outline_rounded,
+                                      size: 20,
+                                    )
+                                  : Text(
+                                      initialsOf(user.name),
+                                      style: const TextStyle(
+                                        fontWeight: FontWeight.w700,
+                                      ),
+                                    ),
+                            ),
+                          ),
+                        ],
                       ),
-                    );
-                  },
-                ),
-              ),
-              const SizedBox(height: 10),
-              Row(
-                mainAxisAlignment: MainAxisAlignment.center,
-                children: List.generate(
-                  _news.length,
-                  (index) => AnimatedContainer(
-                    duration: const Duration(milliseconds: 180),
-                    margin: const EdgeInsets.symmetric(horizontal: 3),
-                    width: _newsIndex == index ? 22 : 8,
-                    height: 8,
-                    decoration: BoxDecoration(
-                      color: _newsIndex == index
-                          ? _teal
-                          : const Color(0xFFB3C0C0),
-                      borderRadius: BorderRadius.circular(8),
-                    ),
+                      const SizedBox(height: 4),
+                      Row(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          Expanded(
+                            child: Column(
+                              crossAxisAlignment: CrossAxisAlignment.start,
+                              children: [
+                                Text(
+                                  user == null
+                                      ? 'Hoş geldiniz'
+                                      : '${greetingFor(now)}, '
+                                            '${user.name.split(' ').first}',
+                                  style: Theme.of(context)
+                                      .textTheme
+                                      .headlineMedium
+                                      ?.copyWith(
+                                        color: AppBrand.ink,
+                                        fontWeight: FontWeight.w800,
+                                      ),
+                                ),
+                                const SizedBox(height: 2),
+                                Text(
+                                  longDate(now),
+                                  style: const TextStyle(
+                                    color: AppBrand.muted,
+                                    fontSize: 14,
+                                  ),
+                                ),
+                              ],
+                            ),
+                          ),
+                          const SizedBox(width: 12),
+                          const _WeatherBadge(),
+                        ],
+                      ),
+                      const SizedBox(height: 18),
+                      Row(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          Expanded(
+                            child: _StoryButton(
+                              icon: Icons.water_drop_outlined,
+                              label: 'Su Kesintisi',
+                              storyIndex: 0,
+                              onTap: () => _openStory(0),
+                            ),
+                          ),
+                          Expanded(
+                            child: _StoryButton(
+                              icon: Icons.medical_services_outlined,
+                              label: 'Nöbetçi Eczane',
+                              storyIndex: 1,
+                              onTap: () => _openStory(1),
+                            ),
+                          ),
+                          Expanded(
+                            child: _StoryButton(
+                              icon: Icons.groups_outlined,
+                              label: 'Toplanma',
+                              storyIndex: 2,
+                              onTap: () => _openStory(2),
+                            ),
+                          ),
+                          Expanded(
+                            child: _StoryButton(
+                              icon: Icons.volunteer_activism_outlined,
+                              label: 'Vefat İlanı',
+                              storyIndex: 3,
+                              onTap: () => _openStory(3),
+                            ),
+                          ),
+                        ],
+                      ),
+                      const SizedBox(height: 22),
+                      const _SectionHeading('Şehirdeki Gelişmeler'),
+                      const SizedBox(height: 12),
+                      Expanded(
+                        child: _MinIntrinsicHeight(
+                          height: _newsMinHeight,
+                          child: PageView.builder(
+                            controller: _pageController,
+                            onPageChanged: (index) =>
+                                setState(() => _newsIndex = index),
+                            itemCount: _news.length,
+                            itemBuilder: (context, index) {
+                              final (title, category, icon, color) =
+                                  _news[index];
+                              return Padding(
+                                padding: const EdgeInsets.only(right: 9),
+                                child: _CityNewsCard(
+                                  title: title,
+                                  category: category,
+                                  icon: icon,
+                                  color: color,
+                                  imageAsset: index == 0
+                                      ? 'assets/images/city_park.png'
+                                      : null,
+                                  onTap: () => _later('Haber detayı'),
+                                ),
+                              );
+                            },
+                          ),
+                        ),
+                      ),
+                      const SizedBox(height: 10),
+                      Row(
+                        mainAxisAlignment: MainAxisAlignment.center,
+                        children: List.generate(
+                          _news.length,
+                          (index) => AnimatedContainer(
+                            duration: const Duration(milliseconds: 180),
+                            margin: const EdgeInsets.symmetric(horizontal: 3),
+                            width: _newsIndex == index ? 22 : 8,
+                            height: 8,
+                            decoration: BoxDecoration(
+                              color: _newsIndex == index
+                                  ? _teal
+                                  : const Color(0xFFB3C0C0),
+                              borderRadius: BorderRadius.circular(8),
+                            ),
+                          ),
+                        ),
+                      ),
+                      const SizedBox(height: 18),
+                      const _MarketTicker(),
+                    ],
                   ),
                 ),
               ),
-              const SizedBox(height: 22),
-              const _MarketTicker(),
             ],
           ),
         ),
@@ -562,46 +603,34 @@ class _StoryButton extends StatelessWidget {
   );
 }
 
-class _WeatherCard extends StatelessWidget {
-  const _WeatherCard();
+/// Selamlamanın yanındaki kısa hava durumu; değer veri adımında gelecek.
+class _WeatherBadge extends StatelessWidget {
+  const _WeatherBadge();
 
   @override
-  Widget build(BuildContext context) => Container(
-    padding: const EdgeInsets.all(14),
-    decoration: _cardDecoration,
-    child: const Row(
-      children: [
-        _TintedIcon(Icons.wb_cloudy_outlined),
-        SizedBox(width: 12),
-        Expanded(
-          child: Column(
+  Widget build(BuildContext context) => Semantics(
+    label: 'Hava durumu, ${AppBrand.cityName}',
+    child: Container(
+      padding: const EdgeInsets.fromLTRB(8, 8, 12, 8),
+      decoration: _cardDecoration,
+      child: const Row(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          Icon(Icons.wb_cloudy_outlined, color: _teal, size: 26),
+          SizedBox(width: 8),
+          Column(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
-              Text(
-                'Hava Durumu',
-                style: TextStyle(
-                  color: AppBrand.ink,
-                  fontSize: 15,
-                  fontWeight: FontWeight.w800,
-                ),
-              ),
-              SizedBox(height: 3),
+              _ValuePlaceholder(width: 34, height: 16),
+              SizedBox(height: 5),
               Text(
                 AppBrand.cityName,
-                style: TextStyle(fontSize: 12, color: AppBrand.muted),
+                style: TextStyle(fontSize: 11, color: AppBrand.muted),
               ),
             ],
           ),
-        ),
-        Column(
-          crossAxisAlignment: CrossAxisAlignment.end,
-          children: [
-            _ValuePlaceholder(width: 46, height: 20),
-            SizedBox(height: 6),
-            _ValuePlaceholder(width: 70, height: 10),
-          ],
-        ),
-      ],
+        ],
+      ),
     ),
   );
 }
@@ -637,38 +666,46 @@ class _MarketTicker extends StatelessWidget {
           ),
         ),
         const SizedBox(height: 10),
-        SingleChildScrollView(
-          scrollDirection: Axis.horizontal,
+        Padding(
+          padding: const EdgeInsets.only(right: 14),
           child: Row(
             children: [
-              for (final label in ['USD', 'EUR', 'Gram Altın', 'Gram Gümüş'])
-                Container(
-                  margin: const EdgeInsets.only(right: 8),
-                  padding: const EdgeInsets.symmetric(
-                    horizontal: 12,
-                    vertical: 8,
+              for (final (index, label) in const [
+                'USD',
+                'EUR',
+                'Gram Altın',
+                'Gram Gümüş',
+              ].indexed) ...[
+                if (index > 0)
+                  Container(
+                    width: 1,
+                    height: 30,
+                    margin: const EdgeInsets.symmetric(horizontal: 10),
+                    color: AppBrand.cardBorder,
                   ),
-                  decoration: BoxDecoration(
-                    color: AppBrand.background,
-                    borderRadius: BorderRadius.circular(12),
-                  ),
+                Expanded(
                   child: Column(
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
-                      Text(
-                        label,
-                        style: const TextStyle(
-                          color: AppBrand.muted,
-                          fontSize: 11,
-                          fontWeight: FontWeight.w600,
+                      FittedBox(
+                        fit: BoxFit.scaleDown,
+                        alignment: Alignment.centerLeft,
+                        child: Text(
+                          label,
+                          maxLines: 1,
+                          style: const TextStyle(
+                            color: AppBrand.muted,
+                            fontSize: 11,
+                            fontWeight: FontWeight.w600,
+                          ),
                         ),
                       ),
                       const SizedBox(height: 6),
-                      const _ValuePlaceholder(width: 52, height: 12),
+                      const _ValuePlaceholder(width: 40, height: 12),
                     ],
                   ),
                 ),
-              const SizedBox(width: 6),
+              ],
             ],
           ),
         ),
@@ -677,28 +714,53 @@ class _MarketTicker extends StatelessWidget {
   );
 }
 
+/// Haber kaydırıcısının en az alacağı yükseklik. Sayfa bu değere göre
+/// içeriğin ekrana sığıp sığmadığına, yani kaydırma gerekip gerekmediğine
+/// karar verir.
+const _newsMinHeight = 190.0;
+
+/// Kaydırıcı gibi kendi boyunu bildiremeyen bir öğeye sabit bir en küçük
+/// yükseklik bildirir; asıl boyu yine de bulunduğu alana göre belirlenir.
+class _MinIntrinsicHeight extends SingleChildRenderObjectWidget {
+  const _MinIntrinsicHeight({required this.height, required super.child});
+  final double height;
+
+  @override
+  RenderObject createRenderObject(BuildContext context) =>
+      _RenderMinIntrinsicHeight(height);
+
+  @override
+  void updateRenderObject(
+    BuildContext context,
+    _RenderMinIntrinsicHeight renderObject,
+  ) => renderObject.height = height;
+}
+
+class _RenderMinIntrinsicHeight extends RenderProxyBox {
+  _RenderMinIntrinsicHeight(this._height);
+  double _height;
+  set height(double value) {
+    if (value == _height) return;
+    _height = value;
+    markNeedsLayout();
+  }
+
+  @override
+  double computeMinIntrinsicHeight(double width) => _height;
+  @override
+  double computeMaxIntrinsicHeight(double width) => _height;
+  @override
+  double computeMinIntrinsicWidth(double height) => 0;
+  @override
+  double computeMaxIntrinsicWidth(double height) => 0;
+}
+
 final _cardDecoration = BoxDecoration(
   color: AppBrand.card,
   borderRadius: BorderRadius.circular(16),
   border: Border.all(color: AppBrand.cardBorder),
 );
 
-class _TintedIcon extends StatelessWidget {
-  const _TintedIcon(this.icon);
-  final IconData icon;
-  @override
-  Widget build(BuildContext context) => Container(
-    width: 44,
-    height: 44,
-    decoration: BoxDecoration(
-      color: AppBrand.softTint,
-      borderRadius: BorderRadius.circular(13),
-    ),
-    child: Icon(icon, color: _teal, size: 24),
-  );
-}
-
-/// Değer henüz gelmediğinde gösterilen yükleniyor çubuğu.
 class _ValuePlaceholder extends StatelessWidget {
   const _ValuePlaceholder({required this.width, required this.height});
   final double width;

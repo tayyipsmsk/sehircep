@@ -1,0 +1,26 @@
+{
+  "version": "0.2.0",
+  "configurations": [
+    {
+      "name": "ŞehirCep · iPhone 17 Pro (simülatör)",
+      "type": "dart",
+      "request": "launch",
+      "program": "lib/main.dart",
+      "deviceId": "iPhone 17 Pro",
+      "preLaunchTask": "iPhone 17 Pro simülatörünü aç"
+    },
+    {
+      "name": "ŞehirCep · Bağlı telefon",
+      "type": "dart",
+      "request": "launch",
+      "program": "lib/main.dart"
+    },
+    {
+      "name": "ŞehirCep · macOS penceresi",
+      "type": "dart",
+      "request": "launch",
+      "program": "lib/main.dart",
+      "deviceId": "macos"
+    }
+  ]
+}
