@@ -117,6 +117,9 @@ class _UnitHome extends StatelessWidget {
     // Kısa ekranda ya da büyük yazıda sayfanın tamamı kayar; normalde
     // üst bölüm sabit kalır, yalnızca son işlemler kendi alanında kayar.
     final short = media.size.height / media.textScaler.scale(1) < 640;
+    final pending =
+        _count(OperationStatus.received) +
+        _count(OperationStatus.awaitingApproval);
 
     final top = <Widget>[
       const SizedBox(height: 4),
@@ -130,20 +133,39 @@ class _UnitHome extends StatelessWidget {
         ),
       ),
       SizedBox(height: short ? 12 : 18),
-      _PendingCard(
-        assign: _count(OperationStatus.received),
-        approval: _count(OperationStatus.awaitingApproval),
+      StaffHighlightCard(
         compact: short,
-        onAssign: () => _showRecords(
-          context,
-          'Atama Bekleyen',
-          status: OperationStatus.received,
-        ),
-        onApproval: () => _showRecords(
-          context,
-          'Onay Bekleyen',
-          status: OperationStatus.awaitingApproval,
-        ),
+        icon: pending > 0
+            ? Icons.pending_actions_rounded
+            : Icons.task_alt_rounded,
+        title: pending > 0
+            ? 'Sizi bekleyen $pending iş'
+            : 'Bekleyen işiniz yok',
+        subtitle: pending > 0
+            ? 'Vatandaş talepleri yanıtınızı bekliyor.'
+            : 'Yeni talepler geldiğinde burada görünecek.',
+        tiles: [
+          StaffHighlightTile(
+            key: const ValueKey('pending-assign'),
+            count: _count(OperationStatus.received),
+            label: 'Atama Bekleyen',
+            onTap: () => _showRecords(
+              context,
+              'Atama Bekleyen',
+              status: OperationStatus.received,
+            ),
+          ),
+          StaffHighlightTile(
+            key: const ValueKey('pending-approval'),
+            count: _count(OperationStatus.awaitingApproval),
+            label: 'Onay Bekleyen',
+            onTap: () => _showRecords(
+              context,
+              'Onay Bekleyen',
+              status: OperationStatus.awaitingApproval,
+            ),
+          ),
+        ],
       ),
       SizedBox(height: short ? 10 : 14),
       StaffStatusStrip(
@@ -250,177 +272,4 @@ class _UnitHome extends StatelessWidget {
     );
     return content;
   }
-}
-
-/// Birim yöneticisinden iş bekleyen talepler: ekip ataması ve onay.
-class _PendingCard extends StatelessWidget {
-  const _PendingCard({
-    required this.assign,
-    required this.approval,
-    required this.compact,
-    required this.onAssign,
-    required this.onApproval,
-  });
-
-  final int assign;
-  final int approval;
-  final bool compact;
-  final VoidCallback onAssign;
-  final VoidCallback onApproval;
-
-  @override
-  Widget build(BuildContext context) {
-    final total = assign + approval;
-    return Container(
-      padding: EdgeInsets.all(compact ? 14 : 16),
-      decoration: BoxDecoration(
-        borderRadius: BorderRadius.circular(20),
-        gradient: const LinearGradient(
-          begin: Alignment.topLeft,
-          end: Alignment.bottomRight,
-          colors: [AppBrand.primaryDark, AppBrand.primary],
-        ),
-      ),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.stretch,
-        children: [
-          Row(
-            children: [
-              Container(
-                width: 40,
-                height: 40,
-                decoration: BoxDecoration(
-                  color: Colors.white.withValues(alpha: .16),
-                  borderRadius: BorderRadius.circular(12),
-                ),
-                child: Icon(
-                  total > 0
-                      ? Icons.pending_actions_rounded
-                      : Icons.task_alt_rounded,
-                  color: Colors.white,
-                  size: 22,
-                ),
-              ),
-              const SizedBox(width: 12),
-              Expanded(
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Text(
-                      total > 0
-                          ? 'Sizi bekleyen $total iş'
-                          : 'Bekleyen işiniz yok',
-                      style: const TextStyle(
-                        color: Colors.white,
-                        fontSize: 17,
-                        fontWeight: FontWeight.w800,
-                      ),
-                    ),
-                    const SizedBox(height: 2),
-                    Text(
-                      total > 0
-                          ? 'Vatandaş talepleri yanıtınızı bekliyor.'
-                          : 'Yeni talepler geldiğinde burada görünecek.',
-                      style: TextStyle(
-                        color: Colors.white.withValues(alpha: .82),
-                        fontSize: 12.5,
-                      ),
-                    ),
-                  ],
-                ),
-              ),
-            ],
-          ),
-          SizedBox(height: compact ? 10 : 14),
-          Row(
-            children: [
-              Expanded(
-                child: _PendingTile(
-                  key: const ValueKey('pending-assign'),
-                  count: assign,
-                  label: 'Atama Bekleyen',
-                  compact: compact,
-                  onTap: onAssign,
-                ),
-              ),
-              const SizedBox(width: 10),
-              Expanded(
-                child: _PendingTile(
-                  key: const ValueKey('pending-approval'),
-                  count: approval,
-                  label: 'Onay Bekleyen',
-                  compact: compact,
-                  onTap: onApproval,
-                ),
-              ),
-            ],
-          ),
-        ],
-      ),
-    );
-  }
-}
-
-class _PendingTile extends StatelessWidget {
-  const _PendingTile({
-    super.key,
-    required this.count,
-    required this.label,
-    required this.compact,
-    required this.onTap,
-  });
-
-  final int count;
-  final String label;
-  final bool compact;
-  final VoidCallback onTap;
-
-  @override
-  Widget build(BuildContext context) => Material(
-    color: Colors.white.withValues(alpha: .13),
-    borderRadius: BorderRadius.circular(14),
-    clipBehavior: Clip.antiAlias,
-    child: InkWell(
-      onTap: onTap,
-      child: Padding(
-        padding: EdgeInsets.fromLTRB(12, compact ? 8 : 10, 6, compact ? 8 : 10),
-        child: Row(
-          children: [
-            Expanded(
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  Text(
-                    '$count',
-                    style: TextStyle(
-                      color: Colors.white,
-                      fontSize: compact ? 19 : 22,
-                      height: 1.1,
-                      fontWeight: FontWeight.w800,
-                    ),
-                  ),
-                  const SizedBox(height: 2),
-                  Text(
-                    label,
-                    maxLines: 1,
-                    overflow: TextOverflow.ellipsis,
-                    style: TextStyle(
-                      color: Colors.white.withValues(alpha: .9),
-                      fontSize: 12,
-                      fontWeight: FontWeight.w600,
-                    ),
-                  ),
-                ],
-              ),
-            ),
-            Icon(
-              Icons.chevron_right_rounded,
-              color: Colors.white.withValues(alpha: .85),
-              size: 20,
-            ),
-          ],
-        ),
-      ),
-    ),
-  );
 }

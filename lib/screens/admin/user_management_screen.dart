@@ -1,8 +1,14 @@
 import 'package:flutter/material.dart';
 
 import 'package:kentbag/core/access/access_rules.dart';
+import 'package:kentbag/core/search_text.dart';
+import 'package:kentbag/core/theme/app_brand.dart';
 import 'package:kentbag/providers/organization_store.dart';
+import 'package:kentbag/providers/session_store.dart' show initialsOf;
 import 'package:kentbag/screens/admin/admin_widgets.dart';
+import 'package:kentbag/widgets/app_surfaces.dart';
+
+const _passiveColor = Color(0xFFB3261E);
 
 /// Kullanıcı listesi: arama, role göre filtre, yeni kullanıcı ekleme.
 class UserManagementScreen extends StatefulWidget {
@@ -34,18 +40,13 @@ class _UserManagementScreenState extends State<UserManagementScreen> {
   Widget build(BuildContext context) {
     final allowed = widget.user.can(Permission.manageUsers);
     return Scaffold(
-      backgroundColor: adminPage,
-      appBar: AppBar(
-        backgroundColor: adminPage,
-        title: const Text('Kullanıcılar'),
-      ),
+      backgroundColor: AppBrand.background,
+      appBar: screenAppBar('Kullanıcılar'),
       floatingActionButton: allowed
-          ? FloatingActionButton.extended(
+          ? AdminAddButton(
+              icon: Icons.person_add_alt_1_rounded,
+              label: 'Yeni Kullanıcı',
               onPressed: _openForm,
-              backgroundColor: adminTeal,
-              foregroundColor: Colors.white,
-              icon: const Icon(Icons.person_add_alt_1_rounded),
-              label: const Text('Yeni Kullanıcı'),
             )
           : null,
       body: !allowed
@@ -53,75 +54,103 @@ class _UserManagementScreenState extends State<UserManagementScreen> {
           : ListenableBuilder(
               listenable: OrganizationStore.instance,
               builder: (context, _) {
-                final text = _query.trim().toLowerCase();
-                final users = OrganizationStore.instance.users.where((u) {
+                final all = OrganizationStore.instance.users;
+                final text = searchKey(_query);
+                final users = all.where((u) {
                   if (_roleFilter != null && u.role != _roleFilter) {
                     return false;
                   }
                   return text.isEmpty ||
-                      '${u.name} ${u.email} ${u.department ?? ''}'
-                          .toLowerCase()
+                      searchKey('${u.name} ${u.email} ${u.department ?? ''}')
                           .contains(text);
                 }).toList();
-                return ListView(
-                  padding: const EdgeInsets.fromLTRB(18, 8, 18, 96),
-                  children: [
-                    TextField(
-                      controller: _search,
-                      onChanged: (value) => setState(() => _query = value),
-                      decoration: InputDecoration(
-                        hintText: 'Ad, e-posta veya birim ara',
-                        prefixIcon: const Icon(Icons.search_rounded),
-                        border: OutlineInputBorder(
-                          borderRadius: BorderRadius.circular(14),
-                        ),
-                        contentPadding: const EdgeInsets.symmetric(
-                          horizontal: 14,
-                          vertical: 12,
-                        ),
-                      ),
-                    ),
-                    const SizedBox(height: 12),
-                    SingleChildScrollView(
-                      scrollDirection: Axis.horizontal,
-                      child: Row(
-                        children: [
-                          for (final role in <UserRole?>[
-                            null,
-                            ...UserRole.values,
-                          ])
-                            Padding(
-                              padding: const EdgeInsets.only(right: 8),
-                              child: ChoiceChip(
-                                label: Text(role?.label ?? 'Tümü'),
-                                selected: _roleFilter == role,
-                                onSelected: (_) =>
-                                    setState(() => _roleFilter = role),
+                return Center(
+                  child: ConstrainedBox(
+                    constraints: const BoxConstraints(maxWidth: 720),
+                    child: ListView(
+                      padding: const EdgeInsets.fromLTRB(18, 4, 18, 96),
+                      children: [
+                        TextField(
+                          controller: _search,
+                          onChanged: (value) => setState(() => _query = value),
+                          textInputAction: TextInputAction.search,
+                          decoration: InputDecoration(
+                            hintText: 'Ad, e-posta veya birim ara',
+                            prefixIcon: const Icon(Icons.search_rounded),
+                            suffixIcon: _query.isEmpty
+                                ? null
+                                : IconButton(
+                                    tooltip: 'Aramayı temizle',
+                                    onPressed: () {
+                                      _search.clear();
+                                      setState(() => _query = '');
+                                    },
+                                    icon: const Icon(Icons.close_rounded),
+                                  ),
+                            isDense: true,
+                            filled: true,
+                            fillColor: AppBrand.card,
+                            border: OutlineInputBorder(
+                              borderRadius: BorderRadius.circular(16),
+                            ),
+                            enabledBorder: OutlineInputBorder(
+                              borderRadius: BorderRadius.circular(16),
+                              borderSide: const BorderSide(
+                                color: AppBrand.cardBorder,
                               ),
                             ),
-                        ],
-                      ),
-                    ),
-                    const SizedBox(height: 14),
-                    Text(
-                      '${users.length} kullanıcı',
-                      style: const TextStyle(
-                        color: adminMuted,
-                        fontSize: 13,
-                        fontWeight: FontWeight.w600,
-                      ),
-                    ),
-                    const SizedBox(height: 10),
-                    if (users.isEmpty)
-                      const AdminEmptyNotice(
-                        'Bu filtrelere uygun kullanıcı bulunamadı.',
-                      )
-                    else
-                      for (final u in users) ...[
-                        _UserTile(user: u, onTap: () => _openForm(u)),
+                          ),
+                        ),
+                        const SizedBox(height: 12),
+                        SingleChildScrollView(
+                          scrollDirection: Axis.horizontal,
+                          child: Row(
+                            children: [
+                              for (final role in <UserRole?>[
+                                null,
+                                ...UserRole.values,
+                              ])
+                                Padding(
+                                  padding: const EdgeInsets.only(right: 8),
+                                  child: AppChoiceChip(
+                                    key: ValueKey(
+                                      'role-filter-${role?.name ?? 'all'}',
+                                    ),
+                                    label:
+                                        '${role?.label ?? 'Tümü'} '
+                                        '(${role == null ? all.length : all.where((u) => u.role == role).length})',
+                                    selected: _roleFilter == role,
+                                    onSelected: () =>
+                                        setState(() => _roleFilter = role),
+                                  ),
+                                ),
+                            ],
+                          ),
+                        ),
+                        const SizedBox(height: 14),
+                        Text(
+                          '${users.length} kullanıcı',
+                          style: const TextStyle(
+                            color: AppBrand.muted,
+                            fontSize: 13,
+                            fontWeight: FontWeight.w700,
+                          ),
+                        ),
                         const SizedBox(height: 10),
+                        if (users.isEmpty)
+                          const AdminEmptyNotice(
+                            icon: Icons.person_search_outlined,
+                            title: 'Kullanıcı bulunamadı',
+                            message: 'Aramayı veya rol seçimini değiştirmeyi deneyin.',
+                          )
+                        else
+                          for (final u in users) ...[
+                            _UserTile(user: u, onTap: () => _openForm(u)),
+                            const SizedBox(height: 10),
+                          ],
                       ],
-                  ],
+                    ),
+                  ),
                 );
               },
             ),
@@ -136,21 +165,20 @@ class _UserTile extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) => Material(
-    color: Colors.white,
-    borderRadius: BorderRadius.circular(16),
+    color: AppBrand.card,
+    clipBehavior: Clip.antiAlias,
+    shape: RoundedRectangleBorder(
+      borderRadius: BorderRadius.circular(16),
+      side: const BorderSide(color: AppBrand.cardBorder),
+    ),
     child: InkWell(
       key: ValueKey('user-${user.id}'),
       onTap: onTap,
-      borderRadius: BorderRadius.circular(16),
       child: Padding(
-        padding: const EdgeInsets.all(14),
+        padding: const EdgeInsets.fromLTRB(14, 14, 8, 14),
         child: Row(
           children: [
-            CircleAvatar(
-              backgroundColor: roleColor(user.role).withValues(alpha: .12),
-              foregroundColor: roleColor(user.role),
-              child: Icon(roleIcon(user.role), size: 20),
-            ),
+            AdminIcon(roleIcon(user.role), color: roleColor(user.role)),
             const SizedBox(width: 12),
             Expanded(
               child: Column(
@@ -159,7 +187,7 @@ class _UserTile extends StatelessWidget {
                   Text(
                     user.name,
                     style: TextStyle(
-                      color: user.active ? adminInk : adminMuted,
+                      color: user.active ? AppBrand.ink : AppBrand.muted,
                       fontWeight: FontWeight.w800,
                       fontSize: 15,
                     ),
@@ -167,44 +195,31 @@ class _UserTile extends StatelessWidget {
                   const SizedBox(height: 2),
                   Text(
                     user.email,
-                    style: const TextStyle(color: adminMuted, fontSize: 12),
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                    style: const TextStyle(
+                      color: AppBrand.muted,
+                      fontSize: 12.5,
+                    ),
                   ),
-                  const SizedBox(height: 7),
+                  const SizedBox(height: 8),
                   Wrap(
                     spacing: 6,
                     runSpacing: 4,
                     children: [
                       RoleBadge(user.role),
-                      if (user.department != null)
-                        _Tag(user.department!, adminTeal),
-                      if (!user.active) const _Tag('Pasif', Color(0xFFB04545)),
+                      if (user.department != null) AdminTag(user.department!),
+                      if (!user.active)
+                        const AdminTag('Pasif', color: _passiveColor),
                     ],
                   ),
                 ],
               ),
             ),
-            const Icon(Icons.chevron_right_rounded, color: adminMuted),
+            const Icon(Icons.chevron_right_rounded, color: AppBrand.muted),
           ],
         ),
       ),
-    ),
-  );
-}
-
-class _Tag extends StatelessWidget {
-  const _Tag(this.label, this.color);
-  final String label;
-  final Color color;
-  @override
-  Widget build(BuildContext context) => Container(
-    padding: const EdgeInsets.symmetric(horizontal: 9, vertical: 4),
-    decoration: BoxDecoration(
-      border: Border.all(color: color.withValues(alpha: .35)),
-      borderRadius: BorderRadius.circular(20),
-    ),
-    child: Text(
-      label,
-      style: TextStyle(color: color, fontSize: 11, fontWeight: FontWeight.w600),
     ),
   );
 }
@@ -249,7 +264,7 @@ class _UserFormScreenState extends State<UserFormScreen> {
       active: _active,
     );
     final error = _isNew ? store.addUser(draft) : store.updateUser(draft);
-    final messenger = ScaffoldMessenger.of(context);
+    final messenger = ScaffoldMessenger.of(context)..hideCurrentSnackBar();
     if (error != null) {
       messenger.showSnackBar(SnackBar(content: Text(error)));
       return;
@@ -272,24 +287,84 @@ class _UserFormScreenState extends State<UserFormScreen> {
     if (_department != null && !departments.contains(_department)) {
       _department = null;
     }
+    final editing = widget.editing;
     return Scaffold(
-      backgroundColor: adminPage,
-      appBar: AppBar(
-        backgroundColor: adminPage,
-        title: Text(_isNew ? 'Yeni Kullanıcı' : 'Kullanıcıyı Düzenle'),
-      ),
+      backgroundColor: AppBrand.background,
+      appBar: screenAppBar(_isNew ? 'Yeni Kullanıcı' : 'Kullanıcıyı Düzenle'),
       body: SafeArea(
+        top: false,
         child: Center(
           child: ConstrainedBox(
             constraints: const BoxConstraints(maxWidth: 560),
             child: Form(
               key: _formKey,
               child: ListView(
-                padding: const EdgeInsets.fromLTRB(18, 8, 18, 28),
+                padding: const EdgeInsets.fromLTRB(18, 4, 18, 28),
                 children: [
+                  AppPanel(
+                    child: Row(
+                      children: [
+                        editing == null
+                            ? const TintedIcon(Icons.person_add_alt_1_rounded)
+                            : CircleAvatar(
+                                radius: 24,
+                                backgroundColor: const Color(0xFFD9E5E5),
+                                child: Text(
+                                  initialsOf(editing.name),
+                                  style: const TextStyle(
+                                    color: AppBrand.primaryDark,
+                                    fontWeight: FontWeight.w800,
+                                  ),
+                                ),
+                              ),
+                        const SizedBox(width: 14),
+                        Expanded(
+                          child: Column(
+                            crossAxisAlignment: CrossAxisAlignment.start,
+                            children: [
+                              Text(
+                                editing?.name ?? 'Yeni hesap',
+                                style: const TextStyle(
+                                  color: AppBrand.ink,
+                                  fontSize: 16,
+                                  fontWeight: FontWeight.w800,
+                                ),
+                              ),
+                              const SizedBox(height: 3),
+                              Text(
+                                editing?.email ?? 'Rolüne göre yetkileri otomatik belirlenir.',
+                                style: const TextStyle(
+                                  color: AppBrand.muted,
+                                  fontSize: 12.5,
+                                ),
+                              ),
+                              if (editing != null) ...[
+                                const SizedBox(height: 8),
+                                Wrap(
+                                  spacing: 6,
+                                  runSpacing: 4,
+                                  children: [
+                                    RoleBadge(editing.role),
+                                    if (!editing.active)
+                                      const AdminTag(
+                                        'Pasif',
+                                        color: _passiveColor,
+                                      ),
+                                  ],
+                                ),
+                              ],
+                            ],
+                          ),
+                        ),
+                      ],
+                    ),
+                  ),
+                  const SizedBox(height: 18),
+                  const AdminSectionTitle('Kişi bilgileri'),
                   TextFormField(
                     controller: _name,
                     textInputAction: TextInputAction.next,
+                    textCapitalization: TextCapitalization.words,
                     decoration: const InputDecoration(
                       labelText: 'Ad soyad',
                       prefixIcon: Icon(Icons.person_outline_rounded),
@@ -310,7 +385,8 @@ class _UserFormScreenState extends State<UserFormScreen> {
                         ? 'Geçerli bir e-posta adresi girin.'
                         : null,
                   ),
-                  const SizedBox(height: 12),
+                  const SizedBox(height: 18),
+                  const AdminSectionTitle('Rol ve birim'),
                   DropdownButtonFormField<UserRole>(
                     key: const ValueKey('user-role-field'),
                     initialValue: _role,
@@ -352,43 +428,78 @@ class _UserFormScreenState extends State<UserFormScreen> {
                       onChanged: (value) => setState(() => _department = value),
                     ),
                   ],
-                  const SizedBox(height: 8),
-                  Text(
-                    _role.description,
-                    style: const TextStyle(color: adminMuted, fontSize: 12),
+                  const SizedBox(height: 10),
+                  Container(
+                    padding: const EdgeInsets.all(12),
+                    decoration: BoxDecoration(
+                      color: roleColor(_role).withValues(alpha: .08),
+                      borderRadius: BorderRadius.circular(14),
+                    ),
+                    child: Row(
+                      children: [
+                        Icon(
+                          roleIcon(_role),
+                          color: roleColor(_role),
+                          size: 20,
+                        ),
+                        const SizedBox(width: 10),
+                        Expanded(
+                          child: Text(
+                            _role.description,
+                            style: const TextStyle(
+                              color: AppBrand.ink,
+                              fontSize: 12.5,
+                              height: 1.3,
+                            ),
+                          ),
+                        ),
+                      ],
+                    ),
                   ),
-                  const SizedBox(height: 12),
+                  const SizedBox(height: 18),
+                  const AdminSectionTitle('Hesap durumu'),
                   Material(
-                    color: Colors.white,
-                    borderRadius: BorderRadius.circular(16),
+                    color: AppBrand.card,
+                    clipBehavior: Clip.antiAlias,
+                    shape: RoundedRectangleBorder(
+                      borderRadius: BorderRadius.circular(16),
+                      side: const BorderSide(color: AppBrand.cardBorder),
+                    ),
                     child: SwitchListTile(
                       key: const ValueKey('user-active-switch'),
                       value: _active,
                       onChanged: _isSelf
                           ? null
                           : (value) => setState(() => _active = value),
-                      title: const Text('Hesap aktif'),
+                      title: const Text(
+                        'Hesap aktif',
+                        style: TextStyle(
+                          color: AppBrand.ink,
+                          fontWeight: FontWeight.w700,
+                        ),
+                      ),
                       subtitle: Text(
                         _isSelf
                             ? 'Kendi rolünüzü ve hesap durumunuzu değiştiremezsiniz.'
                             : 'Pasif kullanıcılar uygulamaya giriş yapamaz.',
-                      ),
-                      shape: RoundedRectangleBorder(
-                        borderRadius: BorderRadius.circular(16),
+                        style: const TextStyle(
+                          color: AppBrand.muted,
+                          fontSize: 12.5,
+                        ),
                       ),
                     ),
                   ),
-                  const SizedBox(height: 20),
-                  SizedBox(
-                    height: 52,
-                    child: FilledButton(
-                      onPressed: _save,
-                      style: FilledButton.styleFrom(
-                        backgroundColor: adminTeal,
-                        shape: const StadiumBorder(),
-                      ),
-                      child: Text(_isNew ? 'Kullanıcı Oluştur' : 'Kaydet'),
-                    ),
+                  const SizedBox(height: 22),
+                  AdminPrimaryButton(
+                    label: _isNew ? 'Kullanıcı Oluştur' : 'Kaydet',
+                    icon: _isNew
+                        ? Icons.person_add_alt_1_rounded
+                        : Icons.check_rounded,
+                    onPressed: _save,
+                  ),
+                  const SizedBox(height: 12),
+                  const SampleNote(
+                    'Hesap değişiklikleri şimdilik yalnızca bu oturumda saklanır.',
                   ),
                 ],
               ),

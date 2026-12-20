@@ -1,16 +1,16 @@
 import 'package:flutter/material.dart';
 
+import 'package:kentbag/core/theme/app_brand.dart';
 import 'package:kentbag/models/app_user.dart';
+import 'package:kentbag/widgets/app_surfaces.dart';
+import 'package:kentbag/widgets/empty_state_view.dart';
 
-// Yönetim ekranları yönetici panelinin renklerini ve kart dilini kullanır.
-const adminTeal = Color(0xFF07575E);
-const adminInk = Color(0xFF14383B);
-const adminMuted = Color(0xFF647779);
-const adminPage = Color(0xFFF2F7F6);
+/// Yönetim ekranlarının ortak parçaları. Renkler ve kart dili uygulamanın
+/// geri kalanıyla aynıdır ([AppBrand]); her rolün kendi vurgu rengi vardır.
 
 Color roleColor(UserRole role) => switch (role) {
   UserRole.systemAdmin => const Color(0xFF7A3E8E),
-  UserRole.unitManager => adminTeal,
+  UserRole.unitManager => AppBrand.primaryDark,
   UserRole.fieldTeam => const Color(0xFF977006),
   UserRole.citizen => const Color(0xFF32698A),
   UserRole.observer => const Color(0xFF5A6B6D),
@@ -24,31 +24,46 @@ IconData roleIcon(UserRole role) => switch (role) {
   UserRole.observer => Icons.visibility_outlined,
 };
 
+/// Rol adını rolün rengiyle gösteren yuvarlak etiket.
 class RoleBadge extends StatelessWidget {
   const RoleBadge(this.role, {super.key});
   final UserRole role;
   @override
-  Widget build(BuildContext context) {
-    final color = roleColor(role);
-    return Container(
-      padding: const EdgeInsets.symmetric(horizontal: 9, vertical: 4),
-      decoration: BoxDecoration(
-        color: color.withValues(alpha: .1),
-        borderRadius: BorderRadius.circular(20),
-      ),
-      child: Text(
-        role.label,
-        style: TextStyle(
-          color: color,
-          fontWeight: FontWeight.w700,
-          fontSize: 11,
-        ),
-      ),
-    );
-  }
+  Widget build(BuildContext context) =>
+      AdminTag(role.label, color: roleColor(role), filled: true);
 }
 
-/// Yönetim ekranlarında beyaz, yuvarlak köşeli tıklanabilir kart.
+/// Küçük, yuvarlak etiket (birim adı, "Pasif" gibi).
+class AdminTag extends StatelessWidget {
+  const AdminTag(
+    this.label, {
+    super.key,
+    this.color = AppBrand.primaryDark,
+    this.filled = false,
+  });
+
+  final String label;
+  final Color color;
+  final bool filled;
+
+  @override
+  Widget build(BuildContext context) => Container(
+    padding: const EdgeInsets.symmetric(horizontal: 9, vertical: 4),
+    decoration: BoxDecoration(
+      color: filled ? color.withValues(alpha: .1) : null,
+      border: filled ? null : Border.all(color: color.withValues(alpha: .35)),
+      borderRadius: BorderRadius.circular(20),
+    ),
+    child: Text(
+      label,
+      maxLines: 1,
+      overflow: TextOverflow.ellipsis,
+      style: TextStyle(color: color, fontSize: 11, fontWeight: FontWeight.w700),
+    ),
+  );
+}
+
+/// Yönetim ekranlarında beyaz, ince kenarlı, dokunulabilir kart.
 class AdminCard extends StatelessWidget {
   const AdminCard({
     super.key,
@@ -57,7 +72,7 @@ class AdminCard extends StatelessWidget {
     required this.subtitle,
     this.onTap,
     this.trailing,
-    this.iconColor = adminTeal,
+    this.iconColor = AppBrand.primaryDark,
   });
   final IconData icon;
   final String title;
@@ -68,23 +83,19 @@ class AdminCard extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) => Material(
-    color: Colors.white,
-    borderRadius: BorderRadius.circular(16),
+    color: AppBrand.card,
+    clipBehavior: Clip.antiAlias,
+    shape: RoundedRectangleBorder(
+      borderRadius: BorderRadius.circular(16),
+      side: const BorderSide(color: AppBrand.cardBorder),
+    ),
     child: InkWell(
       onTap: onTap,
-      borderRadius: BorderRadius.circular(16),
       child: Padding(
-        padding: const EdgeInsets.all(14),
+        padding: const EdgeInsets.fromLTRB(14, 14, 8, 14),
         child: Row(
           children: [
-            Container(
-              padding: const EdgeInsets.all(10),
-              decoration: BoxDecoration(
-                color: iconColor.withValues(alpha: .1),
-                borderRadius: BorderRadius.circular(12),
-              ),
-              child: Icon(icon, color: iconColor, size: 22),
-            ),
+            AdminIcon(icon, color: iconColor),
             const SizedBox(width: 12),
             Expanded(
               child: Column(
@@ -93,7 +104,7 @@ class AdminCard extends StatelessWidget {
                   Text(
                     title,
                     style: const TextStyle(
-                      color: adminInk,
+                      color: AppBrand.ink,
                       fontWeight: FontWeight.w800,
                       fontSize: 15,
                     ),
@@ -101,7 +112,10 @@ class AdminCard extends StatelessWidget {
                   const SizedBox(height: 3),
                   Text(
                     subtitle,
-                    style: const TextStyle(color: adminMuted, fontSize: 12),
+                    style: const TextStyle(
+                      color: AppBrand.muted,
+                      fontSize: 12.5,
+                    ),
                   ),
                 ],
               ),
@@ -111,10 +125,66 @@ class AdminCard extends StatelessWidget {
                     ? null
                     : const Icon(
                         Icons.chevron_right_rounded,
-                        color: adminMuted,
+                        color: AppBrand.muted,
                       )),
           ],
         ),
+      ),
+    ),
+  );
+}
+
+/// Renkli, yumuşak zeminli kare ikon (rol renkleri için).
+class AdminIcon extends StatelessWidget {
+  const AdminIcon(
+    this.icon, {
+    super.key,
+    this.color = AppBrand.primaryDark,
+    this.size = 44,
+  });
+
+  final IconData icon;
+  final Color color;
+  final double size;
+
+  @override
+  Widget build(BuildContext context) => Container(
+    width: size,
+    height: size,
+    decoration: BoxDecoration(
+      color: color == AppBrand.primaryDark
+          ? AppBrand.softTint
+          : color.withValues(alpha: .1),
+      borderRadius: BorderRadius.circular(size * .3),
+    ),
+    child: Icon(icon, color: color, size: size * .52),
+  );
+}
+
+/// Ekran başındaki kısa açıklama yazısı.
+class AdminIntro extends StatelessWidget {
+  const AdminIntro(this.text, {super.key});
+  final String text;
+  @override
+  Widget build(BuildContext context) => Text(
+    text,
+    style: const TextStyle(color: AppBrand.muted, fontSize: 13, height: 1.35),
+  );
+}
+
+/// Bölüm başlığı (ör. yetki grupları, form bölümleri).
+class AdminSectionTitle extends StatelessWidget {
+  const AdminSectionTitle(this.text, {super.key});
+  final String text;
+  @override
+  Widget build(BuildContext context) => Padding(
+    padding: const EdgeInsets.only(left: 2, bottom: 8),
+    child: Text(
+      text,
+      style: const TextStyle(
+        color: AppBrand.ink,
+        fontSize: 15,
+        fontWeight: FontWeight.w800,
       ),
     ),
   );
@@ -125,35 +195,92 @@ class NoPermissionView extends StatelessWidget {
   const NoPermissionView({super.key});
   @override
   Widget build(BuildContext context) => const Center(
-    child: Padding(
-      padding: EdgeInsets.all(24),
-      child: Column(
-        mainAxisSize: MainAxisSize.min,
-        children: [
-          Icon(Icons.lock_outline_rounded, color: adminMuted, size: 40),
-          SizedBox(height: 10),
-          Text(
-            'Bu bölüme erişim yetkiniz yok.',
-            textAlign: TextAlign.center,
-            style: TextStyle(color: adminInk, fontWeight: FontWeight.w700),
-          ),
-        ],
-      ),
+    child: EmptyStateView(
+      icon: Icons.lock_outline_rounded,
+      title: 'Bu bölüme erişim yetkiniz yok.',
+      message: 'Yetkiler Sistem Yöneticisi tarafından rol ekranından verilir.',
     ),
   );
 }
 
+/// Liste boşken gösterilen kart.
 class AdminEmptyNotice extends StatelessWidget {
-  const AdminEmptyNotice(this.text, {super.key});
-  final String text;
+  const AdminEmptyNotice({
+    super.key,
+    required this.icon,
+    required this.title,
+    required this.message,
+  });
+
+  final IconData icon;
+  final String title;
+  final String message;
+
   @override
-  Widget build(BuildContext context) => Container(
-    width: double.infinity,
-    padding: const EdgeInsets.all(20),
-    decoration: BoxDecoration(
-      color: Colors.white,
-      borderRadius: BorderRadius.circular(15),
-    ),
-    child: Text(text, style: const TextStyle(color: adminMuted)),
+  Widget build(BuildContext context) => AppPanel(
+    padding: EdgeInsets.zero,
+    child: EmptyStateView(icon: icon, title: title, message: message),
   );
 }
+
+/// Yönetim ekranlarındaki ana düğme (Kaydet, Oluştur).
+class AdminPrimaryButton extends StatelessWidget {
+  const AdminPrimaryButton({
+    super.key,
+    required this.label,
+    required this.onPressed,
+    this.icon,
+  });
+
+  final String label;
+  final VoidCallback onPressed;
+  final IconData? icon;
+
+  @override
+  Widget build(BuildContext context) {
+    final style = FilledButton.styleFrom(
+      minimumSize: const Size.fromHeight(52),
+      backgroundColor: AppBrand.primary,
+      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(18)),
+      textStyle: const TextStyle(fontSize: 15, fontWeight: FontWeight.w700),
+    );
+    return icon == null
+        ? FilledButton(onPressed: onPressed, style: style, child: Text(label))
+        : FilledButton.icon(
+            onPressed: onPressed,
+            style: style,
+            icon: Icon(icon),
+            label: Text(label),
+          );
+  }
+}
+
+/// Yönetim ekranlarındaki "yeni ekle" düğmesi.
+class AdminAddButton extends StatelessWidget {
+  const AdminAddButton({
+    super.key,
+    required this.icon,
+    required this.label,
+    required this.onPressed,
+  });
+
+  final IconData icon;
+  final String label;
+  final VoidCallback onPressed;
+
+  @override
+  Widget build(BuildContext context) => FloatingActionButton.extended(
+    onPressed: onPressed,
+    backgroundColor: AppBrand.primaryDark,
+    foregroundColor: Colors.white,
+    shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(18)),
+    icon: Icon(icon),
+    label: Text(label, style: const TextStyle(fontWeight: FontWeight.w700)),
+  );
+}
+
+/// Yönetim ekranlarındaki onay ve giriş pencereleri için ortak başlık stili.
+Text adminDialogTitle(String text) => Text(
+  text,
+  style: const TextStyle(color: AppBrand.ink, fontWeight: FontWeight.w800),
+);

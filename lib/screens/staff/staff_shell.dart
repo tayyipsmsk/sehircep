@@ -4,6 +4,8 @@ import 'package:kentbag/core/access/access_rules.dart';
 import 'package:kentbag/core/date_texts.dart';
 import 'package:kentbag/core/theme/app_brand.dart';
 import 'package:kentbag/providers/session_store.dart' show initialsOf;
+import 'package:kentbag/screens/admin/admin_widgets.dart'
+    show roleColor, roleIcon;
 import 'package:kentbag/screens/profile/profile_support_screens.dart'
     show ChangePasswordScreen, PrivacyPermissionsScreen;
 import 'package:kentbag/screens/profile/profile_widgets.dart';
@@ -108,35 +110,31 @@ class _StaffTopBar extends StatelessWidget {
       children: [
         const SmartCityLogo(size: 26),
         const SizedBox(width: 8),
-        const Flexible(
-          child: Text(
-            AppBrand.appName,
-            maxLines: 1,
-            overflow: TextOverflow.ellipsis,
-            style: TextStyle(
-              color: AppBrand.primaryDark,
-              fontSize: 20,
-              fontWeight: FontWeight.w800,
+        // Marka adı her zaman tam görünür; unvan kalan yeri kullanır ve
+        // çok dar ekranda kısaltılır.
+        Expanded(
+          child: LayoutBuilder(
+            builder: (context, box) => Row(
+              children: [
+                ConstrainedBox(
+                  constraints: BoxConstraints(maxWidth: box.maxWidth * .6),
+                  child: const Text(
+                    AppBrand.appName,
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                    style: TextStyle(
+                      color: AppBrand.primaryDark,
+                      fontSize: 20,
+                      fontWeight: FontWeight.w800,
+                    ),
+                  ),
+                ),
+                const SizedBox(width: 8),
+                Flexible(child: _RoleTitle(user.role)),
+              ],
             ),
           ),
         ),
-        const SizedBox(width: 8),
-        Container(
-          padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
-          decoration: BoxDecoration(
-            color: AppBrand.softTint,
-            borderRadius: BorderRadius.circular(99),
-          ),
-          child: const Text(
-            'Personel',
-            style: TextStyle(
-              color: AppBrand.primaryDark,
-              fontSize: 11,
-              fontWeight: FontWeight.w700,
-            ),
-          ),
-        ),
-        const Spacer(),
         IconButton(
           tooltip: 'Hesabım',
           onPressed: onAccount,
@@ -362,6 +360,202 @@ class StaffSectionHeading extends StatelessWidget {
           child: Text(action!),
         ),
     ],
+  );
+}
+
+/// Üst çubukta marka adının yanındaki unvan: kullanıcının rolü, rolün kendi
+/// rengi ve ikonuyla (giriş ekranı ve Yönetim ekranlarındaki renklerle aynı).
+class _RoleTitle extends StatelessWidget {
+  const _RoleTitle(this.role);
+  final UserRole role;
+
+  @override
+  Widget build(BuildContext context) {
+    final color = roleColor(role);
+    return Container(
+      key: const ValueKey('staff-role-title'),
+      padding: const EdgeInsets.fromLTRB(7, 3, 9, 3),
+      decoration: BoxDecoration(
+        color: color.withValues(alpha: .1),
+        borderRadius: BorderRadius.circular(99),
+      ),
+      child: Row(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          Icon(roleIcon(role), size: 13, color: color),
+          const SizedBox(width: 4),
+          Flexible(
+            child: Text(
+              role.label,
+              maxLines: 1,
+              overflow: TextOverflow.ellipsis,
+              style: TextStyle(
+                color: color,
+                fontSize: 11,
+                fontWeight: FontWeight.w700,
+              ),
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+/// Ana sayfanın en üstündeki koyu yeşil kart: rolün sizden beklenen asıl
+/// işini sayılarla gösterir; kutulara dokununca ilgili liste açılır.
+class StaffHighlightCard extends StatelessWidget {
+  const StaffHighlightCard({
+    super.key,
+    required this.icon,
+    required this.title,
+    required this.subtitle,
+    required this.tiles,
+    this.compact = false,
+  });
+
+  final IconData icon;
+  final String title;
+  final String subtitle;
+  final List<StaffHighlightTile> tiles;
+  final bool compact;
+
+  @override
+  Widget build(BuildContext context) => Container(
+    padding: EdgeInsets.all(compact ? 14 : 16),
+    decoration: BoxDecoration(
+      borderRadius: BorderRadius.circular(20),
+      gradient: const LinearGradient(
+        begin: Alignment.topLeft,
+        end: Alignment.bottomRight,
+        colors: [AppBrand.primaryDark, AppBrand.primary],
+      ),
+    ),
+    child: Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        Row(
+          children: [
+            Container(
+              width: 40,
+              height: 40,
+              decoration: BoxDecoration(
+                color: Colors.white.withValues(alpha: .16),
+                borderRadius: BorderRadius.circular(12),
+              ),
+              child: Icon(icon, color: Colors.white, size: 22),
+            ),
+            const SizedBox(width: 12),
+            Expanded(
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Text(
+                    title,
+                    style: const TextStyle(
+                      color: Colors.white,
+                      fontSize: 17,
+                      fontWeight: FontWeight.w800,
+                    ),
+                  ),
+                  const SizedBox(height: 2),
+                  Text(
+                    subtitle,
+                    style: TextStyle(
+                      color: Colors.white.withValues(alpha: .82),
+                      fontSize: 12.5,
+                    ),
+                  ),
+                ],
+              ),
+            ),
+          ],
+        ),
+        SizedBox(height: compact ? 10 : 14),
+        Row(
+          children: [
+            for (var i = 0; i < tiles.length; i++) ...[
+              if (i > 0) const SizedBox(width: 10),
+              Expanded(
+                child: _HighlightTile(tile: tiles[i], compact: compact),
+              ),
+            ],
+          ],
+        ),
+      ],
+    ),
+  );
+}
+
+/// [StaffHighlightCard] içindeki sayı kutusu.
+class StaffHighlightTile {
+  const StaffHighlightTile({
+    required this.key,
+    required this.count,
+    required this.label,
+    required this.onTap,
+  });
+
+  final Key key;
+  final int count;
+  final String label;
+  final VoidCallback onTap;
+}
+
+class _HighlightTile extends StatelessWidget {
+  const _HighlightTile({required this.tile, required this.compact});
+
+  final StaffHighlightTile tile;
+  final bool compact;
+
+  @override
+  Widget build(BuildContext context) => Material(
+    key: tile.key,
+    color: Colors.white.withValues(alpha: .13),
+    borderRadius: BorderRadius.circular(14),
+    clipBehavior: Clip.antiAlias,
+    child: InkWell(
+      onTap: tile.onTap,
+      child: Padding(
+        padding: EdgeInsets.fromLTRB(12, compact ? 8 : 10, 6, compact ? 8 : 10),
+        child: Row(
+          children: [
+            Expanded(
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Text(
+                    '${tile.count}',
+                    style: TextStyle(
+                      color: Colors.white,
+                      fontSize: compact ? 19 : 22,
+                      height: 1.1,
+                      fontWeight: FontWeight.w800,
+                    ),
+                  ),
+                  const SizedBox(height: 2),
+                  Text(
+                    tile.label,
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                    style: TextStyle(
+                      color: Colors.white.withValues(alpha: .9),
+                      fontSize: 12,
+                      fontWeight: FontWeight.w600,
+                    ),
+                  ),
+                ],
+              ),
+            ),
+            Icon(
+              Icons.chevron_right_rounded,
+              color: Colors.white.withValues(alpha: .85),
+              size: 20,
+            ),
+          ],
+        ),
+      ),
+    ),
   );
 }
 

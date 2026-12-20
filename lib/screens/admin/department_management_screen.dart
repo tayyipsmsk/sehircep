@@ -1,9 +1,12 @@
 import 'package:flutter/material.dart';
 
 import 'package:kentbag/core/access/access_rules.dart';
+import 'package:kentbag/core/theme/app_brand.dart';
 import 'package:kentbag/providers/operations_store.dart';
 import 'package:kentbag/providers/organization_store.dart';
 import 'package:kentbag/screens/admin/admin_widgets.dart';
+import 'package:kentbag/screens/manager/manager_records_page.dart';
+import 'package:kentbag/widgets/app_surfaces.dart';
 
 /// Belediye birimleri ve her birimin yöneticisi, saha ekibi ve açık talepleri.
 /// Şimdilik her birimin tek bir saha ekibi vardır; ekip adı birim adıdır.
@@ -17,16 +20,29 @@ class DepartmentManagementScreen extends StatelessWidget {
     final result = await showDialog<String>(
       context: context,
       builder: (ctx) => AlertDialog(
-        title: const Text('Yeni Birim'),
+        backgroundColor: AppBrand.card,
+        surfaceTintColor: Colors.transparent,
+        title: adminDialogTitle('Yeni Birim'),
         content: Form(
           key: formKey,
-          child: TextFormField(
-            autofocus: true,
-            onChanged: (value) => name = value,
-            decoration: const InputDecoration(labelText: 'Birim adı'),
-            validator: (value) => value == null || value.trim().isEmpty
-                ? 'Birim adı girin.'
-                : null,
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              TextFormField(
+                autofocus: true,
+                onChanged: (value) => name = value,
+                textCapitalization: TextCapitalization.words,
+                decoration: const InputDecoration(
+                  labelText: 'Birim adı',
+                  prefixIcon: Icon(Icons.account_tree_outlined),
+                ),
+                validator: (value) => value == null || value.trim().isEmpty
+                    ? 'Birim adı girin.'
+                    : null,
+              ),
+              const SizedBox(height: 14),
+              const SampleNote('Yeni birimin saha ekibi de aynı adı taşır.'),
+            ],
           ),
         ),
         actions: [
@@ -40,6 +56,7 @@ class DepartmentManagementScreen extends StatelessWidget {
                 Navigator.pop(ctx, name.trim());
               }
             },
+            style: FilledButton.styleFrom(backgroundColor: AppBrand.primary),
             child: const Text('Ekle'),
           ),
         ],
@@ -47,9 +64,11 @@ class DepartmentManagementScreen extends StatelessWidget {
     );
     if (result == null || !context.mounted) return;
     final error = OrganizationStore.instance.addDepartment(result);
-    ScaffoldMessenger.of(
-      context,
-    ).showSnackBar(SnackBar(content: Text(error ?? '$result birimi eklendi.')));
+    ScaffoldMessenger.of(context)
+      ..hideCurrentSnackBar()
+      ..showSnackBar(
+        SnackBar(content: Text(error ?? '$result birimi eklendi.')),
+      );
   }
 
   Future<void> _remove(
@@ -60,8 +79,14 @@ class DepartmentManagementScreen extends StatelessWidget {
     final confirmed = await showDialog<bool>(
       context: context,
       builder: (ctx) => AlertDialog(
-        title: const Text('Birimi sil'),
-        content: Text('$name birimi silinsin mi?'),
+        backgroundColor: AppBrand.card,
+        surfaceTintColor: Colors.transparent,
+        title: adminDialogTitle('Birimi sil'),
+        content: Text(
+          '$name birimi silinsin mi? Kullanıcısı veya talebi olan birim '
+          'silinemez.',
+          style: const TextStyle(color: AppBrand.muted, height: 1.4),
+        ),
         actions: [
           TextButton(
             onPressed: () => Navigator.pop(ctx, false),
@@ -69,6 +94,9 @@ class DepartmentManagementScreen extends StatelessWidget {
           ),
           FilledButton(
             onPressed: () => Navigator.pop(ctx, true),
+            style: FilledButton.styleFrom(
+              backgroundColor: const Color(0xFFB3261E),
+            ),
             child: const Text('Sil'),
           ),
         ],
@@ -79,27 +107,22 @@ class DepartmentManagementScreen extends StatelessWidget {
       name,
       hasTickets: hasTickets,
     );
-    ScaffoldMessenger.of(
-      context,
-    ).showSnackBar(SnackBar(content: Text(error ?? '$name birimi silindi.')));
+    ScaffoldMessenger.of(context)
+      ..hideCurrentSnackBar()
+      ..showSnackBar(SnackBar(content: Text(error ?? '$name birimi silindi.')));
   }
 
   @override
   Widget build(BuildContext context) {
     final allowed = user.can(Permission.manageDepartments);
     return Scaffold(
-      backgroundColor: adminPage,
-      appBar: AppBar(
-        backgroundColor: adminPage,
-        title: const Text('Birimler ve Ekipler'),
-      ),
+      backgroundColor: AppBrand.background,
+      appBar: screenAppBar('Birimler ve Ekipler'),
       floatingActionButton: allowed
-          ? FloatingActionButton.extended(
+          ? AdminAddButton(
+              icon: Icons.add_rounded,
+              label: 'Yeni Birim',
               onPressed: () => _add(context),
-              backgroundColor: adminTeal,
-              foregroundColor: Colors.white,
-              icon: const Icon(Icons.add_rounded),
-              label: const Text('Yeni Birim'),
             )
           : null,
       body: !allowed
@@ -113,59 +136,86 @@ class DepartmentManagementScreen extends StatelessWidget {
                 final org = OrganizationStore.instance;
                 final tickets = OperationsStore.instance.tickets;
                 final departments = org.departments;
-                return ListView(
-                  padding: const EdgeInsets.fromLTRB(18, 8, 18, 96),
-                  children: [
-                    const Text(
-                      'Talepler kategoriye göre ilgili birime yönlendirilir. '
-                      'Kullanıcısı veya talebi olan birim silinemez.',
-                      style: TextStyle(color: adminMuted, fontSize: 13),
-                    ),
-                    const SizedBox(height: 14),
-                    if (departments.isEmpty)
-                      const AdminEmptyNotice('Henüz birim tanımlanmamış.'),
-                    for (final name in departments) ...[
-                      Builder(
-                        builder: (context) {
-                          final members = org.users
-                              .where((u) => u.department == name)
-                              .toList();
-                          final managers = members
-                              .where((u) => u.role == UserRole.unitManager)
-                              .length;
-                          final field = members
-                              .where((u) => u.role == UserRole.fieldTeam)
-                              .length;
-                          final related = tickets
-                              .where((t) => responsibleDepartment(t) == name)
-                              .toList();
-                          final open = related
-                              .where(
-                                (t) => t.status != OperationStatus.completed,
-                              )
-                              .length;
-                          return AdminCard(
-                            key: ValueKey('department-$name'),
+                return Center(
+                  child: ConstrainedBox(
+                    constraints: const BoxConstraints(maxWidth: 720),
+                    child: ListView(
+                      padding: const EdgeInsets.fromLTRB(18, 4, 18, 96),
+                      children: [
+                        const AdminIntro(
+                          'Talepler kategoriye göre ilgili birime yönlendirilir. '
+                          'Birime dokunarak taleplerini görebilirsiniz; '
+                          'kullanıcısı veya talebi olan birim silinemez.',
+                        ),
+                        const SizedBox(height: 14),
+                        if (departments.isEmpty)
+                          const AdminEmptyNotice(
                             icon: Icons.account_tree_outlined,
-                            title: name,
-                            subtitle:
-                                '$managers yönetici · $field saha personeli · '
-                                '$open açık talep',
-                            trailing: IconButton(
-                              tooltip: 'Birimi sil',
-                              onPressed: () =>
-                                  _remove(context, name, related.isNotEmpty),
-                              icon: const Icon(
-                                Icons.delete_outline_rounded,
-                                color: adminMuted,
-                              ),
-                            ),
-                          );
-                        },
-                      ),
-                      const SizedBox(height: 10),
-                    ],
-                  ],
+                            title: 'Henüz birim yok',
+                            message:
+                                'Yeni Birim düğmesiyle ilk birimi ekleyin.',
+                          ),
+                        for (final name in departments) ...[
+                          Builder(
+                            builder: (context) {
+                              final members = org.users
+                                  .where((u) => u.department == name)
+                                  .toList();
+                              final managers = members
+                                  .where((u) => u.role == UserRole.unitManager)
+                                  .length;
+                              final field = members
+                                  .where((u) => u.role == UserRole.fieldTeam)
+                                  .length;
+                              final related = tickets
+                                  .where(
+                                    (t) => responsibleDepartment(t) == name,
+                                  )
+                                  .toList();
+                              final open = related
+                                  .where(
+                                    (t) =>
+                                        t.status != OperationStatus.completed,
+                                  )
+                                  .length;
+                              return AdminCard(
+                                key: ValueKey('department-$name'),
+                                icon: Icons.account_tree_outlined,
+                                title: name,
+                                subtitle:
+                                    '$managers yönetici · $field saha personeli · '
+                                    '$open açık talep',
+                                onTap: () => Navigator.of(context).push(
+                                  MaterialPageRoute<void>(
+                                    builder: (_) => ManagerRecordsPage(
+                                      title: name,
+                                      status: null,
+                                      onlyOpen: false,
+                                      department: name,
+                                      user: user,
+                                    ),
+                                  ),
+                                ),
+                                trailing: IconButton(
+                                  tooltip: 'Birimi sil',
+                                  onPressed: () => _remove(
+                                    context,
+                                    name,
+                                    related.isNotEmpty,
+                                  ),
+                                  icon: const Icon(
+                                    Icons.delete_outline_rounded,
+                                    color: AppBrand.muted,
+                                  ),
+                                ),
+                              );
+                            },
+                          ),
+                          const SizedBox(height: 10),
+                        ],
+                      ],
+                    ),
+                  ),
                 );
               },
             ),

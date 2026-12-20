@@ -4,12 +4,11 @@ import 'package:kentbag/app.dart';
 import 'package:kentbag/core/access/access_rules.dart';
 import 'package:kentbag/providers/operations_store.dart';
 import 'package:kentbag/providers/organization_store.dart';
-import 'package:kentbag/screens/admin/admin_console_screen.dart';
+import 'package:kentbag/screens/admin/admin_panel.dart';
 import 'package:kentbag/screens/admin/user_management_screen.dart';
 import 'package:kentbag/screens/auth/login_screen.dart';
 import 'package:kentbag/screens/citizen/citizen_home.dart';
 import 'package:kentbag/screens/field/field_team_panel.dart';
-import 'package:kentbag/screens/manager/manager_operations_screen.dart';
 import 'package:kentbag/screens/manager/unit_manager_panel.dart';
 
 void main() {
@@ -45,27 +44,34 @@ void main() {
     }
   });
 
-  testWidgets('Sistem Yöneticisi paneli açar, yönetime girer ve çıkar', (
-    tester,
-  ) async {
-    await tapRole(tester, 'Sistem Yöneticisi');
-    expect(find.byType(ManagerOperationsScreen), findsOneWidget);
-    expect(find.text('Sistem Yönetimi'), findsOneWidget);
-    await tester.tap(find.byTooltip('Yönetim'));
-    await tester.pumpAndSettle();
-    expect(find.byType(AdminConsoleScreen), findsOneWidget);
-    await tester.tap(find.byKey(const ValueKey('admin-users')));
-    await tester.pumpAndSettle();
-    expect(find.byType(UserManagementScreen), findsOneWidget);
-    expect(find.text('Zeynep D.'), findsOneWidget);
-    await tester.pageBack();
-    await tester.pumpAndSettle();
-    await tester.pageBack();
-    await tester.pumpAndSettle();
-    await tester.tap(find.byTooltip('Çıkış Yap'));
-    await tester.pumpAndSettle();
-    expect(find.byType(LoginScreen), findsOneWidget);
-  });
+  testWidgets(
+    'Sistem Yöneticisi kendi panelini açar, yönetime girer ve çıkar',
+    (tester) async {
+      await tapRole(tester, 'Sistem Yöneticisi');
+      expect(find.byType(AdminPanel), findsOneWidget);
+      expect(find.textContaining(', Murat'), findsOneWidget);
+      await tester.tap(find.text('Yönetim'));
+      await tester.pumpAndSettle();
+      await tester.tap(find.byKey(const ValueKey('admin-users')));
+      await tester.pumpAndSettle();
+      expect(find.byType(UserManagementScreen), findsOneWidget);
+      expect(find.text('Zeynep D.'), findsOneWidget);
+      await tester.pageBack();
+      await tester.pumpAndSettle();
+      await tester.tap(find.byTooltip('Hesabım'));
+      await tester.pumpAndSettle();
+      final logout = find.text('Çıkış Yap');
+      await tester.scrollUntilVisible(
+        logout,
+        200,
+        scrollable: find.byType(Scrollable).last,
+      );
+      await tester.pumpAndSettle();
+      await tester.tap(logout);
+      await tester.pumpAndSettle();
+      expect(find.byType(LoginScreen), findsOneWidget);
+    },
+  );
 
   testWidgets(
     'Birim Yöneticisi yalnızca kendi birimini görür, yönetime giremez',

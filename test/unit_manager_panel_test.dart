@@ -48,7 +48,14 @@ void main() {
     expect(find.text('Fen İşleri'), findsOneWidget);
     expect(find.text('Biriminiz'), findsOneWidget);
     expect(find.text(AppBrand.appName), findsOneWidget);
-    expect(find.text('Personel'), findsOneWidget);
+    expect(find.text('Personel'), findsNothing);
+    expect(
+      find.descendant(
+        of: find.byKey(const ValueKey('staff-role-title')),
+        matching: find.text('Birim Yöneticisi'),
+      ),
+      findsOneWidget,
+    );
     expect(find.byTooltip('Yönetim'), findsNothing);
   });
 

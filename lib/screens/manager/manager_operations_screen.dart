@@ -20,8 +20,8 @@ const _fullAccessUser = AppUser(
   role: UserRole.systemAdmin,
 );
 
-/// Belediye operasyon paneli. Kendi paneli henüz hazırlanmayan Sistem
-/// Yöneticisi ve Gözlemci bu paneli kullanır; görünen talepler ve butonlar
+/// Belediye operasyon paneli. Kendi paneli henüz hazırlanmayan Gözlemci bu
+/// paneli kullanır; görünen talepler ve butonlar
 /// [user] yetkilerine göre belirlenir. Talep listesi ve detayı
 /// [ManagerRecordsPage] ve [ManagerTicketDetail] ile ortaktır.
 class ManagerOperationsScreen extends StatefulWidget {

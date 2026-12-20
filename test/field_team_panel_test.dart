@@ -75,7 +75,14 @@ void main() {
     expect(find.text('Fen İşleri'), findsOneWidget);
     expect(find.text('Ekibiniz'), findsOneWidget);
     expect(find.text(AppBrand.appName), findsOneWidget);
-    expect(find.text('Personel'), findsOneWidget);
+    expect(find.text('Personel'), findsNothing);
+    expect(
+      find.descendant(
+        of: find.byKey(const ValueKey('staff-role-title')),
+        matching: find.text('Saha Ekibi'),
+      ),
+      findsOneWidget,
+    );
     expect(inFocus('Şu anki göreviniz'), findsOneWidget);
     expect(inFocus('Kaldırım onarımı'), findsOneWidget);
     expect(inFocus('Güneş Mahallesi, Okul Caddesi'), findsOneWidget);

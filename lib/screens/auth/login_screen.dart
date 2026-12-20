@@ -5,6 +5,7 @@ import 'package:kentbag/core/navigation.dart';
 import 'package:kentbag/core/theme/app_brand.dart';
 import 'package:kentbag/providers/organization_store.dart';
 import 'package:kentbag/providers/session_store.dart';
+import 'package:kentbag/screens/admin/admin_panel.dart';
 import 'package:kentbag/screens/admin/admin_widgets.dart'
     show roleColor, roleIcon;
 import 'package:kentbag/screens/auth/citizen_registration_screen.dart';
@@ -291,13 +292,14 @@ class _LoginScreenState extends State<LoginScreen> {
 }
 
 /// Rolün açılış ekranı. Her personel rolünün kendi paneli vardır; henüz
-/// yenilenmeyen Sistem Yöneticisi ve Gözlemci ortak operasyon panelini
-/// kendi yetki ve görünürlük kurallarıyla kullanır.
+/// yenilenmeyen Gözlemci ortak operasyon panelini kendi yetki ve görünürlük
+/// kurallarıyla kullanır.
 Widget homeForUser(AppUser user) => switch (user.role) {
   UserRole.citizen => const CitizenHomeScreen(),
   UserRole.fieldTeam => FieldTeamPanel(onLogout: returnToLogin, user: user),
   UserRole.unitManager => UnitManagerPanel(onLogout: returnToLogin, user: user),
-  UserRole.systemAdmin || UserRole.observer => ManagerOperationsScreen(
+  UserRole.systemAdmin => AdminPanel(onLogout: returnToLogin, user: user),
+  UserRole.observer => ManagerOperationsScreen(
     onLogout: returnToLogin,
     user: user,
   ),
