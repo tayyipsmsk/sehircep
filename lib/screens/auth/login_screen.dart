@@ -11,6 +11,7 @@ import 'package:kentbag/screens/auth/citizen_registration_screen.dart';
 import 'package:kentbag/screens/citizen/citizen_home.dart';
 import 'package:kentbag/screens/field/field_operations_screen.dart';
 import 'package:kentbag/screens/manager/manager_operations_screen.dart';
+import 'package:kentbag/screens/manager/unit_manager_panel.dart';
 import 'package:kentbag/widgets/demo_role_button.dart';
 import 'package:kentbag/widgets/smart_city_logo.dart';
 
@@ -289,16 +290,20 @@ class _LoginScreenState extends State<LoginScreen> {
   }
 }
 
-/// Rolün açılış ekranı. Sistem Yöneticisi, Birim Yöneticisi ve Gözlemci aynı
-/// operasyon panelini kendi yetki ve görünürlük kurallarıyla kullanır.
+/// Rolün açılış ekranı. Her personel rolünün kendi paneli vardır; henüz
+/// yenilenmeyen Sistem Yöneticisi ve Gözlemci ortak operasyon panelini
+/// kendi yetki ve görünürlük kurallarıyla kullanır.
 Widget homeForUser(AppUser user) => switch (user.role) {
   UserRole.citizen => const CitizenHomeScreen(),
   UserRole.fieldTeam => FieldOperationsScreen(
     onLogout: returnToLogin,
     user: user,
   ),
-  UserRole.systemAdmin || UserRole.unitManager || UserRole.observer =>
-    ManagerOperationsScreen(onLogout: returnToLogin, user: user),
+  UserRole.unitManager => UnitManagerPanel(onLogout: returnToLogin, user: user),
+  UserRole.systemAdmin || UserRole.observer => ManagerOperationsScreen(
+    onLogout: returnToLogin,
+    user: user,
+  ),
 };
 
 /// Hızlı kontrol için her rolden bir demo kullanıcıyla tek dokunuşla giriş.

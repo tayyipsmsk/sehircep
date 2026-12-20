@@ -1,0 +1,487 @@
+import 'package:flutter/material.dart';
+
+import 'package:kentbag/core/access/access_rules.dart';
+import 'package:kentbag/core/date_texts.dart';
+import 'package:kentbag/core/theme/app_brand.dart';
+import 'package:kentbag/providers/session_store.dart' show initialsOf;
+import 'package:kentbag/screens/profile/profile_support_screens.dart'
+    show ChangePasswordScreen, PrivacyPermissionsScreen;
+import 'package:kentbag/screens/profile/profile_widgets.dart';
+import 'package:kentbag/widgets/app_surfaces.dart';
+import 'package:kentbag/widgets/smart_city_logo.dart';
+
+/// Personel panellerinin (Birim Yöneticisi, Saha Ekibi, Sistem Yöneticisi,
+/// Gözlemci) ortak iskeleti. Vatandaş ana sayfasıyla aynı marka çubuğunu,
+/// kartları ve alt menü dilini kullanır; her rol kendi sekmelerini verir.
+
+/// Alt menüdeki bir sekme. [builder], sekmeler arasında geçiş için
+/// `select` fonksiyonunu alır.
+class StaffTab {
+  const StaffTab({
+    required this.icon,
+    required this.label,
+    required this.builder,
+    this.badge = 0,
+  });
+
+  final IconData icon;
+  final String label;
+  final Widget Function(BuildContext context, ValueChanged<int> select) builder;
+
+  /// Sıfırdan büyükse ikonun üstünde sayı olarak gösterilir.
+  final int badge;
+}
+
+class StaffShell extends StatefulWidget {
+  const StaffShell({super.key, required this.user, required this.tabs})
+    : assert(tabs.length >= 2);
+
+  final AppUser user;
+
+  /// Son sekme her zaman "Hesabım" olmalıdır; üstteki profil düğmesi onu açar.
+  final List<StaffTab> tabs;
+
+  @override
+  State<StaffShell> createState() => _StaffShellState();
+}
+
+class _StaffShellState extends State<StaffShell> {
+  int _index = 0;
+
+  void _select(int index) {
+    if (index == _index) return;
+    setState(() => _index = index);
+  }
+
+  @override
+  Widget build(BuildContext context) => Scaffold(
+    backgroundColor: AppBrand.background,
+    body: SafeArea(
+      bottom: false,
+      child: Column(
+        children: [
+          _StaffTopBar(
+            user: widget.user,
+            onAccount: () => _select(widget.tabs.length - 1),
+          ),
+          Expanded(
+            child: IndexedStack(
+              index: _index,
+              children: [
+                for (final tab in widget.tabs) tab.builder(context, _select),
+              ],
+            ),
+          ),
+        ],
+      ),
+    ),
+    bottomNavigationBar: SafeArea(
+      top: false,
+      child: Container(
+        color: AppBrand.card,
+        padding: const EdgeInsets.fromLTRB(8, 4, 8, 6),
+        child: Row(
+          children: [
+            for (var i = 0; i < widget.tabs.length; i++)
+              _StaffNavItem(
+                tab: widget.tabs[i],
+                selected: i == _index,
+                onTap: () => _select(i),
+              ),
+          ],
+        ),
+      ),
+    ),
+  );
+}
+
+class _StaffTopBar extends StatelessWidget {
+  const _StaffTopBar({required this.user, required this.onAccount});
+
+  final AppUser user;
+  final VoidCallback onAccount;
+
+  @override
+  Widget build(BuildContext context) => Padding(
+    padding: const EdgeInsets.fromLTRB(20, 4, 8, 0),
+    child: Row(
+      children: [
+        const SmartCityLogo(size: 26),
+        const SizedBox(width: 8),
+        const Flexible(
+          child: Text(
+            AppBrand.appName,
+            maxLines: 1,
+            overflow: TextOverflow.ellipsis,
+            style: TextStyle(
+              color: AppBrand.primaryDark,
+              fontSize: 20,
+              fontWeight: FontWeight.w800,
+            ),
+          ),
+        ),
+        const SizedBox(width: 8),
+        Container(
+          padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
+          decoration: BoxDecoration(
+            color: AppBrand.softTint,
+            borderRadius: BorderRadius.circular(99),
+          ),
+          child: const Text(
+            'Personel',
+            style: TextStyle(
+              color: AppBrand.primaryDark,
+              fontSize: 11,
+              fontWeight: FontWeight.w700,
+            ),
+          ),
+        ),
+        const Spacer(),
+        IconButton(
+          tooltip: 'Hesabım',
+          onPressed: onAccount,
+          icon: CircleAvatar(
+            radius: 18,
+            backgroundColor: const Color(0xFFD9E5E5),
+            foregroundColor: const Color(0xFF18282A),
+            child: Text(
+              initialsOf(user.name),
+              style: const TextStyle(fontWeight: FontWeight.w700),
+            ),
+          ),
+        ),
+      ],
+    ),
+  );
+}
+
+class _StaffNavItem extends StatelessWidget {
+  const _StaffNavItem({
+    required this.tab,
+    required this.selected,
+    required this.onTap,
+  });
+
+  final StaffTab tab;
+  final bool selected;
+  final VoidCallback onTap;
+
+  @override
+  Widget build(BuildContext context) {
+    final color = selected ? Colors.white : Colors.black87;
+    return Expanded(
+      child: Semantics(
+        selected: selected,
+        button: true,
+        child: InkWell(
+          onTap: onTap,
+          borderRadius: BorderRadius.circular(14),
+          child: AnimatedContainer(
+            duration: const Duration(milliseconds: 160),
+            padding: const EdgeInsets.symmetric(vertical: 7, horizontal: 2),
+            decoration: BoxDecoration(
+              color: selected ? AppBrand.primaryDark : Colors.transparent,
+              borderRadius: BorderRadius.circular(14),
+            ),
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                Badge(
+                  isLabelVisible: tab.badge > 0,
+                  backgroundColor: const Color(0xFFC44843),
+                  label: Text('${tab.badge}'),
+                  child: Icon(tab.icon, color: color, size: 24),
+                ),
+                const SizedBox(height: 3),
+                Text(
+                  tab.label,
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                  style: TextStyle(fontSize: 10, color: color),
+                ),
+              ],
+            ),
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+/// Vatandaş ana sayfasındaki gibi günün saatine göre selamlama ve tarih;
+/// sağda rolün kısa bilgi kartı (ör. birim adı).
+class StaffGreeting extends StatelessWidget {
+  const StaffGreeting({
+    super.key,
+    required this.user,
+    required this.badge,
+    this.showDate = true,
+  });
+
+  final AppUser user;
+  final Widget badge;
+  final bool showDate;
+
+  @override
+  Widget build(BuildContext context) {
+    final now = DateTime.now();
+    final firstName = user.name.trim().split(' ').first;
+    return Row(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        Expanded(
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              FittedBox(
+                fit: BoxFit.scaleDown,
+                alignment: Alignment.centerLeft,
+                child: Text(
+                  '${greetingFor(now)}, $firstName',
+                  maxLines: 1,
+                  style: Theme.of(context).textTheme.headlineMedium?.copyWith(
+                    color: AppBrand.ink,
+                    fontWeight: FontWeight.w800,
+                  ),
+                ),
+              ),
+              if (showDate) ...[
+                const SizedBox(height: 2),
+                Text(
+                  longDate(now),
+                  style: const TextStyle(color: AppBrand.muted, fontSize: 14),
+                ),
+              ],
+            ],
+          ),
+        ),
+        const SizedBox(width: 12),
+        badge,
+      ],
+    );
+  }
+}
+
+/// Selamlamanın yanındaki küçük bilgi kartı (Vatandaş'taki hava durumu
+/// kartıyla aynı biçim).
+class StaffInfoBadge extends StatelessWidget {
+  const StaffInfoBadge({
+    super.key,
+    required this.icon,
+    required this.title,
+    required this.subtitle,
+  });
+
+  final IconData icon;
+  final String title;
+  final String subtitle;
+
+  @override
+  Widget build(BuildContext context) => Container(
+    padding: const EdgeInsets.fromLTRB(8, 8, 12, 8),
+    decoration: BoxDecoration(
+      color: AppBrand.card,
+      borderRadius: BorderRadius.circular(16),
+      border: Border.all(color: AppBrand.cardBorder),
+    ),
+    child: Row(
+      mainAxisSize: MainAxisSize.min,
+      children: [
+        Icon(icon, color: AppBrand.primaryDark, size: 24),
+        const SizedBox(width: 8),
+        ConstrainedBox(
+          constraints: const BoxConstraints(maxWidth: 104),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              Text(
+                title,
+                maxLines: 1,
+                overflow: TextOverflow.ellipsis,
+                style: const TextStyle(
+                  color: AppBrand.ink,
+                  fontSize: 12.5,
+                  fontWeight: FontWeight.w800,
+                ),
+              ),
+              const SizedBox(height: 2),
+              Text(
+                subtitle,
+                maxLines: 1,
+                overflow: TextOverflow.ellipsis,
+                style: const TextStyle(color: AppBrand.muted, fontSize: 11),
+              ),
+            ],
+          ),
+        ),
+      ],
+    ),
+  );
+}
+
+/// Ana sayfalardaki bölüm başlığı; isteğe bağlı sağda bir bağlantı.
+class StaffSectionHeading extends StatelessWidget {
+  const StaffSectionHeading(
+    this.title, {
+    super.key,
+    this.action,
+    this.onAction,
+  });
+
+  final String title;
+  final String? action;
+  final VoidCallback? onAction;
+
+  @override
+  Widget build(BuildContext context) => Row(
+    children: [
+      Expanded(
+        child: Text(
+          title,
+          style: const TextStyle(
+            color: AppBrand.ink,
+            fontSize: 19,
+            height: 1.2,
+            fontWeight: FontWeight.w800,
+          ),
+        ),
+      ),
+      if (action != null)
+        TextButton(
+          onPressed: onAction,
+          style: TextButton.styleFrom(
+            foregroundColor: AppBrand.primary,
+            visualDensity: VisualDensity.compact,
+            padding: const EdgeInsets.symmetric(horizontal: 6),
+            textStyle: const TextStyle(
+              fontSize: 13,
+              fontWeight: FontWeight.w700,
+            ),
+          ),
+          child: Text(action!),
+        ),
+    ],
+  );
+}
+
+/// Tüm personel rollerinin "Hesabım" sekmesi: kişi kartı, rolün yetkileri,
+/// şifre ve gizlilik ayarları, çıkış.
+class StaffAccountView extends StatelessWidget {
+  const StaffAccountView({
+    super.key,
+    required this.user,
+    required this.onLogout,
+  });
+
+  final AppUser user;
+  final ValueChanged<BuildContext> onLogout;
+
+  void _open(BuildContext context, Widget page) =>
+      Navigator.of(context).push(MaterialPageRoute<void>(builder: (_) => page));
+
+  @override
+  Widget build(BuildContext context) {
+    final department = user.department;
+    return ListenableBuilder(
+      listenable: AccessControl.instance,
+      builder: (context, _) {
+        final permissions = [
+          for (final permission in Permission.values)
+            if (user.can(permission)) permission,
+        ];
+        return ListView(
+          padding: const EdgeInsets.fromLTRB(20, 8, 20, 16),
+          children: [
+            const Text(
+              'Hesabım',
+              style: TextStyle(
+                color: AppBrand.ink,
+                fontSize: 24,
+                fontWeight: FontWeight.w800,
+              ),
+            ),
+            const SizedBox(height: 2),
+            const Text(
+              'Hesap bilgileriniz ve bu roldeki yetkileriniz',
+              style: TextStyle(color: AppBrand.muted, fontSize: 13),
+            ),
+            const SizedBox(height: 12),
+            ProfileHeaderCard(
+              name: user.name,
+              email: user.email,
+              roleLabel: department == null
+                  ? user.role.label
+                  : '${user.role.label} · $department',
+              initials: initialsOf(user.name),
+            ),
+            const SettingsGroupLabel('Yetkilerim'),
+            AppPanel(
+              padding: const EdgeInsets.fromLTRB(14, 12, 14, 4),
+              child: Column(
+                children: [
+                  if (permissions.isEmpty)
+                    const Padding(
+                      padding: EdgeInsets.only(bottom: 8),
+                      child: Text(
+                        'Bu rol için tanımlı yetki yok.',
+                        style: TextStyle(color: AppBrand.muted),
+                      ),
+                    ),
+                  for (final permission in permissions)
+                    Padding(
+                      padding: const EdgeInsets.only(bottom: 9),
+                      child: Row(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          const Icon(
+                            Icons.check_circle_rounded,
+                            size: 18,
+                            color: AppBrand.primary,
+                          ),
+                          const SizedBox(width: 10),
+                          Expanded(
+                            child: Text(
+                              permission.label,
+                              style: const TextStyle(
+                                color: AppBrand.ink,
+                                fontSize: 13.5,
+                                height: 1.3,
+                              ),
+                            ),
+                          ),
+                        ],
+                      ),
+                    ),
+                ],
+              ),
+            ),
+            const SizedBox(height: 6),
+            const SampleNote(
+              'Yetkiler Sistem Yöneticisi tarafından rol ekranından belirlenir.',
+            ),
+            const SettingsGroupLabel('Hesap ve gizlilik'),
+            SettingsGroup(
+              children: [
+                SettingsTile(
+                  icon: Icons.lock_outline_rounded,
+                  title: 'Şifre Değiştir',
+                  subtitle: 'Hesabınızın güvenliği için',
+                  onTap: () => _open(context, const ChangePasswordScreen()),
+                ),
+                SettingsTile(
+                  icon: Icons.shield_outlined,
+                  title: 'Gizlilik ve İzinler',
+                  subtitle: 'Uygulama izinleri ve yasal metinler',
+                  onTap: () => _open(context, const PrivacyPermissionsScreen()),
+                ),
+              ],
+            ),
+            const SizedBox(height: 16),
+            LogoutButton(onPressed: () => onLogout(context)),
+          ],
+        );
+      },
+    );
+  }
+}

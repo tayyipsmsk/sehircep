@@ -98,7 +98,7 @@ class _ProfileScreenState extends State<ProfileScreen> {
                 return ListView(
                   padding: const EdgeInsets.fromLTRB(20, 4, 20, 16),
                   children: [
-                    _ProfileHeader(
+                    ProfileHeaderCard(
                       name: _name,
                       email: _email,
                       roleLabel: widget.roleLabel,
@@ -154,7 +154,7 @@ class _ProfileScreenState extends State<ProfileScreen> {
                       ],
                     ),
                     const SizedBox(height: 16),
-                    _LogoutButton(onPressed: _logout),
+                    LogoutButton(onPressed: _logout),
                   ],
                 );
               },
@@ -174,123 +174,6 @@ class _ProfileScreenState extends State<ProfileScreen> {
     }
     return '$enabled bildirim türü açık';
   }
-}
-
-class _ProfileHeader extends StatelessWidget {
-  const _ProfileHeader({
-    required this.name,
-    required this.email,
-    required this.roleLabel,
-    required this.initials,
-  });
-
-  final String name;
-  final String email;
-  final String roleLabel;
-  final String initials;
-
-  @override
-  Widget build(BuildContext context) => AppPanel(
-    padding: const EdgeInsets.all(14),
-    child: Row(
-      children: [
-        CircleAvatar(
-          radius: 30,
-          backgroundColor: AppBrand.primaryDark,
-          foregroundColor: Colors.white,
-          child: Text(
-            initials,
-            style: const TextStyle(fontSize: 24, fontWeight: FontWeight.w800),
-          ),
-        ),
-        const SizedBox(width: 14),
-        Expanded(
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              Text(
-                name,
-                maxLines: 1,
-                overflow: TextOverflow.ellipsis,
-                style: const TextStyle(
-                  color: AppBrand.ink,
-                  fontSize: 18,
-                  fontWeight: FontWeight.w800,
-                ),
-              ),
-              if (email.isNotEmpty) ...[
-                const SizedBox(height: 2),
-                Text(
-                  email,
-                  maxLines: 1,
-                  overflow: TextOverflow.ellipsis,
-                  style: const TextStyle(color: AppBrand.muted, fontSize: 13),
-                ),
-              ],
-              const SizedBox(height: 8),
-              Container(
-                padding: const EdgeInsets.symmetric(
-                  horizontal: 10,
-                  vertical: 4,
-                ),
-                decoration: BoxDecoration(
-                  color: AppBrand.softTint,
-                  borderRadius: BorderRadius.circular(99),
-                ),
-                child: Row(
-                  mainAxisSize: MainAxisSize.min,
-                  children: [
-                    const Icon(
-                      Icons.verified_user_outlined,
-                      size: 14,
-                      color: AppBrand.primaryDark,
-                    ),
-                    const SizedBox(width: 5),
-                    Flexible(
-                      child: Text(
-                        roleLabel,
-                        overflow: TextOverflow.ellipsis,
-                        style: const TextStyle(
-                          color: AppBrand.primaryDark,
-                          fontSize: 12,
-                          fontWeight: FontWeight.w700,
-                        ),
-                      ),
-                    ),
-                  ],
-                ),
-              ),
-            ],
-          ),
-        ),
-      ],
-    ),
-  );
-}
-
-class _LogoutButton extends StatelessWidget {
-  const _LogoutButton({required this.onPressed});
-
-  final VoidCallback onPressed;
-
-  static const _red = Color(0xFFB3261E);
-
-  @override
-  Widget build(BuildContext context) => SizedBox(
-    height: 52,
-    child: OutlinedButton.icon(
-      onPressed: onPressed,
-      style: OutlinedButton.styleFrom(
-        foregroundColor: _red,
-        backgroundColor: AppBrand.card,
-        side: const BorderSide(color: AppBrand.cardBorder),
-        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(18)),
-        textStyle: const TextStyle(fontSize: 15, fontWeight: FontWeight.w700),
-      ),
-      icon: const Icon(Icons.logout_rounded),
-      label: const Text('Çıkış Yap'),
-    ),
-  );
 }
 
 class _ProfileValues {

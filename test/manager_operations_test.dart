@@ -148,6 +148,44 @@ void main() {
     },
   );
 
+  testWidgets(
+    'Kayıt aramasında Türkçe harf farkı gözetilmez ve ekip adı da aranır',
+    (tester) async {
+      await launch(tester);
+      await tester.tap(find.byKey(const ValueKey('summary-all')));
+      await tester.pumpAndSettle();
+      await tester.enterText(find.byType(TextField), 'YAGMUR');
+      await tester.pumpAndSettle();
+      expect(find.text('1 talep'), findsOneWidget);
+      expect(find.text('Yağmur ızgarası temizliği'), findsOneWidget);
+      await tester.enterText(find.byType(TextField), 'elektrik');
+      await tester.pumpAndSettle();
+      expect(find.text('Sokak lambası çalışmıyor'), findsOneWidget);
+      await tester.enterText(find.byType(TextField), 'bulunmayan kayit');
+      await tester.pumpAndSettle();
+      expect(find.text('Talep bulunamadı'), findsOneWidget);
+      await tester.tap(find.byTooltip('Aramayı temizle'));
+      await tester.pumpAndSettle();
+      expect(find.text('Talep bulunamadı'), findsNothing);
+      expect(find.text('Kırık kaldırım taşı'), findsOneWidget);
+    },
+  );
+
+  testWidgets('Atama sonrası bilgi verilir ve düğme ekibi değiştirmeye döner', (
+    tester,
+  ) async {
+    await launch(tester);
+    await openTicket(tester, 'Kırık kaldırım taşı');
+    expect(find.text('Ekibi Değiştir'), findsNothing);
+    await tester.tap(find.text('Ekip Görevlendir'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Ekip Ata'));
+    await tester.pumpAndSettle();
+    expect(find.text('Talep Fen İşleri birimine atandı.'), findsOneWidget);
+    expect(find.text('Ekibi Değiştir'), findsOneWidget);
+    expect(find.text('Ekip Görevlendir'), findsNothing);
+  });
+
   testWidgets('Özet kutuları ayrı filtreli sayfalara gider ve geri döner', (
     tester,
   ) async {

@@ -10,6 +10,7 @@ import 'package:kentbag/screens/auth/login_screen.dart';
 import 'package:kentbag/screens/citizen/citizen_home.dart';
 import 'package:kentbag/screens/field/field_operations_screen.dart';
 import 'package:kentbag/screens/manager/manager_operations_screen.dart';
+import 'package:kentbag/screens/manager/unit_manager_panel.dart';
 
 void main() {
   setUp(() {
@@ -70,7 +71,8 @@ void main() {
     'Birim Yöneticisi yalnızca kendi birimini görür, yönetime giremez',
     (tester) async {
       await tapRole(tester, 'Birim Yöneticisi');
-      expect(find.text('Birim Yönetimi'), findsOneWidget);
+      expect(find.byType(UnitManagerPanel), findsOneWidget);
+      expect(find.textContaining(', Zeynep'), findsOneWidget);
       expect(find.byTooltip('Yönetim'), findsNothing);
       final unit = OrganizationStore.instance.userByEmail('yonetici@demo.com')!;
       final visible = OperationsStore.instance.ticketsFor(unit);
