@@ -5,7 +5,7 @@ import 'package:kentbag/core/search_text.dart';
 import 'package:kentbag/core/theme/app_brand.dart';
 import 'package:kentbag/providers/operations_store.dart';
 import 'package:kentbag/screens/manager/manager_ticket_detail.dart';
-import 'package:kentbag/screens/manager/manager_widgets.dart';
+import 'package:kentbag/screens/staff/operation_widgets.dart';
 import 'package:kentbag/widgets/app_surfaces.dart';
 import 'package:kentbag/widgets/empty_state_view.dart';
 

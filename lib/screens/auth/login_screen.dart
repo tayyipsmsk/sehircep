@@ -9,7 +9,7 @@ import 'package:kentbag/screens/admin/admin_widgets.dart'
     show roleColor, roleIcon;
 import 'package:kentbag/screens/auth/citizen_registration_screen.dart';
 import 'package:kentbag/screens/citizen/citizen_home.dart';
-import 'package:kentbag/screens/field/field_operations_screen.dart';
+import 'package:kentbag/screens/field/field_team_panel.dart';
 import 'package:kentbag/screens/manager/manager_operations_screen.dart';
 import 'package:kentbag/screens/manager/unit_manager_panel.dart';
 import 'package:kentbag/widgets/demo_role_button.dart';
@@ -295,10 +295,7 @@ class _LoginScreenState extends State<LoginScreen> {
 /// kendi yetki ve görünürlük kurallarıyla kullanır.
 Widget homeForUser(AppUser user) => switch (user.role) {
   UserRole.citizen => const CitizenHomeScreen(),
-  UserRole.fieldTeam => FieldOperationsScreen(
-    onLogout: returnToLogin,
-    user: user,
-  ),
+  UserRole.fieldTeam => FieldTeamPanel(onLogout: returnToLogin, user: user),
   UserRole.unitManager => UnitManagerPanel(onLogout: returnToLogin, user: user),
   UserRole.systemAdmin || UserRole.observer => ManagerOperationsScreen(
     onLogout: returnToLogin,

@@ -5,7 +5,7 @@ import 'package:kentbag/core/theme/app_brand.dart';
 import 'package:kentbag/providers/operations_store.dart';
 import 'package:kentbag/screens/manager/manager_records_page.dart';
 import 'package:kentbag/screens/manager/manager_ticket_detail.dart';
-import 'package:kentbag/screens/manager/manager_widgets.dart';
+import 'package:kentbag/screens/staff/operation_widgets.dart';
 import 'package:kentbag/screens/staff/staff_shell.dart';
 
 /// Birim Yöneticisinin paneli. Ana sayfa, biriminde ondan iş bekleyen
@@ -146,24 +146,42 @@ class _UnitHome extends StatelessWidget {
         ),
       ),
       SizedBox(height: short ? 10 : 14),
-      _UnitStatus(
-        open: tickets
-            .where((t) => t.status != OperationStatus.completed)
-            .length,
-        inProgress: _count(OperationStatus.inProgress),
-        completed: _count(OperationStatus.completed),
+      StaffStatusStrip(
+        title: 'Birim durumu',
         compact: short,
-        onOpen: () => _showRecords(context, 'Açık Talepler', onlyOpen: true),
-        onInProgress: () => _showRecords(
-          context,
-          'İşlemde',
-          status: OperationStatus.inProgress,
-        ),
-        onCompleted: () => _showRecords(
-          context,
-          'Tamamlanan',
-          status: OperationStatus.completed,
-        ),
+        items: [
+          StaffStatusItem(
+            key: const ValueKey('unit-open'),
+            label: 'Açık talep',
+            value: tickets
+                .where((t) => t.status != OperationStatus.completed)
+                .length,
+            color: AppBrand.primaryDark,
+            onTap: () => _showRecords(context, 'Açık Talepler', onlyOpen: true),
+          ),
+          StaffStatusItem(
+            key: const ValueKey('unit-in-progress'),
+            label: 'İşlemde',
+            value: _count(OperationStatus.inProgress),
+            color: operationStatusColor(OperationStatus.inProgress),
+            onTap: () => _showRecords(
+              context,
+              'İşlemde',
+              status: OperationStatus.inProgress,
+            ),
+          ),
+          StaffStatusItem(
+            key: const ValueKey('unit-completed'),
+            label: 'Tamamlanan',
+            value: _count(OperationStatus.completed),
+            color: operationStatusColor(OperationStatus.completed),
+            onTap: () => _showRecords(
+              context,
+              'Tamamlanan',
+              status: OperationStatus.completed,
+            ),
+          ),
+        ],
       ),
       SizedBox(height: short ? 12 : 18),
       StaffSectionHeading(
@@ -399,164 +417,6 @@ class _PendingTile extends StatelessWidget {
               Icons.chevron_right_rounded,
               color: Colors.white.withValues(alpha: .85),
               size: 20,
-            ),
-          ],
-        ),
-      ),
-    ),
-  );
-}
-
-/// Birimin genel durumu; Vatandaş ana sayfasındaki döviz şeridi düzeninde.
-class _UnitStatus extends StatelessWidget {
-  const _UnitStatus({
-    required this.open,
-    required this.inProgress,
-    required this.completed,
-    required this.compact,
-    required this.onOpen,
-    required this.onInProgress,
-    required this.onCompleted,
-  });
-
-  final int open;
-  final int inProgress;
-  final int completed;
-  final bool compact;
-  final VoidCallback onOpen;
-  final VoidCallback onInProgress;
-  final VoidCallback onCompleted;
-
-  @override
-  Widget build(BuildContext context) {
-    Widget divider() => Container(
-      width: 1,
-      height: 34,
-      margin: const EdgeInsets.symmetric(horizontal: 8),
-      color: AppBrand.cardBorder,
-    );
-    return Container(
-      padding: EdgeInsets.fromLTRB(14, compact ? 10 : 12, 14, compact ? 8 : 10),
-      decoration: BoxDecoration(
-        color: AppBrand.card,
-        borderRadius: BorderRadius.circular(16),
-        border: Border.all(color: AppBrand.cardBorder),
-      ),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          if (!compact) ...[
-            const Row(
-              children: [
-                Icon(
-                  Icons.insights_rounded,
-                  color: AppBrand.primaryDark,
-                  size: 18,
-                ),
-                SizedBox(width: 6),
-                Text(
-                  'Birim durumu',
-                  style: TextStyle(
-                    color: AppBrand.ink,
-                    fontSize: 13,
-                    fontWeight: FontWeight.w800,
-                  ),
-                ),
-              ],
-            ),
-            const SizedBox(height: 8),
-          ],
-          Row(
-            children: [
-              _StatusCell(
-                key: const ValueKey('unit-open'),
-                label: 'Açık talep',
-                value: open,
-                color: AppBrand.primaryDark,
-                onTap: onOpen,
-              ),
-              divider(),
-              _StatusCell(
-                key: const ValueKey('unit-in-progress'),
-                label: 'İşlemde',
-                value: inProgress,
-                color: operationStatusColor(OperationStatus.inProgress),
-                onTap: onInProgress,
-              ),
-              divider(),
-              _StatusCell(
-                key: const ValueKey('unit-completed'),
-                label: 'Tamamlanan',
-                value: completed,
-                color: operationStatusColor(OperationStatus.completed),
-                onTap: onCompleted,
-              ),
-            ],
-          ),
-        ],
-      ),
-    );
-  }
-}
-
-class _StatusCell extends StatelessWidget {
-  const _StatusCell({
-    super.key,
-    required this.label,
-    required this.value,
-    required this.color,
-    required this.onTap,
-  });
-
-  final String label;
-  final int value;
-  final Color color;
-  final VoidCallback onTap;
-
-  @override
-  Widget build(BuildContext context) => Expanded(
-    child: InkWell(
-      onTap: onTap,
-      borderRadius: BorderRadius.circular(10),
-      child: Padding(
-        padding: const EdgeInsets.symmetric(vertical: 4, horizontal: 2),
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            Row(
-              children: [
-                Container(
-                  width: 7,
-                  height: 7,
-                  decoration: BoxDecoration(
-                    color: color,
-                    shape: BoxShape.circle,
-                  ),
-                ),
-                const SizedBox(width: 5),
-                Flexible(
-                  child: Text(
-                    label,
-                    maxLines: 1,
-                    overflow: TextOverflow.ellipsis,
-                    style: const TextStyle(
-                      color: AppBrand.muted,
-                      fontSize: 11.5,
-                      fontWeight: FontWeight.w600,
-                    ),
-                  ),
-                ),
-              ],
-            ),
-            const SizedBox(height: 4),
-            Text(
-              '$value',
-              style: const TextStyle(
-                color: AppBrand.ink,
-                fontSize: 20,
-                height: 1.1,
-                fontWeight: FontWeight.w800,
-              ),
             ),
           ],
         ),

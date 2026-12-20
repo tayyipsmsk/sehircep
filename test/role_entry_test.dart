@@ -8,7 +8,7 @@ import 'package:kentbag/screens/admin/admin_console_screen.dart';
 import 'package:kentbag/screens/admin/user_management_screen.dart';
 import 'package:kentbag/screens/auth/login_screen.dart';
 import 'package:kentbag/screens/citizen/citizen_home.dart';
-import 'package:kentbag/screens/field/field_operations_screen.dart';
+import 'package:kentbag/screens/field/field_team_panel.dart';
 import 'package:kentbag/screens/manager/manager_operations_screen.dart';
 import 'package:kentbag/screens/manager/unit_manager_panel.dart';
 
@@ -84,10 +84,13 @@ void main() {
     },
   );
 
-  testWidgets('Saha Ekibi kendi ekibinin ekranını açar', (tester) async {
+  testWidgets('Saha Ekibi kendi panelini açar ve adıyla selamlanır', (
+    tester,
+  ) async {
     await tapRole(tester, 'Saha Ekibi');
-    expect(find.byType(FieldOperationsScreen), findsOneWidget);
-    expect(find.textContaining('Fen İşleri'), findsWidgets);
+    expect(find.byType(FieldTeamPanel), findsOneWidget);
+    expect(find.textContaining(', Emre'), findsOneWidget);
+    expect(find.text('Fen İşleri'), findsOneWidget);
   });
 
   testWidgets('Gözlemci salt okunur paneli görür', (tester) async {

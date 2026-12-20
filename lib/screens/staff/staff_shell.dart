@@ -365,6 +365,162 @@ class StaffSectionHeading extends StatelessWidget {
   );
 }
 
+/// Ana sayfalardaki sayı şeridi; Vatandaş ana sayfasındaki döviz şeridi
+/// düzeninde, ince çizgilerle ayrılmış ve dokunulabilir değerler.
+class StaffStatusStrip extends StatelessWidget {
+  const StaffStatusStrip({
+    super.key,
+    required this.title,
+    required this.items,
+    this.compact = false,
+  });
+
+  final String title;
+  final List<StaffStatusItem> items;
+
+  /// Kısa ekranda başlık gizlenir ve boşluklar daralır.
+  final bool compact;
+
+  @override
+  Widget build(BuildContext context) => Container(
+    padding: EdgeInsets.fromLTRB(14, compact ? 10 : 12, 14, compact ? 8 : 10),
+    decoration: BoxDecoration(
+      color: AppBrand.card,
+      borderRadius: BorderRadius.circular(16),
+      border: Border.all(color: AppBrand.cardBorder),
+    ),
+    child: Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        if (!compact) ...[
+          Row(
+            children: [
+              const Icon(
+                Icons.insights_rounded,
+                color: AppBrand.primaryDark,
+                size: 18,
+              ),
+              const SizedBox(width: 6),
+              Text(
+                title,
+                style: const TextStyle(
+                  color: AppBrand.ink,
+                  fontSize: 13,
+                  fontWeight: FontWeight.w800,
+                ),
+              ),
+            ],
+          ),
+          const SizedBox(height: 8),
+        ],
+        Row(
+          children: [
+            for (var i = 0; i < items.length; i++) ...[
+              if (i > 0)
+                Container(
+                  width: 1,
+                  height: 34,
+                  margin: const EdgeInsets.symmetric(horizontal: 8),
+                  color: AppBrand.cardBorder,
+                ),
+              _StatusCell(
+                key: items[i].key,
+                label: items[i].label,
+                value: items[i].value,
+                color: items[i].color,
+                onTap: items[i].onTap,
+              ),
+            ],
+          ],
+        ),
+      ],
+    ),
+  );
+}
+
+/// [StaffStatusStrip] içindeki bir değer.
+class StaffStatusItem {
+  const StaffStatusItem({
+    required this.key,
+    required this.label,
+    required this.value,
+    required this.color,
+    required this.onTap,
+  });
+
+  final Key key;
+  final String label;
+  final int value;
+  final Color color;
+  final VoidCallback onTap;
+}
+
+class _StatusCell extends StatelessWidget {
+  const _StatusCell({
+    super.key,
+    required this.label,
+    required this.value,
+    required this.color,
+    required this.onTap,
+  });
+
+  final String label;
+  final int value;
+  final Color color;
+  final VoidCallback onTap;
+
+  @override
+  Widget build(BuildContext context) => Expanded(
+    child: InkWell(
+      onTap: onTap,
+      borderRadius: BorderRadius.circular(10),
+      child: Padding(
+        padding: const EdgeInsets.symmetric(vertical: 4, horizontal: 2),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Row(
+              children: [
+                Container(
+                  width: 7,
+                  height: 7,
+                  decoration: BoxDecoration(
+                    color: color,
+                    shape: BoxShape.circle,
+                  ),
+                ),
+                const SizedBox(width: 5),
+                Flexible(
+                  child: Text(
+                    label,
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                    style: const TextStyle(
+                      color: AppBrand.muted,
+                      fontSize: 11.5,
+                      fontWeight: FontWeight.w600,
+                    ),
+                  ),
+                ),
+              ],
+            ),
+            const SizedBox(height: 4),
+            Text(
+              '$value',
+              style: const TextStyle(
+                color: AppBrand.ink,
+                fontSize: 20,
+                height: 1.1,
+                fontWeight: FontWeight.w800,
+              ),
+            ),
+          ],
+        ),
+      ),
+    ),
+  );
+}
+
 /// Tüm personel rollerinin "Hesabım" sekmesi: kişi kartı, rolün yetkileri,
 /// şifre ve gizlilik ayarları, çıkış.
 class StaffAccountView extends StatelessWidget {
