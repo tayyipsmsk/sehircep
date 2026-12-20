@@ -4,7 +4,7 @@ import 'package:kentbag/core/access/access_rules.dart';
 import 'package:kentbag/core/theme/app_brand.dart';
 import 'package:kentbag/providers/operations_store.dart';
 import 'package:kentbag/providers/organization_store.dart';
-import 'package:kentbag/screens/admin/admin_console_screen.dart';
+import 'package:kentbag/screens/admin/admin_management_view.dart';
 import 'package:kentbag/screens/admin/department_management_screen.dart';
 import 'package:kentbag/screens/manager/manager_records_page.dart';
 import 'package:kentbag/screens/manager/manager_ticket_detail.dart';

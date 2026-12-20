@@ -3,7 +3,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:kentbag/core/access/access_rules.dart';
 import 'package:kentbag/providers/operations_store.dart';
 import 'package:kentbag/providers/organization_store.dart';
-import 'package:kentbag/screens/manager/manager_operations_screen.dart';
+import 'package:kentbag/screens/manager/manager_ticket_detail.dart';
 
 void main() {
   final store = OperationsStore.instance;
@@ -168,22 +168,15 @@ void main() {
     addTearDown(tester.view.resetDevicePixelRatio);
     await tester.pumpWidget(
       MaterialApp(
-        home: ManagerOperationsScreen(
-          onLogout: (_) {},
+        home: ManagerTicketDetail(
+          id: 'demo-infrastructure-2',
           user: user('gozlemci@demo.com'),
         ),
       ),
     );
     await tester.pumpAndSettle();
-    await tester.tap(find.byKey(const ValueKey('summary-all')));
-    await tester.pumpAndSettle();
-    await tester.tap(find.text('Kırık kaldırım taşı').first);
-    await tester.pumpAndSettle();
-    await tester.scrollUntilVisible(
-      find.textContaining('yalnızca görüntüleme'),
-      200,
-      scrollable: find.byType(Scrollable).first,
-    );
+    expect(find.text('Kırık kaldırım taşı'), findsOneWidget);
+    expect(find.textContaining('yalnızca görüntüleme'), findsOneWidget);
     expect(find.text('Ekip Görevlendir'), findsNothing);
     expect(find.text('Tamamlanmayı Onayla'), findsNothing);
   });

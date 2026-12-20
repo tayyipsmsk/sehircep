@@ -18,6 +18,7 @@ class ManagerRecordsPage extends StatelessWidget {
     required this.onlyOpen,
     required this.user,
     this.department,
+    this.category,
   });
 
   final String title;
@@ -27,6 +28,9 @@ class ManagerRecordsPage extends StatelessWidget {
 
   /// Verilirse yalnızca bu birimin sorumlu olduğu talepler listelenir.
   final String? department;
+
+  /// Verilirse yalnızca bu kategorideki talepler listelenir (raporlar).
+  final String? category;
 
   @override
   Widget build(BuildContext context) => Scaffold(
@@ -39,6 +43,7 @@ class ManagerRecordsPage extends StatelessWidget {
         status: status,
         onlyOpen: onlyOpen,
         department: department,
+        category: category,
       ),
     ),
   );
@@ -54,6 +59,7 @@ class TicketRecordsView extends StatefulWidget {
     this.status,
     this.onlyOpen = false,
     this.department,
+    this.category,
     this.title,
     this.intro,
   });
@@ -64,6 +70,9 @@ class TicketRecordsView extends StatefulWidget {
 
   /// Verilirse yalnızca bu birimin sorumlu olduğu talepler listelenir.
   final String? department;
+
+  /// Verilirse yalnızca bu kategorideki talepler listelenir.
+  final String? category;
 
   /// Verilirse listenin en üstünde büyük başlık olarak gösterilir (sekmeler).
   final String? title;
@@ -99,6 +108,9 @@ class _TicketRecordsViewState extends State<TicketRecordsView> {
       }
       if (widget.department != null &&
           responsibleDepartment(ticket) != widget.department) {
+        return false;
+      }
+      if (widget.category != null && ticket.category != widget.category) {
         return false;
       }
       return text.isEmpty ||
@@ -144,6 +156,8 @@ class _TicketRecordsViewState extends State<TicketRecordsView> {
                 widget.intro ??
                     (widget.department != null
                         ? 'Bu birimin sorumlu olduğu talepler'
+                        : widget.category != null
+                        ? 'Bu kategorideki talepler'
                         : kinds.length != 1
                         ? 'Vatandaş bildirimleri ve cenaze talepleri'
                         : kinds.single == OperationKind.funeral

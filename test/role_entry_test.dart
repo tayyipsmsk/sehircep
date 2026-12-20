@@ -10,6 +10,7 @@ import 'package:kentbag/screens/auth/login_screen.dart';
 import 'package:kentbag/screens/citizen/citizen_home.dart';
 import 'package:kentbag/screens/field/field_team_panel.dart';
 import 'package:kentbag/screens/manager/unit_manager_panel.dart';
+import 'package:kentbag/screens/observer/observer_panel.dart';
 
 void main() {
   setUp(() {
@@ -99,9 +100,11 @@ void main() {
     expect(find.text('Fen İşleri'), findsOneWidget);
   });
 
-  testWidgets('Gözlemci salt okunur paneli görür', (tester) async {
+  testWidgets('Gözlemci kendi salt okunur paneline girer', (tester) async {
     await tapRole(tester, 'Gözlemci');
-    expect(find.text('Gözlemci Paneli'), findsOneWidget);
+    expect(find.byType(ObserverPanel), findsOneWidget);
+    expect(find.textContaining(', Selin'), findsOneWidget);
+    expect(find.text('Raporlar'), findsOneWidget);
     expect(find.byTooltip('Yönetim'), findsNothing);
   });
 

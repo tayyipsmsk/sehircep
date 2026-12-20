@@ -11,8 +11,8 @@ import 'package:kentbag/screens/admin/admin_widgets.dart'
 import 'package:kentbag/screens/auth/citizen_registration_screen.dart';
 import 'package:kentbag/screens/citizen/citizen_home.dart';
 import 'package:kentbag/screens/field/field_team_panel.dart';
-import 'package:kentbag/screens/manager/manager_operations_screen.dart';
 import 'package:kentbag/screens/manager/unit_manager_panel.dart';
+import 'package:kentbag/screens/observer/observer_panel.dart';
 import 'package:kentbag/widgets/demo_role_button.dart';
 import 'package:kentbag/widgets/smart_city_logo.dart';
 
@@ -291,18 +291,14 @@ class _LoginScreenState extends State<LoginScreen> {
   }
 }
 
-/// Rolün açılış ekranı. Her personel rolünün kendi paneli vardır; henüz
-/// yenilenmeyen Gözlemci ortak operasyon panelini kendi yetki ve görünürlük
-/// kurallarıyla kullanır.
+/// Rolün açılış ekranı. Vatandaş ana sayfaya, her personel rolü kendi
+/// paneline girer.
 Widget homeForUser(AppUser user) => switch (user.role) {
   UserRole.citizen => const CitizenHomeScreen(),
   UserRole.fieldTeam => FieldTeamPanel(onLogout: returnToLogin, user: user),
   UserRole.unitManager => UnitManagerPanel(onLogout: returnToLogin, user: user),
   UserRole.systemAdmin => AdminPanel(onLogout: returnToLogin, user: user),
-  UserRole.observer => ManagerOperationsScreen(
-    onLogout: returnToLogin,
-    user: user,
-  ),
+  UserRole.observer => ObserverPanel(onLogout: returnToLogin, user: user),
 };
 
 /// Hızlı kontrol için her rolden bir demo kullanıcıyla tek dokunuşla giriş.

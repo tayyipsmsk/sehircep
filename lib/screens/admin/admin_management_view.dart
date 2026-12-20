@@ -10,21 +10,6 @@ import 'package:kentbag/screens/admin/role_management_screen.dart';
 import 'package:kentbag/screens/admin/user_management_screen.dart';
 import 'package:kentbag/widgets/app_surfaces.dart';
 
-/// Yönetim bölümü ayrı sayfa olarak. Kendi paneli henüz hazırlanmayan
-/// roller, yönetim yetkisi verilmişse ortak paneldeki "Yönetim" düğmesiyle
-/// buraya ulaşır.
-class AdminConsoleScreen extends StatelessWidget {
-  const AdminConsoleScreen({super.key, required this.user});
-  final AppUser user;
-
-  @override
-  Widget build(BuildContext context) => Scaffold(
-    backgroundColor: AppBrand.background,
-    appBar: screenAppBar('Yönetim'),
-    body: SafeArea(top: false, child: AdminManagementView(user: user)),
-  );
-}
-
 /// Kullanıcılar, roller ve birimler bölümlerine giriş. Sistem Yöneticisi
 /// panelinde "Yönetim" sekmesidir; her bölüm ilgili yetki varsa görünür.
 class AdminManagementView extends StatelessWidget {
