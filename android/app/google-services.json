@@ -1,0 +1,29 @@
+{
+  "project_info": {
+    "project_number": "828067153604",
+    "project_id": "sehircep-app",
+    "storage_bucket": "sehircep-app.firebasestorage.app"
+  },
+  "client": [
+    {
+      "client_info": {
+        "mobilesdk_app_id": "1:828067153604:android:bc8f3046319177d87feb91",
+        "android_client_info": {
+          "package_name": "com.sehircep.app"
+        }
+      },
+      "oauth_client": [],
+      "api_key": [
+        {
+          "current_key": "AIzaSyBJlhK5KO8jbi4n38XLQS57d5AVbOZljOw"
+        }
+      ],
+      "services": {
+        "appinvite_service": {
+          "other_platform_oauth_client": []
+        }
+      }
+    }
+  ],
+  "configuration_version": "1"
+}
