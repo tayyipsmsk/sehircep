@@ -1,16 +1,16 @@
 import 'package:flutter/material.dart';
 
-import 'package:kentbag/screens/citizen/citizen_home.dart'
+import 'package:sehircep/screens/citizen/citizen_home.dart'
     show CitizenHomeScreen;
-import 'package:kentbag/screens/citizen/infrastructure_report.dart'
+import 'package:sehircep/screens/citizen/infrastructure_report.dart'
     show InfrastructureReportScreen;
-import 'package:kentbag/screens/citizen/map_report_detail.dart';
-import 'package:kentbag/screens/profile/profile_screen.dart';
-import 'package:kentbag/screens/citizen/my_requests_screen.dart';
-import 'package:kentbag/core/auth_gate.dart';
-import 'package:kentbag/core/theme/app_brand.dart';
-import 'package:kentbag/providers/session_store.dart';
-import 'package:kentbag/widgets/report_status_chip.dart';
+import 'package:sehircep/screens/citizen/map_report_detail.dart';
+import 'package:sehircep/screens/profile/profile_screen.dart';
+import 'package:sehircep/screens/citizen/my_requests_screen.dart';
+import 'package:sehircep/core/auth_gate.dart';
+import 'package:sehircep/core/theme/app_brand.dart';
+import 'package:sehircep/providers/session_store.dart';
+import 'package:sehircep/widgets/report_status_chip.dart';
 
 const _teal = AppBrand.primaryDark;
 

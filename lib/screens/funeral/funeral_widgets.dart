@@ -1,6 +1,6 @@
 import 'package:flutter/material.dart';
 
-import 'package:kentbag/core/theme/app_brand.dart';
+import 'package:sehircep/core/theme/app_brand.dart';
 
 /// Cenaze ekranlarında ortak kullanılan parçalar.
 const funeralTeal = AppBrand.primaryDark;

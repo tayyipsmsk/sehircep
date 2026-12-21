@@ -2,10 +2,10 @@ import 'dart:async';
 
 import 'package:flutter/material.dart';
 
-import 'package:kentbag/core/theme/app_brand.dart';
-import 'package:kentbag/providers/city_story_store.dart';
+import 'package:sehircep/core/theme/app_brand.dart';
+import 'package:sehircep/providers/city_story_store.dart';
 
-export 'package:kentbag/providers/city_story_store.dart';
+export 'package:sehircep/providers/city_story_store.dart';
 
 class _Story {
   const _Story(

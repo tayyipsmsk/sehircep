@@ -1,6 +1,6 @@
 import 'package:flutter/material.dart';
 
-import 'package:kentbag/core/theme/app_brand.dart';
+import 'package:sehircep/core/theme/app_brand.dart';
 
 class SmartCityLogo extends StatelessWidget {
   const SmartCityLogo({super.key, required this.size});

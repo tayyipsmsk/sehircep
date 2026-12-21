@@ -1,10 +1,10 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
-import 'package:kentbag/providers/infrastructure_requests_store.dart';
-import 'package:kentbag/providers/session_store.dart';
-import 'package:kentbag/screens/citizen/infrastructure_report.dart';
-import 'package:kentbag/screens/citizen/my_requests_screen.dart';
-import 'package:kentbag/screens/profile/profile_screen.dart';
+import 'package:sehircep/providers/infrastructure_requests_store.dart';
+import 'package:sehircep/providers/session_store.dart';
+import 'package:sehircep/screens/citizen/infrastructure_report.dart';
+import 'package:sehircep/screens/citizen/my_requests_screen.dart';
+import 'package:sehircep/screens/profile/profile_screen.dart';
 
 void main() {
   setUp(

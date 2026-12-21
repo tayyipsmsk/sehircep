@@ -3,8 +3,8 @@ import 'dart:io';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
-import 'package:kentbag/providers/session_store.dart';
-import 'package:kentbag/screens/citizen/citizen_home.dart';
+import 'package:sehircep/providers/session_store.dart';
+import 'package:sehircep/screens/citizen/citizen_home.dart';
 
 /// Test yazı tipi her harfi kare çizdiği için gerçek ekran yerleşimini
 /// ölçmek üzere Flutter'ın kendi Roboto yazı tipi yüklenir.

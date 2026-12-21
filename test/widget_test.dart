@@ -8,18 +8,18 @@
 import 'package:flutter_test/flutter_test.dart';
 import 'package:flutter/material.dart';
 
-import 'package:kentbag/app.dart';
-import 'package:kentbag/core/theme/app_brand.dart';
-import 'package:kentbag/screens/auth/citizen_registration_screen.dart';
-import 'package:kentbag/screens/citizen/my_requests_screen.dart';
-import 'package:kentbag/screens/citizen/citizen_home.dart';
-import 'package:kentbag/screens/citizen/infrastructure_report.dart';
-import 'package:kentbag/screens/citizen/citizen_map.dart';
-import 'package:kentbag/screens/citizen/map_report_detail.dart';
-import 'package:kentbag/screens/profile/profile_screen.dart';
-import 'package:kentbag/providers/infrastructure_requests_store.dart';
-import 'package:kentbag/providers/profile_store.dart';
-import 'package:kentbag/providers/session_store.dart';
+import 'package:sehircep/app.dart';
+import 'package:sehircep/core/theme/app_brand.dart';
+import 'package:sehircep/screens/auth/citizen_registration_screen.dart';
+import 'package:sehircep/screens/citizen/my_requests_screen.dart';
+import 'package:sehircep/screens/citizen/citizen_home.dart';
+import 'package:sehircep/screens/citizen/infrastructure_report.dart';
+import 'package:sehircep/screens/citizen/citizen_map.dart';
+import 'package:sehircep/screens/citizen/map_report_detail.dart';
+import 'package:sehircep/screens/profile/profile_screen.dart';
+import 'package:sehircep/providers/infrastructure_requests_store.dart';
+import 'package:sehircep/providers/profile_store.dart';
+import 'package:sehircep/providers/session_store.dart';
 
 void main() {
   // Bu dosyadaki akışlar giriş yapmış bir vatandaşla çalışır.

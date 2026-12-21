@@ -1,9 +1,9 @@
 import 'package:flutter/material.dart';
 
-import 'package:kentbag/core/date_texts.dart';
-import 'package:kentbag/core/theme/app_brand.dart';
-import 'package:kentbag/models/app_notification.dart';
-import 'package:kentbag/screens/citizen/my_requests_screen.dart';
+import 'package:sehircep/core/date_texts.dart';
+import 'package:sehircep/core/theme/app_brand.dart';
+import 'package:sehircep/models/app_notification.dart';
+import 'package:sehircep/screens/citizen/my_requests_screen.dart';
 
 /// Mevcut örnek bildirimler; veri adımında kullanıcının bildirim kayıtları
 /// buraya gelecek.

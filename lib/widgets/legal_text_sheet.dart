@@ -1,6 +1,6 @@
 import 'package:flutter/material.dart';
 
-import 'package:kentbag/core/theme/app_brand.dart';
+import 'package:sehircep/core/theme/app_brand.dart';
 
 /// Kayıt ve Gizlilik ekranlarında gösterilen yasal metinler.
 enum LegalText {

@@ -1,8 +1,8 @@
 import 'package:flutter/foundation.dart';
 
-import 'package:kentbag/models/infrastructure_request.dart';
+import 'package:sehircep/models/infrastructure_request.dart';
 
-export 'package:kentbag/models/infrastructure_request.dart';
+export 'package:sehircep/models/infrastructure_request.dart';
 
 /// Tüm vatandaşların arıza bildirimleri. Firebase bağlanana kadar yalnızca
 /// uygulama açıkken bellekte tutulur; çıkış yapılınca silinmez, böylece

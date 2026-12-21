@@ -1,20 +1,20 @@
 import 'package:flutter/material.dart';
 
-import 'package:kentbag/core/access/access_rules.dart';
-import 'package:kentbag/core/navigation.dart';
-import 'package:kentbag/core/theme/app_brand.dart';
-import 'package:kentbag/providers/organization_store.dart';
-import 'package:kentbag/providers/session_store.dart';
-import 'package:kentbag/screens/admin/admin_panel.dart';
-import 'package:kentbag/screens/admin/admin_widgets.dart'
+import 'package:sehircep/core/access/access_rules.dart';
+import 'package:sehircep/core/navigation.dart';
+import 'package:sehircep/core/theme/app_brand.dart';
+import 'package:sehircep/providers/organization_store.dart';
+import 'package:sehircep/providers/session_store.dart';
+import 'package:sehircep/screens/admin/admin_panel.dart';
+import 'package:sehircep/screens/admin/admin_widgets.dart'
     show roleColor, roleIcon;
-import 'package:kentbag/screens/auth/citizen_registration_screen.dart';
-import 'package:kentbag/screens/citizen/citizen_home.dart';
-import 'package:kentbag/screens/field/field_team_panel.dart';
-import 'package:kentbag/screens/manager/unit_manager_panel.dart';
-import 'package:kentbag/screens/observer/observer_panel.dart';
-import 'package:kentbag/widgets/demo_role_button.dart';
-import 'package:kentbag/widgets/smart_city_logo.dart';
+import 'package:sehircep/screens/auth/citizen_registration_screen.dart';
+import 'package:sehircep/screens/citizen/citizen_home.dart';
+import 'package:sehircep/screens/field/field_team_panel.dart';
+import 'package:sehircep/screens/manager/unit_manager_panel.dart';
+import 'package:sehircep/screens/observer/observer_panel.dart';
+import 'package:sehircep/widgets/demo_role_button.dart';
+import 'package:sehircep/widgets/smart_city_logo.dart';
 
 class LoginScreen extends StatefulWidget {
   const LoginScreen({super.key});

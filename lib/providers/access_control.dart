@@ -1,6 +1,6 @@
 import 'package:flutter/foundation.dart';
 
-import 'package:kentbag/models/user_role.dart';
+import 'package:sehircep/models/user_role.dart';
 
 const _defaultPermissions = <UserRole, Set<Permission>>{
   UserRole.systemAdmin: {

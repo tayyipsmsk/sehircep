@@ -1,6 +1,6 @@
 import 'package:flutter/foundation.dart';
 
-import 'package:kentbag/screens/funeral/funeral_services.dart';
+import 'package:sehircep/screens/funeral/funeral_services.dart';
 
 /// Tüm vatandaşların cenaze talepleri. Firebase bağlanana kadar yalnızca
 /// uygulama açıkken bellekte tutulur; çıkış yapılınca silinmez, böylece

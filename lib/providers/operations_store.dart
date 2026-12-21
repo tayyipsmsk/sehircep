@@ -1,11 +1,11 @@
 import 'package:flutter/foundation.dart';
 
-import 'package:kentbag/core/access/access_rules.dart';
-import 'package:kentbag/models/operation_ticket.dart';
-import 'package:kentbag/providers/funeral_requests_store.dart';
-import 'package:kentbag/providers/infrastructure_requests_store.dart';
+import 'package:sehircep/core/access/access_rules.dart';
+import 'package:sehircep/models/operation_ticket.dart';
+import 'package:sehircep/providers/funeral_requests_store.dart';
+import 'package:sehircep/providers/infrastructure_requests_store.dart';
 
-export 'package:kentbag/models/operation_ticket.dart';
+export 'package:sehircep/models/operation_ticket.dart';
 
 const _ongoingExamples = [
   (id: 'demo-drain', title: 'Yağmur ızgarası temizliği', category: 'Su & Kanalizasyon',

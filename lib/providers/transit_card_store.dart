@@ -1,6 +1,6 @@
 import 'package:flutter/foundation.dart';
 
-import 'package:kentbag/providers/session_store.dart';
+import 'package:sehircep/providers/session_store.dart';
 
 /// Kullanıcı başına ulaşım kartı. Firebase bağlanana kadar yalnızca uygulama
 /// açıkken bellekte tutulur; kart, onu ekleyen hesaba aittir. Çıkış yapılınca

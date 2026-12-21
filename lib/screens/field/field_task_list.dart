@@ -1,13 +1,13 @@
 import 'package:flutter/material.dart';
 
-import 'package:kentbag/core/access/access_rules.dart';
-import 'package:kentbag/core/search_text.dart';
-import 'package:kentbag/core/theme/app_brand.dart';
-import 'package:kentbag/providers/operations_store.dart';
-import 'package:kentbag/screens/field/field_task_detail.dart';
-import 'package:kentbag/screens/staff/operation_widgets.dart';
-import 'package:kentbag/widgets/app_surfaces.dart';
-import 'package:kentbag/widgets/empty_state_view.dart';
+import 'package:sehircep/core/access/access_rules.dart';
+import 'package:sehircep/core/search_text.dart';
+import 'package:sehircep/core/theme/app_brand.dart';
+import 'package:sehircep/providers/operations_store.dart';
+import 'package:sehircep/screens/field/field_task_detail.dart';
+import 'package:sehircep/screens/staff/operation_widgets.dart';
+import 'package:sehircep/widgets/app_surfaces.dart';
+import 'package:sehircep/widgets/empty_state_view.dart';
 
 /// Saha ekibinin görevlerini durumlarına göre üç gruba ayırır.
 enum FieldTaskGroup {

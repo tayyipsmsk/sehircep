@@ -1,6 +1,6 @@
 import 'package:flutter/material.dart';
 
-import 'package:kentbag/core/theme/app_brand.dart';
+import 'package:sehircep/core/theme/app_brand.dart';
 
 /// Giriş ekranındaki demo hesap düğmesi: rol ikonu, rol adı ve kişi adı.
 class DemoRoleButton extends StatelessWidget {

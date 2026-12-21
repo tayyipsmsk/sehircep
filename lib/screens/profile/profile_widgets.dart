@@ -1,7 +1,7 @@
 import 'package:flutter/material.dart';
 
-import 'package:kentbag/core/theme/app_brand.dart';
-import 'package:kentbag/widgets/app_surfaces.dart';
+import 'package:sehircep/core/theme/app_brand.dart';
+import 'package:sehircep/widgets/app_surfaces.dart';
 
 /// Profil ve ayar ekranlarında ortak kullanılan parçalar.
 

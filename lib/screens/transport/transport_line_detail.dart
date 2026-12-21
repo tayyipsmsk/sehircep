@@ -1,9 +1,9 @@
 import 'package:flutter/material.dart';
 
-import 'package:kentbag/core/theme/app_brand.dart';
-import 'package:kentbag/screens/transport/transport_samples.dart';
-import 'package:kentbag/screens/transport/transport_widgets.dart';
-import 'package:kentbag/widgets/app_surfaces.dart';
+import 'package:sehircep/core/theme/app_brand.dart';
+import 'package:sehircep/screens/transport/transport_samples.dart';
+import 'package:sehircep/screens/transport/transport_widgets.dart';
+import 'package:sehircep/widgets/app_surfaces.dart';
 
 /// Bir hattın güzergâhı, durakları ve sefer saatleri.
 class TransportLineDetailScreen extends StatefulWidget {

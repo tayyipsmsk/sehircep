@@ -1,12 +1,12 @@
 import 'package:flutter/material.dart';
 
-import 'package:kentbag/core/access/access_rules.dart';
-import 'package:kentbag/core/theme/app_brand.dart';
-import 'package:kentbag/providers/operations_store.dart';
-import 'package:kentbag/providers/organization_store.dart';
-import 'package:kentbag/screens/admin/admin_widgets.dart';
-import 'package:kentbag/screens/manager/manager_records_page.dart';
-import 'package:kentbag/widgets/app_surfaces.dart';
+import 'package:sehircep/core/access/access_rules.dart';
+import 'package:sehircep/core/theme/app_brand.dart';
+import 'package:sehircep/providers/operations_store.dart';
+import 'package:sehircep/providers/organization_store.dart';
+import 'package:sehircep/screens/admin/admin_widgets.dart';
+import 'package:sehircep/screens/manager/manager_records_page.dart';
+import 'package:sehircep/widgets/app_surfaces.dart';
 
 /// Belediye birimleri ve her birimin yöneticisi, saha ekibi ve açık talepleri.
 /// Şimdilik her birimin tek bir saha ekibi vardır; ekip adı birim adıdır.

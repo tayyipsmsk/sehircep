@@ -1,8 +1,8 @@
 import 'package:flutter/cupertino.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
-import 'package:kentbag/app.dart';
-import 'package:kentbag/screens/auth/login_screen.dart';
+import 'package:sehircep/app.dart';
+import 'package:sehircep/screens/auth/login_screen.dart';
 
 void main() {
   testWidgets('Uygulama Türkçe sistem yazılarıyla açılır', (tester) async {

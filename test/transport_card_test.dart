@@ -1,8 +1,8 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
-import 'package:kentbag/providers/transit_card_store.dart';
-import 'package:kentbag/screens/transport/transport_screen.dart';
-import 'package:kentbag/providers/session_store.dart';
+import 'package:sehircep/providers/transit_card_store.dart';
+import 'package:sehircep/screens/transport/transport_screen.dart';
+import 'package:sehircep/providers/session_store.dart';
 
 void main() {
   // Bu dosyadaki akışlar giriş yapmış bir vatandaşla çalışır.

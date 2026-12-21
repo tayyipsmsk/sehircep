@@ -1,12 +1,12 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
-import 'package:kentbag/core/access/access_rules.dart';
-import 'package:kentbag/core/theme/app_brand.dart';
-import 'package:kentbag/providers/operations_store.dart';
-import 'package:kentbag/providers/organization_store.dart';
-import 'package:kentbag/screens/admin/admin_panel.dart';
-import 'package:kentbag/screens/admin/department_management_screen.dart';
-import 'package:kentbag/screens/admin/role_management_screen.dart';
+import 'package:sehircep/core/access/access_rules.dart';
+import 'package:sehircep/core/theme/app_brand.dart';
+import 'package:sehircep/providers/operations_store.dart';
+import 'package:sehircep/providers/organization_store.dart';
+import 'package:sehircep/screens/admin/admin_panel.dart';
+import 'package:sehircep/screens/admin/department_management_screen.dart';
+import 'package:sehircep/screens/admin/role_management_screen.dart';
 
 void main() {
   setUp(() {

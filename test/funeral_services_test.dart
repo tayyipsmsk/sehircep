@@ -1,9 +1,9 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
-import 'package:kentbag/providers/funeral_requests_store.dart';
-import 'package:kentbag/providers/session_store.dart';
-import 'package:kentbag/screens/citizen/citizen_home.dart';
-import 'package:kentbag/screens/funeral/funeral_services.dart';
+import 'package:sehircep/providers/funeral_requests_store.dart';
+import 'package:sehircep/providers/session_store.dart';
+import 'package:sehircep/screens/citizen/citizen_home.dart';
+import 'package:sehircep/screens/funeral/funeral_services.dart';
 
 void main() {
   tearDown(() {

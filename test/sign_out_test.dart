@@ -1,14 +1,14 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
-import 'package:kentbag/models/funeral_request.dart';
-import 'package:kentbag/providers/funeral_requests_store.dart';
-import 'package:kentbag/providers/infrastructure_requests_store.dart';
-import 'package:kentbag/providers/operations_store.dart';
-import 'package:kentbag/providers/session_store.dart';
-import 'package:kentbag/providers/transit_card_store.dart';
-import 'package:kentbag/screens/auth/login_screen.dart';
-import 'package:kentbag/screens/citizen/citizen_home.dart';
-import 'package:kentbag/screens/citizen/my_requests_screen.dart';
+import 'package:sehircep/models/funeral_request.dart';
+import 'package:sehircep/providers/funeral_requests_store.dart';
+import 'package:sehircep/providers/infrastructure_requests_store.dart';
+import 'package:sehircep/providers/operations_store.dart';
+import 'package:sehircep/providers/session_store.dart';
+import 'package:sehircep/providers/transit_card_store.dart';
+import 'package:sehircep/screens/auth/login_screen.dart';
+import 'package:sehircep/screens/citizen/citizen_home.dart';
+import 'package:sehircep/screens/citizen/my_requests_screen.dart';
 
 const _ayse = 'vatandas@demo.com';
 const _mehmet = 'mehmet@ornek.com';

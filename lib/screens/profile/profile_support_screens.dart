@@ -1,11 +1,11 @@
 import 'package:flutter/material.dart';
 
-import 'package:kentbag/core/search_text.dart';
-import 'package:kentbag/core/theme/app_brand.dart';
-import 'package:kentbag/screens/profile/profile_widgets.dart';
-import 'package:kentbag/widgets/app_surfaces.dart';
-import 'package:kentbag/widgets/empty_state_view.dart';
-import 'package:kentbag/widgets/legal_text_sheet.dart';
+import 'package:sehircep/core/search_text.dart';
+import 'package:sehircep/core/theme/app_brand.dart';
+import 'package:sehircep/screens/profile/profile_widgets.dart';
+import 'package:sehircep/widgets/app_surfaces.dart';
+import 'package:sehircep/widgets/empty_state_view.dart';
+import 'package:sehircep/widgets/legal_text_sheet.dart';
 
 /// Profil ekranındaki ortak düzen: sola hizalı başlık, ortalanmış liste.
 Widget _profilePage({required String title, required Widget child}) => Scaffold(

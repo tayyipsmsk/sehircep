@@ -1,8 +1,8 @@
 import 'package:flutter_test/flutter_test.dart';
-import 'package:kentbag/providers/operations_store.dart';
-import 'package:kentbag/providers/infrastructure_requests_store.dart';
-import 'package:kentbag/providers/funeral_requests_store.dart';
-import 'package:kentbag/screens/funeral/funeral_services.dart';
+import 'package:sehircep/providers/operations_store.dart';
+import 'package:sehircep/providers/infrastructure_requests_store.dart';
+import 'package:sehircep/providers/funeral_requests_store.dart';
+import 'package:sehircep/screens/funeral/funeral_services.dart';
 
 void main() {
   setUp(() {

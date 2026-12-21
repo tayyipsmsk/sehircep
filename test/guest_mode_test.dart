@@ -1,13 +1,13 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
-import 'package:kentbag/app.dart';
-import 'package:kentbag/providers/session_store.dart';
-import 'package:kentbag/screens/auth/citizen_registration_screen.dart';
-import 'package:kentbag/screens/auth/login_screen.dart';
-import 'package:kentbag/screens/citizen/citizen_home.dart';
-import 'package:kentbag/screens/citizen/infrastructure_report.dart';
-import 'package:kentbag/screens/citizen/my_requests_screen.dart';
-import 'package:kentbag/screens/transport/transport_screen.dart';
+import 'package:sehircep/app.dart';
+import 'package:sehircep/providers/session_store.dart';
+import 'package:sehircep/screens/auth/citizen_registration_screen.dart';
+import 'package:sehircep/screens/auth/login_screen.dart';
+import 'package:sehircep/screens/citizen/citizen_home.dart';
+import 'package:sehircep/screens/citizen/infrastructure_report.dart';
+import 'package:sehircep/screens/citizen/my_requests_screen.dart';
+import 'package:sehircep/screens/transport/transport_screen.dart';
 
 void main() {
   setUp(SessionStore.instance.signOut);

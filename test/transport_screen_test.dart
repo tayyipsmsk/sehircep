@@ -1,9 +1,9 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
-import 'package:kentbag/core/search_text.dart';
-import 'package:kentbag/providers/session_store.dart';
-import 'package:kentbag/screens/transport/transport_samples.dart';
-import 'package:kentbag/screens/transport/transport_screen.dart';
+import 'package:sehircep/core/search_text.dart';
+import 'package:sehircep/providers/session_store.dart';
+import 'package:sehircep/screens/transport/transport_samples.dart';
+import 'package:sehircep/screens/transport/transport_screen.dart';
 
 void main() {
   Future<void> pumpTransport(WidgetTester tester) async {

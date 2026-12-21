@@ -1,6 +1,6 @@
 import 'package:flutter/foundation.dart';
 
-import 'package:kentbag/models/app_user.dart';
+import 'package:sehircep/models/app_user.dart';
 
 const _defaultDepartments = <String>[
   'Fen İşleri',

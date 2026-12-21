@@ -1,16 +1,16 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
-import 'package:kentbag/app.dart';
-import 'package:kentbag/core/access/access_rules.dart';
-import 'package:kentbag/providers/operations_store.dart';
-import 'package:kentbag/providers/organization_store.dart';
-import 'package:kentbag/screens/admin/admin_panel.dart';
-import 'package:kentbag/screens/admin/user_management_screen.dart';
-import 'package:kentbag/screens/auth/login_screen.dart';
-import 'package:kentbag/screens/citizen/citizen_home.dart';
-import 'package:kentbag/screens/field/field_team_panel.dart';
-import 'package:kentbag/screens/manager/unit_manager_panel.dart';
-import 'package:kentbag/screens/observer/observer_panel.dart';
+import 'package:sehircep/app.dart';
+import 'package:sehircep/core/access/access_rules.dart';
+import 'package:sehircep/providers/operations_store.dart';
+import 'package:sehircep/providers/organization_store.dart';
+import 'package:sehircep/screens/admin/admin_panel.dart';
+import 'package:sehircep/screens/admin/user_management_screen.dart';
+import 'package:sehircep/screens/auth/login_screen.dart';
+import 'package:sehircep/screens/citizen/citizen_home.dart';
+import 'package:sehircep/screens/field/field_team_panel.dart';
+import 'package:sehircep/screens/manager/unit_manager_panel.dart';
+import 'package:sehircep/screens/observer/observer_panel.dart';
 
 void main() {
   setUp(() {

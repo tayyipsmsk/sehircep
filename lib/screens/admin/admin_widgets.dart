@@ -1,9 +1,9 @@
 import 'package:flutter/material.dart';
 
-import 'package:kentbag/core/theme/app_brand.dart';
-import 'package:kentbag/models/app_user.dart';
-import 'package:kentbag/widgets/app_surfaces.dart';
-import 'package:kentbag/widgets/empty_state_view.dart';
+import 'package:sehircep/core/theme/app_brand.dart';
+import 'package:sehircep/models/app_user.dart';
+import 'package:sehircep/widgets/app_surfaces.dart';
+import 'package:sehircep/widgets/empty_state_view.dart';
 
 /// Yönetim ekranlarının ortak parçaları. Renkler ve kart dili uygulamanın
 /// geri kalanıyla aynıdır ([AppBrand]); her rolün kendi vurgu rengi vardır.

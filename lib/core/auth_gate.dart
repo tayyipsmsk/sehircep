@@ -1,9 +1,9 @@
 import 'package:flutter/material.dart';
 
-import 'package:kentbag/core/navigation.dart';
-import 'package:kentbag/core/theme/app_brand.dart';
-import 'package:kentbag/providers/session_store.dart';
-import 'package:kentbag/screens/auth/citizen_registration_screen.dart';
+import 'package:sehircep/core/navigation.dart';
+import 'package:sehircep/core/theme/app_brand.dart';
+import 'package:sehircep/providers/session_store.dart';
+import 'package:sehircep/screens/auth/citizen_registration_screen.dart';
 
 /// Giriş gerektiren bir işlemi korur. Oturum açıksa [action] çalışır;
 /// misafirse işlemin neden giriş istediğini anlatan pencere açılır.

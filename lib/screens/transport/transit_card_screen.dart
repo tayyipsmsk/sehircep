@@ -1,10 +1,10 @@
 import 'package:flutter/material.dart';
 
-import 'package:kentbag/core/theme/app_brand.dart';
-import 'package:kentbag/providers/transit_card_store.dart';
-import 'package:kentbag/screens/transport/transport_widgets.dart';
-import 'package:kentbag/widgets/app_surfaces.dart';
-import 'package:kentbag/widgets/transit_card_visual.dart';
+import 'package:sehircep/core/theme/app_brand.dart';
+import 'package:sehircep/providers/transit_card_store.dart';
+import 'package:sehircep/screens/transport/transport_widgets.dart';
+import 'package:sehircep/widgets/app_surfaces.dart';
+import 'package:sehircep/widgets/transit_card_visual.dart';
 
 /// Ulaşım kartı; gerçek kart servisi bağlanana kadar örnek veri kullanır.
 class TransitCardScreen extends StatelessWidget {

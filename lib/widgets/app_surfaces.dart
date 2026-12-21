@@ -1,6 +1,6 @@
 import 'package:flutter/material.dart';
 
-import 'package:kentbag/core/theme/app_brand.dart';
+import 'package:sehircep/core/theme/app_brand.dart';
 
 /// Hizmet ekranlarında ortak kullanılan kart, satır ve etiketler.
 

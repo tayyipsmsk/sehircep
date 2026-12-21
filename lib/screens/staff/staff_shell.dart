@@ -1,16 +1,16 @@
 import 'package:flutter/material.dart';
 
-import 'package:kentbag/core/access/access_rules.dart';
-import 'package:kentbag/core/date_texts.dart';
-import 'package:kentbag/core/theme/app_brand.dart';
-import 'package:kentbag/providers/session_store.dart' show initialsOf;
-import 'package:kentbag/screens/admin/admin_widgets.dart'
+import 'package:sehircep/core/access/access_rules.dart';
+import 'package:sehircep/core/date_texts.dart';
+import 'package:sehircep/core/theme/app_brand.dart';
+import 'package:sehircep/providers/session_store.dart' show initialsOf;
+import 'package:sehircep/screens/admin/admin_widgets.dart'
     show roleColor, roleIcon;
-import 'package:kentbag/screens/profile/profile_support_screens.dart'
+import 'package:sehircep/screens/profile/profile_support_screens.dart'
     show ChangePasswordScreen, PrivacyPermissionsScreen;
-import 'package:kentbag/screens/profile/profile_widgets.dart';
-import 'package:kentbag/widgets/app_surfaces.dart';
-import 'package:kentbag/widgets/smart_city_logo.dart';
+import 'package:sehircep/screens/profile/profile_widgets.dart';
+import 'package:sehircep/widgets/app_surfaces.dart';
+import 'package:sehircep/widgets/smart_city_logo.dart';
 
 /// Personel panellerinin (Birim Yöneticisi, Saha Ekibi, Sistem Yöneticisi,
 /// Gözlemci) ortak iskeleti. Vatandaş ana sayfasıyla aynı marka çubuğunu,

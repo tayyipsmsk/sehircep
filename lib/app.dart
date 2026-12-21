@@ -1,8 +1,8 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_localizations/flutter_localizations.dart';
 
-import 'package:kentbag/core/theme/app_brand.dart';
-import 'package:kentbag/screens/auth/login_screen.dart';
+import 'package:sehircep/core/theme/app_brand.dart';
+import 'package:sehircep/screens/auth/login_screen.dart';
 
 class SmartCityApp extends StatelessWidget {
   const SmartCityApp({super.key});

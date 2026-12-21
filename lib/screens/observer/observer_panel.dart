@@ -1,13 +1,13 @@
 import 'package:flutter/material.dart';
 
-import 'package:kentbag/core/access/access_rules.dart';
-import 'package:kentbag/providers/operations_store.dart';
-import 'package:kentbag/providers/organization_store.dart';
-import 'package:kentbag/screens/manager/manager_records_page.dart';
-import 'package:kentbag/screens/manager/manager_ticket_detail.dart';
-import 'package:kentbag/screens/observer/observer_reports_view.dart';
-import 'package:kentbag/screens/staff/operation_widgets.dart';
-import 'package:kentbag/screens/staff/staff_shell.dart';
+import 'package:sehircep/core/access/access_rules.dart';
+import 'package:sehircep/providers/operations_store.dart';
+import 'package:sehircep/providers/organization_store.dart';
+import 'package:sehircep/screens/manager/manager_records_page.dart';
+import 'package:sehircep/screens/manager/manager_ticket_detail.dart';
+import 'package:sehircep/screens/observer/observer_reports_view.dart';
+import 'package:sehircep/screens/staff/operation_widgets.dart';
+import 'package:sehircep/screens/staff/staff_shell.dart';
 
 /// Gözlemcinin paneli. Belediye genelindeki talepleri izler, hiçbir kayıtta
 /// değişiklik yapmaz: ana sayfa genel durumu, Raporlar sekmesi süreç, birim

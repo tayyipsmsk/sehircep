@@ -1,4 +1,4 @@
-package com.kentbag.kentbag
+package com.sehircep.app
 
 import io.flutter.embedding.android.FlutterActivity
 

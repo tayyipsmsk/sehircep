@@ -1,14 +1,14 @@
 import 'package:flutter/material.dart';
 
-import 'package:kentbag/core/auth_gate.dart';
-import 'package:kentbag/core/theme/app_brand.dart';
-import 'package:kentbag/providers/session_store.dart';
-import 'package:kentbag/providers/transit_card_store.dart';
-import 'package:kentbag/screens/transport/transit_card_screen.dart';
-import 'package:kentbag/screens/transport/transport_lines_screen.dart';
-import 'package:kentbag/screens/transport/transport_stops_screen.dart';
-import 'package:kentbag/screens/transport/transport_widgets.dart';
-import 'package:kentbag/widgets/app_surfaces.dart';
+import 'package:sehircep/core/auth_gate.dart';
+import 'package:sehircep/core/theme/app_brand.dart';
+import 'package:sehircep/providers/session_store.dart';
+import 'package:sehircep/providers/transit_card_store.dart';
+import 'package:sehircep/screens/transport/transit_card_screen.dart';
+import 'package:sehircep/screens/transport/transport_lines_screen.dart';
+import 'package:sehircep/screens/transport/transport_stops_screen.dart';
+import 'package:sehircep/screens/transport/transport_widgets.dart';
+import 'package:sehircep/widgets/app_surfaces.dart';
 
 /// Ulaşım modülünün giriş ekranı: hatlar, duraklar ve ulaşım kartı.
 class TransportScreen extends StatelessWidget {

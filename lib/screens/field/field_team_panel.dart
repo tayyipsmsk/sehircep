@@ -1,11 +1,11 @@
 import 'package:flutter/material.dart';
 
-import 'package:kentbag/core/access/access_rules.dart';
-import 'package:kentbag/core/theme/app_brand.dart';
-import 'package:kentbag/providers/operations_store.dart';
-import 'package:kentbag/screens/field/field_task_list.dart';
-import 'package:kentbag/screens/staff/operation_widgets.dart';
-import 'package:kentbag/screens/staff/staff_shell.dart';
+import 'package:sehircep/core/access/access_rules.dart';
+import 'package:sehircep/core/theme/app_brand.dart';
+import 'package:sehircep/providers/operations_store.dart';
+import 'package:sehircep/screens/field/field_task_list.dart';
+import 'package:sehircep/screens/staff/operation_widgets.dart';
+import 'package:sehircep/screens/staff/staff_shell.dart';
 
 /// Saha ekibinin paneli. Ana sayfa, görevlinin şu an üzerinde çalıştığı ya
 /// da sıradaki görevini öne çıkarır; Görevlerim sekmesi ekibe atanan tüm

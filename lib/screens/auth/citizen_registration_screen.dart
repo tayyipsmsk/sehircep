@@ -1,12 +1,12 @@
 import 'package:flutter/gestures.dart';
 import 'package:flutter/material.dart';
 
-import 'package:kentbag/core/theme/app_brand.dart';
-import 'package:kentbag/providers/profile_store.dart';
-import 'package:kentbag/providers/session_store.dart';
-import 'package:kentbag/screens/citizen/citizen_home.dart';
-import 'package:kentbag/widgets/legal_text_sheet.dart';
-import 'package:kentbag/widgets/turkish_phone_formatter.dart';
+import 'package:sehircep/core/theme/app_brand.dart';
+import 'package:sehircep/providers/profile_store.dart';
+import 'package:sehircep/providers/session_store.dart';
+import 'package:sehircep/screens/citizen/citizen_home.dart';
+import 'package:sehircep/widgets/legal_text_sheet.dart';
+import 'package:sehircep/widgets/turkish_phone_formatter.dart';
 
 class CitizenRegistrationScreen extends StatefulWidget {
   const CitizenRegistrationScreen({super.key});

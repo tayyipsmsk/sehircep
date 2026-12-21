@@ -1,9 +1,9 @@
-import 'package:kentbag/models/app_user.dart';
-import 'package:kentbag/models/operation_ticket.dart';
-import 'package:kentbag/providers/access_control.dart';
+import 'package:sehircep/models/app_user.dart';
+import 'package:sehircep/models/operation_ticket.dart';
+import 'package:sehircep/providers/access_control.dart';
 
-export 'package:kentbag/models/app_user.dart';
-export 'package:kentbag/providers/access_control.dart';
+export 'package:sehircep/models/app_user.dart';
+export 'package:sehircep/providers/access_control.dart';
 
 /// Yetki kontrolü merkezi [AccessControl] tablosu üzerinden yapılır.
 extension UserPermissions on AppUser {

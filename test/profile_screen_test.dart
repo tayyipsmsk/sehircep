@@ -1,10 +1,10 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
-import 'package:kentbag/providers/profile_store.dart';
-import 'package:kentbag/providers/session_store.dart';
-import 'package:kentbag/screens/auth/login_screen.dart';
-import 'package:kentbag/screens/profile/profile_screen.dart';
-import 'package:kentbag/screens/profile/profile_support_screens.dart';
+import 'package:sehircep/providers/profile_store.dart';
+import 'package:sehircep/providers/session_store.dart';
+import 'package:sehircep/screens/auth/login_screen.dart';
+import 'package:sehircep/screens/profile/profile_screen.dart';
+import 'package:sehircep/screens/profile/profile_support_screens.dart';
 
 void main() {
   setUp(() {

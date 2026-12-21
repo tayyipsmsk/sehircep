@@ -1,9 +1,9 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
-import 'package:kentbag/core/access/access_rules.dart';
-import 'package:kentbag/providers/operations_store.dart';
-import 'package:kentbag/providers/organization_store.dart';
-import 'package:kentbag/screens/manager/manager_ticket_detail.dart';
+import 'package:sehircep/core/access/access_rules.dart';
+import 'package:sehircep/providers/operations_store.dart';
+import 'package:sehircep/providers/organization_store.dart';
+import 'package:sehircep/screens/manager/manager_ticket_detail.dart';
 
 void main() {
   final store = OperationsStore.instance;

@@ -1,8 +1,8 @@
 import 'package:flutter/foundation.dart';
 
-import 'package:kentbag/models/user_role.dart';
+import 'package:sehircep/models/user_role.dart';
 
-export 'package:kentbag/models/user_role.dart';
+export 'package:sehircep/models/user_role.dart';
 
 /// Uygulamada oturum açmış (veya yönetim ekranında listelenen) kullanıcı.
 @immutable

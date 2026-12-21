@@ -1,22 +1,22 @@
 import 'package:flutter/material.dart';
 import 'package:flutter/rendering.dart';
 
-import 'package:kentbag/screens/citizen/citizen_map.dart';
-import 'package:kentbag/screens/citizen/city_stories.dart';
-import 'package:kentbag/screens/transport/transport_screen.dart';
-import 'package:kentbag/screens/citizen/infrastructure_report.dart';
-import 'package:kentbag/screens/profile/profile_screen.dart';
-import 'package:kentbag/providers/funeral_requests_store.dart';
-import 'package:kentbag/screens/funeral/funeral_services.dart';
-import 'package:kentbag/screens/citizen/my_requests_screen.dart';
-import 'package:kentbag/screens/citizen/notifications_screen.dart';
-import 'package:kentbag/core/auth_gate.dart';
-import 'package:kentbag/core/date_texts.dart';
-import 'package:kentbag/widgets/smart_city_logo.dart';
-import 'package:kentbag/models/app_user.dart';
-import 'package:kentbag/core/navigation.dart';
-import 'package:kentbag/core/theme/app_brand.dart';
-import 'package:kentbag/providers/session_store.dart';
+import 'package:sehircep/screens/citizen/citizen_map.dart';
+import 'package:sehircep/screens/citizen/city_stories.dart';
+import 'package:sehircep/screens/transport/transport_screen.dart';
+import 'package:sehircep/screens/citizen/infrastructure_report.dart';
+import 'package:sehircep/screens/profile/profile_screen.dart';
+import 'package:sehircep/providers/funeral_requests_store.dart';
+import 'package:sehircep/screens/funeral/funeral_services.dart';
+import 'package:sehircep/screens/citizen/my_requests_screen.dart';
+import 'package:sehircep/screens/citizen/notifications_screen.dart';
+import 'package:sehircep/core/auth_gate.dart';
+import 'package:sehircep/core/date_texts.dart';
+import 'package:sehircep/widgets/smart_city_logo.dart';
+import 'package:sehircep/models/app_user.dart';
+import 'package:sehircep/core/navigation.dart';
+import 'package:sehircep/core/theme/app_brand.dart';
+import 'package:sehircep/providers/session_store.dart';
 
 const _teal = AppBrand.primaryDark;
 const _background = AppBrand.background;

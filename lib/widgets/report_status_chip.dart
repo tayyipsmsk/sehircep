@@ -1,6 +1,6 @@
 import 'package:flutter/material.dart';
 
-import 'package:kentbag/core/theme/app_brand.dart';
+import 'package:sehircep/core/theme/app_brand.dart';
 
 /// Arıza bildirimi durumlarının ortak renkleri; harita, İşlemlerim ve
 /// ayrıntı ekranında aynı durum aynı renkte görünür.

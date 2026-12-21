@@ -1,9 +1,9 @@
 import 'package:flutter/material.dart';
 
-import 'package:kentbag/core/auth_gate.dart';
-import 'package:kentbag/core/theme/app_brand.dart';
-import 'package:kentbag/screens/citizen/infrastructure_report.dart';
-import 'package:kentbag/widgets/report_status_chip.dart';
+import 'package:sehircep/core/auth_gate.dart';
+import 'package:sehircep/core/theme/app_brand.dart';
+import 'package:sehircep/screens/citizen/infrastructure_report.dart';
+import 'package:sehircep/widgets/report_status_chip.dart';
 
 const _teal = AppBrand.primaryDark;
 

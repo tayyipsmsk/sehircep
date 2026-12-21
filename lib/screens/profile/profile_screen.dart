@@ -1,20 +1,20 @@
 import 'package:flutter/material.dart';
 
-import 'package:kentbag/core/navigation.dart';
-import 'package:kentbag/core/theme/app_brand.dart';
-import 'package:kentbag/providers/profile_store.dart';
-import 'package:kentbag/providers/session_store.dart';
-import 'package:kentbag/screens/citizen/citizen_home.dart'
+import 'package:sehircep/core/navigation.dart';
+import 'package:sehircep/core/theme/app_brand.dart';
+import 'package:sehircep/providers/profile_store.dart';
+import 'package:sehircep/providers/session_store.dart';
+import 'package:sehircep/screens/citizen/citizen_home.dart'
     show CitizenHomeScreen;
-import 'package:kentbag/screens/citizen/citizen_map.dart' show CitizenMapScreen;
-import 'package:kentbag/screens/citizen/infrastructure_report.dart'
+import 'package:sehircep/screens/citizen/citizen_map.dart' show CitizenMapScreen;
+import 'package:sehircep/screens/citizen/infrastructure_report.dart'
     show InfrastructureReportScreen;
-import 'package:kentbag/screens/citizen/my_requests_screen.dart';
-import 'package:kentbag/screens/profile/profile_support_screens.dart'
+import 'package:sehircep/screens/citizen/my_requests_screen.dart';
+import 'package:sehircep/screens/profile/profile_support_screens.dart'
     show ChangePasswordScreen, PrivacyPermissionsScreen, HelpSupportScreen;
-import 'package:kentbag/screens/profile/profile_widgets.dart';
-import 'package:kentbag/widgets/app_surfaces.dart';
-import 'package:kentbag/widgets/turkish_phone_formatter.dart';
+import 'package:sehircep/screens/profile/profile_widgets.dart';
+import 'package:sehircep/widgets/app_surfaces.dart';
+import 'package:sehircep/widgets/turkish_phone_formatter.dart';
 
 class ProfileScreen extends StatefulWidget {
   const ProfileScreen({

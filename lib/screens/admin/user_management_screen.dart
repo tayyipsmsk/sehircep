@@ -1,12 +1,12 @@
 import 'package:flutter/material.dart';
 
-import 'package:kentbag/core/access/access_rules.dart';
-import 'package:kentbag/core/search_text.dart';
-import 'package:kentbag/core/theme/app_brand.dart';
-import 'package:kentbag/providers/organization_store.dart';
-import 'package:kentbag/providers/session_store.dart' show initialsOf;
-import 'package:kentbag/screens/admin/admin_widgets.dart';
-import 'package:kentbag/widgets/app_surfaces.dart';
+import 'package:sehircep/core/access/access_rules.dart';
+import 'package:sehircep/core/search_text.dart';
+import 'package:sehircep/core/theme/app_brand.dart';
+import 'package:sehircep/providers/organization_store.dart';
+import 'package:sehircep/providers/session_store.dart' show initialsOf;
+import 'package:sehircep/screens/admin/admin_widgets.dart';
+import 'package:sehircep/widgets/app_surfaces.dart';
 
 const _passiveColor = Color(0xFFB3261E);
 

@@ -1,6 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
-import 'package:kentbag/screens/transport/transport_stops_screen.dart';
+import 'package:sehircep/screens/transport/transport_stops_screen.dart';
 
 void main() {
   Future<void> openStops(WidgetTester tester) async {

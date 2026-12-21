@@ -1,11 +1,11 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
-import 'package:kentbag/core/date_texts.dart';
-import 'package:kentbag/models/app_notification.dart';
-import 'package:kentbag/providers/session_store.dart';
-import 'package:kentbag/screens/citizen/citizen_home.dart';
-import 'package:kentbag/screens/citizen/my_requests_screen.dart';
-import 'package:kentbag/screens/citizen/notifications_screen.dart';
+import 'package:sehircep/core/date_texts.dart';
+import 'package:sehircep/models/app_notification.dart';
+import 'package:sehircep/providers/session_store.dart';
+import 'package:sehircep/screens/citizen/citizen_home.dart';
+import 'package:sehircep/screens/citizen/my_requests_screen.dart';
+import 'package:sehircep/screens/citizen/notifications_screen.dart';
 
 void main() {
   group('Tarih metinleri', () {

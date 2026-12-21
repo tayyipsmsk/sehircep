@@ -1,10 +1,10 @@
 import 'package:flutter/material.dart';
 
-import 'package:kentbag/core/theme/app_brand.dart';
-import 'package:kentbag/providers/infrastructure_requests_store.dart';
-import 'package:kentbag/providers/session_store.dart';
-import 'package:kentbag/screens/citizen/my_requests_screen.dart';
-import 'package:kentbag/widgets/report_status_chip.dart';
+import 'package:sehircep/core/theme/app_brand.dart';
+import 'package:sehircep/providers/infrastructure_requests_store.dart';
+import 'package:sehircep/providers/session_store.dart';
+import 'package:sehircep/screens/citizen/my_requests_screen.dart';
+import 'package:sehircep/widgets/report_status_chip.dart';
 
 const _teal = AppBrand.primaryDark;
 const _sampleAddress = 'Atatürk Cad. No: 28';

@@ -1,18 +1,18 @@
 import 'package:flutter/material.dart';
 
-import 'package:kentbag/core/date_texts.dart';
-import 'package:kentbag/core/theme/app_brand.dart';
-import 'package:kentbag/providers/funeral_requests_store.dart';
-import 'package:kentbag/providers/infrastructure_requests_store.dart';
-import 'package:kentbag/providers/session_store.dart';
-import 'package:kentbag/screens/citizen/citizen_home.dart';
-import 'package:kentbag/screens/citizen/citizen_map.dart';
-import 'package:kentbag/screens/citizen/infrastructure_report.dart';
-import 'package:kentbag/screens/citizen/map_report_detail.dart';
-import 'package:kentbag/screens/funeral/funeral_request_detail.dart';
-import 'package:kentbag/screens/profile/profile_screen.dart';
-import 'package:kentbag/widgets/empty_state_view.dart';
-import 'package:kentbag/widgets/report_status_chip.dart';
+import 'package:sehircep/core/date_texts.dart';
+import 'package:sehircep/core/theme/app_brand.dart';
+import 'package:sehircep/providers/funeral_requests_store.dart';
+import 'package:sehircep/providers/infrastructure_requests_store.dart';
+import 'package:sehircep/providers/session_store.dart';
+import 'package:sehircep/screens/citizen/citizen_home.dart';
+import 'package:sehircep/screens/citizen/citizen_map.dart';
+import 'package:sehircep/screens/citizen/infrastructure_report.dart';
+import 'package:sehircep/screens/citizen/map_report_detail.dart';
+import 'package:sehircep/screens/funeral/funeral_request_detail.dart';
+import 'package:sehircep/screens/profile/profile_screen.dart';
+import 'package:sehircep/widgets/empty_state_view.dart';
+import 'package:sehircep/widgets/report_status_chip.dart';
 
 const _teal = AppBrand.primaryDark;
 
