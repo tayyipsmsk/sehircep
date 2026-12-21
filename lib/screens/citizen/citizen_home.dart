@@ -6,7 +6,6 @@ import 'package:kentbag/screens/citizen/city_stories.dart';
 import 'package:kentbag/screens/transport/transport_screen.dart';
 import 'package:kentbag/screens/citizen/infrastructure_report.dart';
 import 'package:kentbag/screens/profile/profile_screen.dart';
-import 'package:kentbag/providers/infrastructure_requests_store.dart';
 import 'package:kentbag/providers/funeral_requests_store.dart';
 import 'package:kentbag/screens/funeral/funeral_services.dart';
 import 'package:kentbag/screens/citizen/my_requests_screen.dart';
@@ -510,11 +509,7 @@ class _CitizenDrawer extends StatelessWidget {
                 color: _teal,
               ),
               title: Text(user == null ? 'Giriş Yap / Kayıt Ol' : 'Çıkış Yap'),
-              onTap: () {
-                clearFuneralRequests();
-                clearInfrastructureRequests();
-                returnToLogin(context);
-              },
+              onTap: () => returnToLogin(context),
             ),
           ],
         ),

@@ -2,10 +2,6 @@ import 'package:flutter/material.dart';
 
 import 'package:kentbag/core/navigation.dart';
 import 'package:kentbag/core/theme/app_brand.dart';
-import 'package:kentbag/providers/funeral_requests_store.dart'
-    show clearFuneralRequests;
-import 'package:kentbag/providers/infrastructure_requests_store.dart'
-    show clearInfrastructureRequests;
 import 'package:kentbag/providers/profile_store.dart';
 import 'package:kentbag/providers/session_store.dart';
 import 'package:kentbag/screens/citizen/citizen_home.dart'
@@ -73,12 +69,6 @@ class _ProfileScreenState extends State<ProfileScreen> {
 
   void _open(Widget screen) {
     Navigator.of(context).push(MaterialPageRoute<void>(builder: (_) => screen));
-  }
-
-  void _logout() {
-    clearFuneralRequests();
-    clearInfrastructureRequests();
-    returnToLogin(context);
   }
 
   @override
@@ -154,7 +144,7 @@ class _ProfileScreenState extends State<ProfileScreen> {
                       ],
                     ),
                     const SizedBox(height: 16),
-                    LogoutButton(onPressed: _logout),
+                    LogoutButton(onPressed: () => returnToLogin(context)),
                   ],
                 );
               },

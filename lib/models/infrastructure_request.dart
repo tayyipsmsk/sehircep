@@ -1,9 +1,11 @@
 import 'package:flutter/foundation.dart';
 
-/// A single example request, stored only in memory for the demo session.
+/// Vatandaşın arıza bildirimi. Firebase bağlanana kadar yalnızca uygulama
+/// açıkken bellekte tutulur.
 @immutable
 class InfrastructureRequest {
   const InfrastructureRequest({
+    required this.ownerId,
     required this.category,
     required this.address,
     required this.note,
@@ -11,6 +13,9 @@ class InfrastructureRequest {
     this.previousReportTitle,
   });
 
+  /// Talebi oluşturan vatandaşın kullanıcı kimliği. İşlemlerim yalnızca
+  /// kişinin kendi taleplerini gösterir; personel ise tüm talepleri görür.
+  final String ownerId;
   final String category;
   final String address;
   final String note;

@@ -183,6 +183,7 @@ void main() {
     addTearDown(clearInfrastructureRequests);
     addInfrastructureRequest(
       InfrastructureRequest(
+        ownerId: 'citizen-vatandas@demo.com',
         category: 'Yol & Kaldırım',
         address: 'Deneme adresi 17',
         note: 'Deneme arıza açıklaması',
@@ -211,6 +212,7 @@ void main() {
     addFuneralRequest(
       FuneralRequest(
         id: 'CEN-TEST',
+        ownerId: 'citizen-vatandas@demo.com',
         deceasedName: 'Deneme kişi',
         relationship: 'Kardeşi',
         locationType: 'Hastane',

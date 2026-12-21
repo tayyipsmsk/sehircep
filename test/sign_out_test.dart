@@ -1,0 +1,136 @@
+import 'package:flutter/material.dart';
+import 'package:flutter_test/flutter_test.dart';
+import 'package:kentbag/models/funeral_request.dart';
+import 'package:kentbag/providers/funeral_requests_store.dart';
+import 'package:kentbag/providers/infrastructure_requests_store.dart';
+import 'package:kentbag/providers/operations_store.dart';
+import 'package:kentbag/providers/session_store.dart';
+import 'package:kentbag/providers/transit_card_store.dart';
+import 'package:kentbag/screens/auth/login_screen.dart';
+import 'package:kentbag/screens/citizen/citizen_home.dart';
+import 'package:kentbag/screens/citizen/my_requests_screen.dart';
+
+const _ayse = 'vatandas@demo.com';
+const _mehmet = 'mehmet@ornek.com';
+
+String _idOf(String email) => 'citizen-$email';
+
+void _signIn(String email) => SessionStore.instance.signInCitizen(email: email);
+
+void _addRequestsOf(String email) {
+  addInfrastructureRequest(
+    InfrastructureRequest(
+      ownerId: _idOf(email),
+      category: 'Aydınlatma',
+      address: 'Deneme sokak 5',
+      note: 'Lamba yanmıyor',
+      createdAt: DateTime.now(),
+    ),
+  );
+  addFuneralRequest(
+    FuneralRequest(
+      id: 'CEN-CIKIS',
+      ownerId: _idOf(email),
+      deceasedName: 'Deneme kişi',
+      relationship: 'Kardeşi',
+      locationType: 'Hastane',
+      locationAddress: 'Deneme hastane',
+      services: const ['Cenaze nakil aracı'],
+      applicantName: 'Deneme başvuran',
+      phone: '00000000000',
+      notes: '',
+      tentAddress: '',
+      tentDetails: '',
+      createdAt: DateTime.now(),
+    ),
+  );
+}
+
+void main() {
+  setUp(OperationsStore.instance.reset);
+  tearDown(() {
+    SessionStore.instance.signOut();
+    clearInfrastructureRequests();
+    clearFuneralRequests();
+  });
+
+  testWidgets('Vatandaş çıkış yapınca talepleri personel tarafında kalır', (
+    tester,
+  ) async {
+    _signIn(_ayse);
+    _addRequestsOf(_ayse);
+    await tester.pumpWidget(const MaterialApp(home: CitizenHomeScreen()));
+    await tester.tap(find.byTooltip('Menüyü aç'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Çıkış Yap'));
+    await tester.pumpAndSettle();
+    expect(find.byType(LoginScreen), findsOneWidget);
+    expect(SessionStore.instance.isGuest, isTrue);
+
+    final addresses = OperationsStore.instance.tickets
+        .where((ticket) => !ticket.isSample)
+        .map((ticket) => ticket.address);
+    expect(addresses, containsAll(['Deneme sokak 5', 'Deneme hastane']));
+  });
+
+  testWidgets('İşlemlerim yalnızca talebin sahibine görünür', (tester) async {
+    tester.view.physicalSize = const Size(390, 844);
+    tester.view.devicePixelRatio = 1;
+    addTearDown(tester.view.reset);
+    _signIn(_ayse);
+    _addRequestsOf(_ayse);
+
+    Future<void> openRequests() async {
+      await tester.pumpWidget(const SizedBox());
+      await tester.pumpWidget(const MaterialApp(home: MyRequestsScreen()));
+    }
+
+    Future<void> openFuneralTab() async {
+      await tester.tap(find.text('Cenaze Talepleri'));
+      await tester.pumpAndSettle();
+    }
+
+    // Başka bir vatandaş, Ayşe'nin taleplerini görmez.
+    _signIn(_mehmet);
+    await openRequests();
+    expect(find.text('Aydınlatma bildirimi'), findsNothing);
+    await openFuneralTab();
+    expect(find.text('Henüz cenaze talebiniz yok'), findsOneWidget);
+
+    // Ayşe aynı hesapla dönünce talepleri yerindedir.
+    _signIn(_ayse);
+    await openRequests();
+    expect(find.text('Aydınlatma bildirimi'), findsOneWidget);
+    await openFuneralTab();
+    expect(find.textContaining('Deneme kişi'), findsOneWidget);
+  });
+
+  test('Ulaşım kartı onu ekleyen hesaba aittir', () {
+    final card = TransitCardStore.instance;
+    var notified = 0;
+    void count() => notified++;
+    card.addListener(count);
+    addTearDown(() {
+      card.removeListener(count);
+      _signIn(_ayse);
+      card.removeCard();
+      SessionStore.instance.signOut();
+    });
+
+    _signIn(_ayse);
+    card.addDemoCard();
+    expect(card.hasCard, isTrue);
+
+    SessionStore.instance.signOut();
+    expect(card.hasCard, isFalse);
+    card.addDemoCard();
+    expect(card.hasCard, isFalse, reason: 'Misafir kart ekleyemez');
+
+    _signIn(_mehmet);
+    expect(card.hasCard, isFalse);
+
+    _signIn(_ayse);
+    expect(card.hasCard, isTrue);
+    expect(notified, greaterThanOrEqualTo(4));
+  });
+}

@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 
 import 'package:kentbag/core/theme/app_brand.dart';
 import 'package:kentbag/providers/infrastructure_requests_store.dart';
+import 'package:kentbag/providers/session_store.dart';
 import 'package:kentbag/screens/citizen/my_requests_screen.dart';
 import 'package:kentbag/widgets/report_status_chip.dart';
 
@@ -125,6 +126,7 @@ class _InfrastructureReportScreenState
     if (_saved) return;
     addInfrastructureRequest(
       InfrastructureRequest(
+        ownerId: SessionStore.instance.user?.id ?? '',
         category: _category,
         address: _address,
         note: _noteController.text.trim(),

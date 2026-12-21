@@ -18,11 +18,11 @@ void main() {
 
   test('Vatandaş talepleri havuza okunur ve görev döngüsü oturumda ilerler', () {
     addInfrastructureRequest(InfrastructureRequest(
-      category: 'Aydınlatma', address: 'Örnek adres', note: 'Lamba yanmıyor',
+      ownerId: 'citizen-vatandas@demo.com', category: 'Aydınlatma', address: 'Örnek adres', note: 'Lamba yanmıyor',
       createdAt: DateTime(2026, 11, 22),
     ));
     addFuneralRequest(FuneralRequest(
-      id: 'test-1', deceasedName: 'Örnek kişi', relationship: 'Yakını',
+      id: 'test-1', ownerId: 'citizen-vatandas@demo.com', deceasedName: 'Örnek kişi', relationship: 'Yakını',
       locationType: 'Ev Adresi', locationAddress: 'Örnek sokak',
       services: const ['Cenaze nakil aracı'], applicantName: 'Örnek başvuran',
       phone: '00000000000', notes: 'Örnek not', tentAddress: '', tentDetails: '',

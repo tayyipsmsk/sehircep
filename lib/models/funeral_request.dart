@@ -5,6 +5,7 @@ import 'package:flutter/foundation.dart';
 class FuneralRequest {
   const FuneralRequest({
     required this.id,
+    required this.ownerId,
     required this.deceasedName,
     required this.relationship,
     required this.locationType,
@@ -20,6 +21,10 @@ class FuneralRequest {
   });
 
   final String id;
+
+  /// Talebi oluşturan vatandaşın kullanıcı kimliği. İşlemlerim yalnızca
+  /// kişinin kendi taleplerini gösterir; personel ise tüm talepleri görür.
+  final String ownerId;
   final String deceasedName;
   final String relationship;
   final String locationType;

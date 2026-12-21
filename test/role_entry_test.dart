@@ -57,7 +57,8 @@ void main() {
       await tester.pumpAndSettle();
       expect(find.byType(UserManagementScreen), findsOneWidget);
       expect(find.text('Zeynep D.'), findsOneWidget);
-      await tester.pageBack();
+      // Uygulama Türkçe olduğu için geri tuşunun ipucu "Geri"dir.
+      await tester.tap(find.byTooltip('Geri'));
       await tester.pumpAndSettle();
       await tester.tap(find.byTooltip('Hesabım'));
       await tester.pumpAndSettle();

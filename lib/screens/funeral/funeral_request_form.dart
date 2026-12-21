@@ -149,6 +149,7 @@ class _FuneralRequestFormScreenState extends State<FuneralRequestFormScreen> {
     widget.onSubmit(
       FuneralRequest(
         id: _newCode(now),
+        ownerId: SessionStore.instance.user?.id ?? '',
         deceasedName: _deceasedController.text.trim(),
         relationship: _relationship!,
         locationType: _locationType!,

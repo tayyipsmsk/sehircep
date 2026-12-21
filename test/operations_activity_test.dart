@@ -36,7 +36,7 @@ void main() {
     final store = OperationsStore.instance;
     final before = store.activities.length;
     addInfrastructureRequest(InfrastructureRequest(
-      category: 'Yol & Kaldırım', address: 'Örnek 1', note: 'Örnek arıza açıklaması',
+      ownerId: 'citizen-vatandas@demo.com', category: 'Yol & Kaldırım', address: 'Örnek 1', note: 'Örnek arıza açıklaması',
       previousReportTitle: 'Önceki örnek bildirim', createdAt: DateTime(2026, 11, 23),
     ));
     final infra = store.tickets.firstWhere((t) => !t.isSample && t.kind == OperationKind.infrastructure);
@@ -49,7 +49,7 @@ void main() {
     expect(store.activities.first.isSample, isFalse);
 
     addFuneralRequest(FuneralRequest(
-      id: 'test-funeral', deceasedName: 'Örnek kişi', relationship: 'Kardeşi',
+      id: 'test-funeral', ownerId: 'citizen-vatandas@demo.com', deceasedName: 'Örnek kişi', relationship: 'Kardeşi',
       locationType: 'Ev Adresi', locationAddress: 'Örnek 2',
       services: const ['Cenaze nakil aracı', 'Taziye çadırı & sandalyesi'],
       applicantName: 'Örnek başvuran', phone: '00000000000', notes: 'Örnek zaman notu',

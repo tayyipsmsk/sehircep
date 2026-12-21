@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:flutter_localizations/flutter_localizations.dart';
 
 import 'package:kentbag/core/theme/app_brand.dart';
 import 'package:kentbag/screens/auth/login_screen.dart';
@@ -11,6 +12,10 @@ class SmartCityApp extends StatelessWidget {
     return MaterialApp(
       debugShowCheckedModeBanner: false,
       title: AppBrand.appName,
+      // Geri tuşu, kopyala/yapıştır menüsü gibi sistem yazıları Türkçe çıkar.
+      locale: const Locale('tr', 'TR'),
+      supportedLocales: const [Locale('tr', 'TR')],
+      localizationsDelegates: GlobalMaterialLocalizations.delegates,
       theme: ThemeData(
         useMaterial3: true,
         colorScheme: ColorScheme.fromSeed(seedColor: AppBrand.primary),

@@ -80,6 +80,16 @@ class _MyRequestsScreenState extends State<MyRequestsScreen> {
   void _push(Widget page) =>
       Navigator.of(context).push(MaterialPageRoute<void>(builder: (_) => page));
 
+  /// Listeden yalnızca oturumdaki vatandaşın oluşturduğu talepler.
+  static List<T> _ownedBy<T>(List<T> all, String Function(T) ownerOf) {
+    final userId = SessionStore.instance.user?.id;
+    if (userId == null) return const [];
+    return [
+      for (final request in all)
+        if (ownerOf(request) == userId) request,
+    ];
+  }
+
   @override
   Widget build(BuildContext context) {
     return DefaultTabController(
@@ -131,8 +141,10 @@ class _MyRequestsScreenState extends State<MyRequestsScreen> {
           children: [
             ValueListenableBuilder<List<InfrastructureRequest>>(
               valueListenable: infrastructureRequests,
-              builder: (context, requests, _) {
-                // Yeni bildirimler "Açık" durumundaki kayıtlarla listelenir.
+              builder: (context, all, _) {
+                // Yalnızca oturumdaki vatandaşın kendi bildirimleri; yeni
+                // bildirimler "Açık" durumundaki kayıtlarla listelenir.
+                final requests = _ownedBy(all, (r) => r.ownerId);
                 final own = _filter == 'Tümü' || _filter == 'Açık'
                     ? requests
                     : const <InfrastructureRequest>[];
@@ -231,7 +243,8 @@ class _MyRequestsScreenState extends State<MyRequestsScreen> {
             ),
             ValueListenableBuilder(
               valueListenable: funeralRequests,
-              builder: (context, requests, _) {
+              builder: (context, all, _) {
+                final requests = _ownedBy(all, (r) => r.ownerId);
                 if (requests.isEmpty) {
                   return const Center(
                     child: SingleChildScrollView(
