@@ -6,13 +6,15 @@ import 'package:sehircep/providers/profile_store.dart';
 import 'package:sehircep/providers/session_store.dart';
 import 'package:sehircep/screens/citizen/citizen_home.dart'
     show CitizenHomeScreen;
-import 'package:sehircep/screens/citizen/citizen_map.dart' show CitizenMapScreen;
+import 'package:sehircep/screens/citizen/citizen_map.dart'
+    show CitizenMapScreen;
 import 'package:sehircep/screens/citizen/infrastructure_report.dart'
     show InfrastructureReportScreen;
 import 'package:sehircep/screens/citizen/my_requests_screen.dart';
 import 'package:sehircep/screens/profile/profile_support_screens.dart'
     show ChangePasswordScreen, PrivacyPermissionsScreen, HelpSupportScreen;
 import 'package:sehircep/screens/profile/profile_widgets.dart';
+import 'package:sehircep/services/auth_service.dart';
 import 'package:sehircep/widgets/app_surfaces.dart';
 import 'package:sehircep/widgets/turkish_phone_formatter.dart';
 
@@ -34,7 +36,7 @@ class ProfileScreen extends StatefulWidget {
 
 class _ProfileScreenState extends State<ProfileScreen> {
   late String _name = widget.name;
-  String _email = SessionStore.instance.user?.email ?? '';
+  final String _email = SessionStore.instance.user?.email ?? '';
 
   /// Profil bilgileri hesaba göre tutulur; oturum yoksa (testler) yerel anahtar.
   String get _userId => SessionStore.instance.user?.id ?? 'local';
@@ -43,8 +45,9 @@ class _ProfileScreenState extends State<ProfileScreen> {
 
   Future<void> _openPersonalInformation() async {
     final details = ProfileStore.instance.detailsOf(_userId);
-    final result = await Navigator.of(context).push<_ProfileValues>(
-      MaterialPageRoute<_ProfileValues>(
+    // Ekran bilgileri Firestore'a kaydedip yeni adı döner.
+    final savedName = await Navigator.of(context).push<String>(
+      MaterialPageRoute<String>(
         builder: (_) => _PersonalInformationScreen(
           initial: _ProfileValues(
             name: _name,
@@ -55,16 +58,8 @@ class _ProfileScreenState extends State<ProfileScreen> {
         ),
       ),
     );
-    if (!mounted || result == null) return;
-    ProfileStore.instance.save(
-      _userId,
-      details.copyWith(phone: result.phone, district: result.district),
-    );
-    SessionStore.instance.updateProfile(name: result.name, email: result.email);
-    setState(() {
-      _name = result.name;
-      _email = result.email;
-    });
+    if (!mounted || savedName == null) return;
+    setState(() => _name = savedName);
   }
 
   void _open(Widget screen) {
@@ -205,17 +200,34 @@ class _PersonalInformationScreenState
     super.dispose();
   }
 
-  void _save() {
-    if (!_formKey.currentState!.validate()) return;
+  bool _busy = false;
+
+  /// Ad, telefon ve mahalle Firestore'daki `users` belgesine yazılır.
+  Future<void> _save() async {
+    if (_busy || !_formKey.currentState!.validate()) return;
+    FocusScope.of(context).unfocus();
+    final userId = SessionStore.instance.user?.id ?? 'local';
+    final name = _name.text.trim();
+    setState(() => _busy = true);
+    try {
+      await SessionStore.instance.saveProfile(
+        name: name,
+        details: ProfileStore.instance
+            .detailsOf(userId)
+            .copyWith(
+              phone: _phone.text.trim(),
+              district: _district.text.trim(),
+            ),
+      );
+    } on AppFailure catch (failure) {
+      if (!mounted) return;
+      setState(() => _busy = false);
+      showProfileInfo(context, failure.message);
+      return;
+    }
+    if (!mounted) return;
     final messenger = ScaffoldMessenger.of(context);
-    Navigator.of(context).pop(
-      _ProfileValues(
-        name: _name.text.trim(),
-        email: _email.text.trim().toLowerCase(),
-        phone: _phone.text.trim(),
-        district: _district.text.trim(),
-      ),
-    );
+    Navigator.of(context).pop(name);
     messenger
       ..hideCurrentSnackBar()
       ..showSnackBar(
@@ -255,23 +267,19 @@ class _PersonalInformationScreenState
                       : null,
                 ),
                 const SizedBox(height: 14),
+                // E-posta giriş bilgisidir; burada değiştirilemez.
                 TextFormField(
                   controller: _email,
-                  keyboardType: TextInputType.emailAddress,
-                  textInputAction: TextInputAction.next,
+                  readOnly: true,
+                  enableInteractiveSelection: false,
+                  style: const TextStyle(color: AppBrand.muted),
                   decoration: const InputDecoration(
                     labelText: 'E-posta adresi',
-                    hintText: 'ornek@eposta.com',
+                    helperText:
+                        'Giriş için kullandığınız adres değiştirilemez.',
                     prefixIcon: Icon(Icons.mail_outline_rounded),
+                    suffixIcon: Icon(Icons.lock_outline_rounded, size: 18),
                   ),
-                  validator: (value) {
-                    final email = value?.trim() ?? '';
-                    if (email.isEmpty) return 'E-posta adresinizi girin.';
-                    return RegExp(r'^[^@\s]+@[^@\s]+\.[A-Za-z]{2,}$')
-                            .hasMatch(email)
-                        ? null
-                        : 'Geçerli bir e-posta adresi girin.';
-                  },
                 ),
                 const SizedBox(height: 14),
                 TextFormField(
@@ -303,14 +311,11 @@ class _PersonalInformationScreenState
                     prefixIcon: Icon(Icons.home_work_outlined),
                   ),
                 ),
-                const SizedBox(height: 14),
-                const SampleNote(
-                  'Bilgiler şimdilik uygulama açık kaldığı sürece saklanır.',
-                ),
                 const SizedBox(height: 22),
                 ProfileSubmitButton(
                   label: 'Değişiklikleri Kaydet',
                   onPressed: _save,
+                  busy: _busy,
                 ),
               ],
             ),
@@ -384,8 +389,19 @@ class _NotificationPreferencesScreen extends StatelessWidget {
                           value: details.isOn(topic),
                           activeThumbColor: Colors.white,
                           activeTrackColor: AppBrand.primary,
-                          onChanged: (value) => ProfileStore.instance
-                              .setNotification(userId, topic, value),
+                          onChanged: (value) async {
+                            try {
+                              await ProfileStore.instance.setNotification(
+                                userId,
+                                topic,
+                                value,
+                              );
+                            } on AppFailure catch (failure) {
+                              if (context.mounted) {
+                                showProfileInfo(context, failure.message);
+                              }
+                            }
+                          },
                         ),
                     ],
                   ),

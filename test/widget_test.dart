@@ -177,6 +177,7 @@ void main() {
     WidgetTester tester,
   ) async {
     await tester.pumpWidget(const SmartCityApp());
+    await tester.pumpAndSettle();
 
     expect(find.text(AppBrand.appName), findsOneWidget);
     expect(find.text(AppBrand.tagline), findsOneWidget);

@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 
 import 'package:sehircep/core/access/access_rules.dart';
+import 'package:sehircep/core/demo_accounts.dart';
 import 'package:sehircep/core/navigation.dart';
 import 'package:sehircep/core/theme/app_brand.dart';
 import 'package:sehircep/providers/organization_store.dart';
@@ -13,6 +14,7 @@ import 'package:sehircep/screens/citizen/citizen_home.dart';
 import 'package:sehircep/screens/field/field_team_panel.dart';
 import 'package:sehircep/screens/manager/unit_manager_panel.dart';
 import 'package:sehircep/screens/observer/observer_panel.dart';
+import 'package:sehircep/services/auth_service.dart';
 import 'package:sehircep/widgets/demo_role_button.dart';
 import 'package:sehircep/widgets/smart_city_logo.dart';
 
@@ -29,6 +31,9 @@ class _LoginScreenState extends State<LoginScreen> {
   final _passwordController = TextEditingController();
   bool _obscurePassword = true;
 
+  /// Giriş isteği sürerken form ve demo düğmeleri kilitlenir.
+  bool _busy = false;
+
   @override
   void dispose() {
     _emailController.dispose();
@@ -38,37 +43,41 @@ class _LoginScreenState extends State<LoginScreen> {
 
   void _login() {
     if (!_formKey.currentState!.validate()) return;
-    FocusScope.of(context).unfocus();
-    final email = _emailController.text.trim().toLowerCase();
-    final user = OrganizationStore.instance.userByEmail(email);
-    if (user == null) {
-      // Kayıtlı personel değilse vatandaş hesabıyla devam eder.
-      SessionStore.instance.signInCitizen(email: email);
-      Navigator.of(context).pushReplacement(
-        MaterialPageRoute<void>(builder: (_) => const CitizenHomeScreen()),
-      );
-      return;
-    }
-    _enter(user);
+    _signIn(_emailController.text, _passwordController.text);
   }
 
-  /// Kullanıcıyı rolüne ait ana ekrana yönlendirir. Pasif hesaplar giremez.
-  void _enter(AppUser user) {
-    if (!user.active) {
-      ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(
-          content: Text(
-            'Bu hesap pasif durumda. Sistem yöneticinizle görüşün.',
-          ),
-        ),
+  /// Firebase ile giriş yapar ve kullanıcıyı rolüne ait ana ekrana
+  /// yönlendirir. Yanlış şifre, pasif hesap gibi durumlar mesajla bildirilir.
+  Future<void> _signIn(String email, String password) async {
+    if (_busy) return;
+    FocusScope.of(context).unfocus();
+    setState(() => _busy = true);
+    try {
+      final user = await SessionStore.instance.signInWithEmail(
+        email: email,
+        password: password,
       );
-      return;
+      if (!mounted) return;
+      Navigator.of(context).pushReplacement(
+        MaterialPageRoute<void>(builder: (_) => homeForUser(user)),
+      );
+    } on AppFailure catch (failure) {
+      if (!mounted) return;
+      ScaffoldMessenger.of(context)
+        ..hideCurrentSnackBar()
+        ..showSnackBar(SnackBar(content: Text(failure.message)));
+    } finally {
+      if (mounted) setState(() => _busy = false);
     }
-    SessionStore.instance.signIn(user);
-    Navigator.of(context).pushReplacement(
-      MaterialPageRoute<void>(builder: (_) => homeForUser(user)),
-    );
   }
+
+  void _openPasswordReset() => showModalBottomSheet<void>(
+    context: context,
+    showDragHandle: true,
+    isScrollControlled: true,
+    backgroundColor: Colors.white,
+    builder: (_) => PasswordResetSheet(initialEmail: _emailController.text),
+  );
 
   /// Giriş yapmadan herkese açık hizmetlere göz atma.
   void _continueAsGuest() {
@@ -182,14 +191,7 @@ class _LoginScreenState extends State<LoginScreen> {
                       Align(
                         alignment: Alignment.centerRight,
                         child: TextButton(
-                          onPressed: () => ScaffoldMessenger.of(context)
-                              .showSnackBar(
-                                const SnackBar(
-                                  content: Text(
-                                    'Şifre yenileme ekranı sonraki adımda eklenecek.',
-                                  ),
-                                ),
-                              ),
+                          onPressed: _openPasswordReset,
                           child: const Text('Şifremi unuttum'),
                         ),
                       ),
@@ -197,7 +199,7 @@ class _LoginScreenState extends State<LoginScreen> {
                       SizedBox(
                         height: 54,
                         child: FilledButton(
-                          onPressed: _login,
+                          onPressed: _busy ? null : _login,
                           style: FilledButton.styleFrom(
                             backgroundColor: AppBrand.primary,
                             shape: RoundedRectangleBorder(
@@ -208,7 +210,15 @@ class _LoginScreenState extends State<LoginScreen> {
                               fontWeight: FontWeight.w700,
                             ),
                           ),
-                          child: const Text('Giriş yap'),
+                          child: _busy
+                              ? const SizedBox.square(
+                                  dimension: 22,
+                                  child: CircularProgressIndicator(
+                                    strokeWidth: 2.5,
+                                    color: Colors.white,
+                                  ),
+                                )
+                              : const Text('Giriş yap'),
                         ),
                       ),
                       const SizedBox(height: 10),
@@ -278,7 +288,17 @@ class _LoginScreenState extends State<LoginScreen> {
                         ],
                       ),
                       const SizedBox(height: 14),
-                      _DemoRoleGrid(onSelect: _enter),
+                      AbsorbPointer(
+                        absorbing: _busy,
+                        child: AnimatedOpacity(
+                          opacity: _busy ? .55 : 1,
+                          duration: const Duration(milliseconds: 150),
+                          child: _DemoRoleGrid(
+                            onSelect: (user) =>
+                                _signIn(user.email, demoAccountPassword),
+                          ),
+                        ),
+                      ),
                     ],
                   ),
                 ),
@@ -302,6 +322,7 @@ Widget homeForUser(AppUser user) => switch (user.role) {
 };
 
 /// Hızlı kontrol için her rolden bir demo kullanıcıyla tek dokunuşla giriş.
+/// Demo hesaplar Firebase'de ortak [demoAccountPassword] ile açılmıştır.
 class _DemoRoleGrid extends StatelessWidget {
   const _DemoRoleGrid({required this.onSelect});
   final ValueChanged<AppUser> onSelect;
@@ -344,6 +365,149 @@ class _DemoRoleGrid extends StatelessWidget {
           ],
         );
       },
+    );
+  }
+}
+
+/// "Şifremi unuttum": e-posta adresine şifre yenileme bağlantısı gönderir.
+class PasswordResetSheet extends StatefulWidget {
+  const PasswordResetSheet({super.key, this.initialEmail = ''});
+  final String initialEmail;
+
+  @override
+  State<PasswordResetSheet> createState() => _PasswordResetSheetState();
+}
+
+class _PasswordResetSheetState extends State<PasswordResetSheet> {
+  final _formKey = GlobalKey<FormState>();
+  late final _email = TextEditingController(text: widget.initialEmail.trim());
+  bool _busy = false;
+  String? _sentTo;
+
+  @override
+  void dispose() {
+    _email.dispose();
+    super.dispose();
+  }
+
+  Future<void> _send() async {
+    if (_busy || !_formKey.currentState!.validate()) return;
+    final email = _email.text.trim().toLowerCase();
+    setState(() => _busy = true);
+    try {
+      await AuthService.instance.sendPasswordReset(email);
+      if (mounted) setState(() => _sentTo = email);
+    } on AppFailure catch (failure) {
+      if (!mounted) return;
+      ScaffoldMessenger.of(context)
+        ..hideCurrentSnackBar()
+        ..showSnackBar(SnackBar(content: Text(failure.message)));
+    } finally {
+      if (mounted) setState(() => _busy = false);
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final sentTo = _sentTo;
+    return SafeArea(
+      child: SingleChildScrollView(
+        padding: EdgeInsets.fromLTRB(
+          24,
+          0,
+          24,
+          20 + MediaQuery.viewInsetsOf(context).bottom,
+        ),
+        child: Form(
+          key: _formKey,
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              Icon(
+                sentTo == null
+                    ? Icons.lock_reset_rounded
+                    : Icons.mark_email_read_outlined,
+                size: 40,
+                color: AppBrand.primary,
+              ),
+              const SizedBox(height: 12),
+              Text(
+                sentTo == null
+                    ? 'Şifrenizi yenileyin'
+                    : 'E-postanızı kontrol edin',
+                textAlign: TextAlign.center,
+                style: const TextStyle(
+                  color: AppBrand.ink,
+                  fontSize: 19,
+                  fontWeight: FontWeight.w800,
+                ),
+              ),
+              const SizedBox(height: 8),
+              Text(
+                sentTo == null
+                    ? 'Hesabınıza kayıtlı e-posta adresini girin; şifre '
+                          'yenileme bağlantısını gönderelim.'
+                    : '$sentTo adresine kayıtlı bir hesap varsa şifre '
+                          'yenileme bağlantısı gönderildi. Gelen kutunuzu ve '
+                          'istenmeyen e-posta klasörünü kontrol edin.',
+                textAlign: TextAlign.center,
+                style: const TextStyle(
+                  color: AppBrand.muted,
+                  fontSize: 14,
+                  height: 1.4,
+                ),
+              ),
+              const SizedBox(height: 20),
+              if (sentTo == null) ...[
+                TextFormField(
+                  controller: _email,
+                  keyboardType: TextInputType.emailAddress,
+                  textInputAction: TextInputAction.send,
+                  autofillHints: const [AutofillHints.email],
+                  onFieldSubmitted: (_) => _send(),
+                  decoration: const InputDecoration(
+                    labelText: 'E-posta adresi',
+                    prefixIcon: Icon(Icons.mail_outline_rounded),
+                  ),
+                  validator: (value) {
+                    final email = value?.trim() ?? '';
+                    if (email.isEmpty) return 'E-posta adresinizi girin.';
+                    return email.contains('@')
+                        ? null
+                        : 'Geçerli bir e-posta adresi girin.';
+                  },
+                ),
+                const SizedBox(height: 16),
+                FilledButton(
+                  onPressed: _busy ? null : _send,
+                  style: FilledButton.styleFrom(
+                    backgroundColor: AppBrand.primary,
+                    minimumSize: const Size.fromHeight(50),
+                  ),
+                  child: _busy
+                      ? const SizedBox.square(
+                          dimension: 20,
+                          child: CircularProgressIndicator(
+                            strokeWidth: 2.5,
+                            color: Colors.white,
+                          ),
+                        )
+                      : const Text('Bağlantı gönder'),
+                ),
+              ] else
+                FilledButton(
+                  onPressed: () => Navigator.of(context).pop(),
+                  style: FilledButton.styleFrom(
+                    backgroundColor: AppBrand.primary,
+                    minimumSize: const Size.fromHeight(50),
+                  ),
+                  child: const Text('Giriş ekranına dön'),
+                ),
+            ],
+          ),
+        ),
+      ),
     );
   }
 }

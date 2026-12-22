@@ -131,27 +131,39 @@ class ProfileSubmitButton extends StatelessWidget {
     super.key,
     required this.label,
     required this.onPressed,
+    this.busy = false,
   });
 
   final String label;
   final VoidCallback onPressed;
 
+  /// Kayıt sürerken düğme kilitlenir ve yükleniyor göstergesi çıkar.
+  final bool busy;
+
   @override
   Widget build(BuildContext context) => SizedBox(
     height: 54,
     child: FilledButton(
-      onPressed: onPressed,
+      onPressed: busy ? null : onPressed,
       style: FilledButton.styleFrom(
         backgroundColor: AppBrand.primary,
         shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(22)),
         textStyle: const TextStyle(fontSize: 16, fontWeight: FontWeight.w700),
       ),
-      child: Text(label),
+      child: busy
+          ? const SizedBox.square(
+              dimension: 22,
+              child: CircularProgressIndicator(
+                strokeWidth: 2.5,
+                color: Colors.white,
+              ),
+            )
+          : Text(label),
     ),
   );
 }
 
-/// Henüz bağlanmamış özellikler için kısa bilgi mesajı.
+/// Profil ekranlarında kısa bilgi ya da hata mesajı.
 void showProfileInfo(BuildContext context, String message) {
   ScaffoldMessenger.of(context)
     ..hideCurrentSnackBar()

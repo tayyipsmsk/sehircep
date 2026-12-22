@@ -19,6 +19,7 @@ void main() {
     addTearDown(tester.view.resetPhysicalSize);
     addTearDown(tester.view.resetDevicePixelRatio);
     await tester.pumpWidget(const SmartCityApp());
+    await tester.pumpAndSettle();
     await tester.tap(find.text('Misafir olarak devam et'));
     await tester.pumpAndSettle();
   }

@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:sehircep/app.dart';
 import 'package:sehircep/core/access/access_rules.dart';
+import 'package:sehircep/core/demo_accounts.dart';
 import 'package:sehircep/providers/operations_store.dart';
 import 'package:sehircep/providers/organization_store.dart';
 import 'package:sehircep/screens/admin/admin_panel.dart';
@@ -12,6 +13,8 @@ import 'package:sehircep/screens/field/field_team_panel.dart';
 import 'package:sehircep/screens/manager/unit_manager_panel.dart';
 import 'package:sehircep/screens/observer/observer_panel.dart';
 
+import 'support/fake_backend.dart';
+
 void main() {
   setUp(() {
     OperationsStore.instance.reset();
@@ -21,6 +24,7 @@ void main() {
 
   Future<void> tapRole(WidgetTester tester, String title) async {
     await tester.pumpWidget(const SmartCityApp());
+    await tester.pumpAndSettle();
     await tester.scrollUntilVisible(
       find.text(title),
       200,
@@ -34,6 +38,7 @@ void main() {
     tester,
   ) async {
     await tester.pumpWidget(const SmartCityApp());
+    await tester.pumpAndSettle();
     for (final title in [
       'Vatandaş',
       'Sistem Yöneticisi',
@@ -115,12 +120,19 @@ void main() {
   });
 
   testWidgets('Pasif hesap e-postayla giriş yapamaz', (tester) async {
-    final org = OrganizationStore.instance;
-    final user = org.userByEmail('usta@demo.com')!;
-    expect(org.updateUser(user.copyWith(active: false)), isNull);
+    // Firestore'daki kullanıcı belgesinde hesap pasif.
+    final profile = FakeBackend.users.profiles['u-field-fen']!;
+    FakeBackend.users.profiles['u-field-fen'] = (
+      user: profile.user.copyWith(active: false),
+      details: profile.details,
+    );
     await tester.pumpWidget(const SmartCityApp());
+    await tester.pumpAndSettle();
     await tester.enterText(find.byType(TextFormField).at(0), 'usta@demo.com');
-    await tester.enterText(find.byType(TextFormField).at(1), '123456');
+    await tester.enterText(
+      find.byType(TextFormField).at(1),
+      demoAccountPassword,
+    );
     await tester.tap(find.text('Giriş yap'));
     await tester.pumpAndSettle();
     expect(find.byType(LoginScreen), findsOneWidget);

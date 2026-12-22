@@ -3,6 +3,7 @@ import 'package:flutter/material.dart';
 import 'package:sehircep/core/search_text.dart';
 import 'package:sehircep/core/theme/app_brand.dart';
 import 'package:sehircep/screens/profile/profile_widgets.dart';
+import 'package:sehircep/services/auth_service.dart';
 import 'package:sehircep/widgets/app_surfaces.dart';
 import 'package:sehircep/widgets/empty_state_view.dart';
 import 'package:sehircep/widgets/legal_text_sheet.dart';
@@ -39,6 +40,7 @@ class _ChangePasswordScreenState extends State<ChangePasswordScreen> {
   bool _hideCurrent = true;
   bool _hideNew = true;
   bool _hideRepeat = true;
+  bool _busy = false;
 
   @override
   void dispose() {
@@ -48,13 +50,28 @@ class _ChangePasswordScreenState extends State<ChangePasswordScreen> {
     super.dispose();
   }
 
-  void _submit() {
-    if (!_formKey.currentState!.validate()) return;
+  /// Mevcut şifre Firebase'de doğrulanır, ardından yeni şifre kaydedilir.
+  Future<void> _submit() async {
+    if (_busy || !_formKey.currentState!.validate()) return;
     FocusScope.of(context).unfocus();
-    showProfileInfo(
-      context,
-      'Şifre değiştirme, hesap altyapısı bağlandığında kullanılabilecek. Şifreniz değiştirilmedi.',
-    );
+    setState(() => _busy = true);
+    try {
+      await AuthService.instance.changePassword(
+        currentPassword: _current.text,
+        newPassword: _password.text,
+      );
+    } on AppFailure catch (failure) {
+      if (!mounted) return;
+      setState(() => _busy = false);
+      showProfileInfo(context, failure.message);
+      return;
+    }
+    if (!mounted) return;
+    final messenger = ScaffoldMessenger.of(context);
+    Navigator.of(context).pop();
+    messenger
+      ..hideCurrentSnackBar()
+      ..showSnackBar(const SnackBar(content: Text('Şifreniz güncellendi.')));
   }
 
   Widget _passwordField({
@@ -113,7 +130,7 @@ class _ChangePasswordScreenState extends State<ChangePasswordScreen> {
                       ),
                       SizedBox(height: 3),
                       Text(
-                        'En az 6 karakter kullanın; adınız veya doğum tarihiniz gibi kolay tahmin edilen bilgilerden kaçının.',
+                        'En az 8 karakter, harf ve rakam kullanın; adınız veya doğum tarihiniz gibi kolay tahmin edilen bilgilerden kaçının.',
                         style: TextStyle(
                           color: AppBrand.muted,
                           fontSize: 12.5,
@@ -143,10 +160,14 @@ class _ChangePasswordScreenState extends State<ChangePasswordScreen> {
             icon: Icons.lock_reset_rounded,
             hidden: _hideNew,
             onToggle: () => setState(() => _hideNew = !_hideNew),
-            helper: 'En az 6 karakter',
+            helper: 'En az 8 karakter, harf ve rakam',
             validator: (value) {
-              if (value == null || value.length < 6) {
-                return 'Yeni şifreniz en az 6 karakter olmalı.';
+              if (value == null || value.length < 8) {
+                return 'Yeni şifreniz en az 8 karakter olmalı.';
+              }
+              if (!RegExp(r'[A-Za-zÇĞİÖŞÜçğıöşü]').hasMatch(value) ||
+                  !RegExp(r'\d').hasMatch(value)) {
+                return 'Yeni şifreniz en az bir harf ve bir rakam içermeli.';
               }
               return value == _current.text
                   ? 'Yeni şifre mevcut şifreden farklı olmalı.'
@@ -168,7 +189,11 @@ class _ChangePasswordScreenState extends State<ChangePasswordScreen> {
                 : null,
           ),
           const SizedBox(height: 26),
-          ProfileSubmitButton(label: 'Şifreyi Güncelle', onPressed: _submit),
+          ProfileSubmitButton(
+            label: 'Şifreyi Güncelle',
+            onPressed: _submit,
+            busy: _busy,
+          ),
         ],
       ),
     ),

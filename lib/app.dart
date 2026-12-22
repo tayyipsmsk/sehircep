@@ -2,7 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_localizations/flutter_localizations.dart';
 
 import 'package:sehircep/core/theme/app_brand.dart';
-import 'package:sehircep/screens/auth/login_screen.dart';
+import 'package:sehircep/screens/auth/startup_screen.dart';
 
 class SmartCityApp extends StatelessWidget {
   const SmartCityApp({super.key});
@@ -32,7 +32,8 @@ class SmartCityApp extends StatelessWidget {
           focusedBorder: _fieldBorder(AppBrand.primary, width: 1.5),
         ),
       ),
-      home: const LoginScreen(),
+      // Önceki oturum varsa doğrudan kullanıcının ekranı, yoksa giriş açılır.
+      home: const StartupScreen(),
     );
   }
 

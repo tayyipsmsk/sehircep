@@ -2,9 +2,9 @@ import 'package:flutter/gestures.dart';
 import 'package:flutter/material.dart';
 
 import 'package:sehircep/core/theme/app_brand.dart';
-import 'package:sehircep/providers/profile_store.dart';
 import 'package:sehircep/providers/session_store.dart';
 import 'package:sehircep/screens/citizen/citizen_home.dart';
+import 'package:sehircep/services/auth_service.dart';
 import 'package:sehircep/widgets/legal_text_sheet.dart';
 import 'package:sehircep/widgets/turkish_phone_formatter.dart';
 
@@ -30,6 +30,9 @@ class _CitizenRegistrationScreenState extends State<CitizenRegistrationScreen> {
   bool _hidePassword = true;
   bool _acceptedTerms = false;
 
+  /// Kayıt isteği sürerken düğme kilitlenir.
+  bool _busy = false;
+
   @override
   void dispose() {
     _nameController.dispose();
@@ -42,8 +45,8 @@ class _CitizenRegistrationScreenState extends State<CitizenRegistrationScreen> {
     super.dispose();
   }
 
-  void _register() {
-    if (!_formKey.currentState!.validate()) return;
+  Future<void> _register() async {
+    if (_busy || !_formKey.currentState!.validate()) return;
     if (!_acceptedTerms) {
       ScaffoldMessenger.of(context)
         ..hideCurrentSnackBar()
@@ -56,15 +59,25 @@ class _CitizenRegistrationScreenState extends State<CitizenRegistrationScreen> {
         );
       return;
     }
-    SessionStore.instance.signInCitizen(
-      email: _emailController.text.trim().toLowerCase(),
-      name: _nameController.text,
-    );
-    // Kayıtta girilen telefon, profildeki Kişisel Bilgiler'de görünür.
-    ProfileStore.instance.save(
-      SessionStore.instance.user!.id,
-      ProfileDetails(phone: _phoneController.text.trim()),
-    );
+    FocusScope.of(context).unfocus();
+    setState(() => _busy = true);
+    try {
+      // Hesap Firebase'de açılır; ad ve telefon `users` belgesine yazılır.
+      await SessionStore.instance.registerCitizen(
+        name: _nameController.text,
+        email: _emailController.text,
+        phone: _phoneController.text,
+        password: _passwordController.text,
+      );
+    } on AppFailure catch (failure) {
+      if (!mounted) return;
+      setState(() => _busy = false);
+      ScaffoldMessenger.of(context)
+        ..hideCurrentSnackBar()
+        ..showSnackBar(SnackBar(content: Text(failure.message)));
+      return;
+    }
+    if (!mounted) return;
     final messenger = ScaffoldMessenger.of(context);
     Navigator.of(context).pushAndRemoveUntil(
       MaterialPageRoute<void>(builder: (_) => const CitizenHomeScreen()),
@@ -272,7 +285,7 @@ class _CitizenRegistrationScreenState extends State<CitizenRegistrationScreen> {
                     SizedBox(
                       height: 54,
                       child: FilledButton(
-                        onPressed: _register,
+                        onPressed: _busy ? null : _register,
                         style: FilledButton.styleFrom(
                           backgroundColor: AppBrand.primary,
                           shape: RoundedRectangleBorder(
@@ -283,7 +296,15 @@ class _CitizenRegistrationScreenState extends State<CitizenRegistrationScreen> {
                             fontWeight: FontWeight.w700,
                           ),
                         ),
-                        child: const Text('Hesap oluştur'),
+                        child: _busy
+                            ? const SizedBox.square(
+                                dimension: 22,
+                                child: CircularProgressIndicator(
+                                  strokeWidth: 2.5,
+                                  color: Colors.white,
+                                ),
+                              )
+                            : const Text('Hesap oluştur'),
                       ),
                     ),
                     const SizedBox(height: 12),

@@ -1,1 +1,55 @@
-{"flutter":{"platforms":{"android":{"default":{"projectId":"sehircep-app","appId":"1:828067153604:android:bc8f3046319177d87feb91","fileOutput":"android/app/google-services.json"}},"ios":{"default":{"projectId":"sehircep-app","appId":"1:828067153604:ios:75af48623915a3dc7feb91","uploadDebugSymbols":false,"fileOutput":"ios/Runner/GoogleService-Info.plist"}},"macos":{"default":{"projectId":"sehircep-app","appId":"1:828067153604:ios:75af48623915a3dc7feb91","uploadDebugSymbols":false,"fileOutput":"macos/Runner/GoogleService-Info.plist"}},"dart":{"lib/firebase_options.dart":{"projectId":"sehircep-app","configurations":{"android":"1:828067153604:android:bc8f3046319177d87feb91","ios":"1:828067153604:ios:75af48623915a3dc7feb91","macos":"1:828067153604:ios:75af48623915a3dc7feb91","web":"1:828067153604:web:202a5d25e35d7f7e7feb91"}}}}}}
+{
+  "flutter": {
+    "platforms": {
+      "android": {
+        "default": {
+          "projectId": "sehircep-app",
+          "appId": "1:828067153604:android:bc8f3046319177d87feb91",
+          "fileOutput": "android/app/google-services.json"
+        }
+      },
+      "ios": {
+        "default": {
+          "projectId": "sehircep-app",
+          "appId": "1:828067153604:ios:75af48623915a3dc7feb91",
+          "uploadDebugSymbols": false,
+          "fileOutput": "ios/Runner/GoogleService-Info.plist"
+        }
+      },
+      "macos": {
+        "default": {
+          "projectId": "sehircep-app",
+          "appId": "1:828067153604:ios:75af48623915a3dc7feb91",
+          "uploadDebugSymbols": false,
+          "fileOutput": "macos/Runner/GoogleService-Info.plist"
+        }
+      },
+      "dart": {
+        "lib/firebase_options.dart": {
+          "projectId": "sehircep-app",
+          "configurations": {
+            "android": "1:828067153604:android:bc8f3046319177d87feb91",
+            "ios": "1:828067153604:ios:75af48623915a3dc7feb91",
+            "macos": "1:828067153604:ios:75af48623915a3dc7feb91",
+            "web": "1:828067153604:web:202a5d25e35d7f7e7feb91"
+          }
+        }
+      }
+    }
+  },
+  "firestore": {
+    "rules": "firestore.rules"
+  },
+  "emulators": {
+    "auth": {
+      "port": 9099
+    },
+    "firestore": {
+      "port": 8085
+    },
+    "ui": {
+      "enabled": false
+    },
+    "singleProjectMode": true
+  }
+}

@@ -46,3 +46,15 @@ app.*.map.json
 
 # Widget Preview related
 .widget_preview/
+
+# Firebase araçları
+/tool/firebase/node_modules/
+firebase-debug.log
+firestore-debug.log
+ui-debug.log
+database-debug.log
+.firebase/
+
+# Hizmet hesabı anahtarları asla depoya girmemeli.
+*-firebase-adminsdk-*.json
+service-account*.json

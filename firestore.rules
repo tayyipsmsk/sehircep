@@ -1,0 +1,61 @@
+rules_version = '2';
+
+// ŞehirCep Firestore güvenlik kuralları. Kuralı yazılmamış her koleksiyon
+// kapalıdır; yeni koleksiyonlar Firebase'e taşındıkça buraya eklenir.
+service cloud.firestore {
+  match /databases/{database}/documents {
+
+    function signedIn() {
+      return request.auth != null;
+    }
+
+    function isSelf(uid) {
+      return signedIn() && request.auth.uid == uid;
+    }
+
+    // Oturumu açık kullanıcının users belgesi.
+    function me() {
+      return get(/databases/$(database)/documents/users/$(request.auth.uid)).data;
+    }
+
+    function isActiveAdmin() {
+      return signedIn()
+        && exists(/databases/$(database)/documents/users/$(request.auth.uid))
+        && me().role == 'systemAdmin'
+        && me().active == true;
+    }
+
+    function validName(data) {
+      return data.name is string && data.name.size() > 1 && data.name.size() <= 80;
+    }
+
+    match /users/{uid} {
+      // Herkes kendi belgesini, Sistem Yöneticisi tüm belgeleri okur.
+      allow read: if isSelf(uid) || isActiveAdmin();
+
+      // Kayıt ekranı yalnızca kendi adına ve Vatandaş rolüyle belge açabilir.
+      allow create: if isSelf(uid)
+        && request.resource.data.keys().hasOnly([
+             'name', 'email', 'role', 'departmentId', 'active', 'phone',
+             'district', 'notificationPrefs', 'createdAt', 'updatedAt'])
+        && request.resource.data.role == 'citizen'
+        && request.resource.data.active == true
+        && request.resource.data.departmentId == null
+        && request.resource.data.email == request.auth.token.email
+        && request.resource.data.createdAt == request.time
+        && validName(request.resource.data);
+
+      // Kişi yalnızca adını, telefonunu, mahallesini ve bildirim tercihlerini
+      // değiştirir. Rol, birim, e-posta ve aktiflik Sistem Yöneticisine açıktır.
+      allow update: if (isSelf(uid)
+          && request.resource.data.diff(resource.data).affectedKeys().hasOnly([
+               'name', 'phone', 'district', 'notificationPrefs', 'updatedAt'])
+          && request.resource.data.updatedAt == request.time
+          && validName(request.resource.data))
+        || isActiveAdmin();
+
+      // Hesaplar silinmez; Sistem Yöneticisi pasif yapar.
+      allow delete: if false;
+    }
+  }
+}

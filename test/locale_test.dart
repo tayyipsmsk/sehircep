@@ -7,6 +7,7 @@ import 'package:sehircep/screens/auth/login_screen.dart';
 void main() {
   testWidgets('Uygulama Türkçe sistem yazılarıyla açılır', (tester) async {
     await tester.pumpWidget(const SmartCityApp());
+    await tester.pumpAndSettle();
     final context = tester.element(find.byType(LoginScreen));
     expect(Localizations.localeOf(context), const Locale('tr', 'TR'));
 
@@ -23,6 +24,7 @@ void main() {
     tester.view.devicePixelRatio = 1;
     addTearDown(tester.view.reset);
     await tester.pumpWidget(const SmartCityApp());
+    await tester.pumpAndSettle();
     final field = find.byType(TextField).first;
     await tester.enterText(field, 'ornek metin');
     await tester.longPress(field);

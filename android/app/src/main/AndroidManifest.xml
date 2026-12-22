@@ -1,4 +1,6 @@
 <manifest xmlns:android="http://schemas.android.com/apk/res/android">
+    <!-- Firebase (giriş ve veritabanı) için internet erişimi. -->
+    <uses-permission android:name="android.permission.INTERNET"/>
     <application
         android:label="ŞehirCep"
         android:name="${applicationName}"
