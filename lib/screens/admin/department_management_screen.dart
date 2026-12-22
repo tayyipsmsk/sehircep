@@ -63,8 +63,9 @@ class DepartmentManagementScreen extends StatelessWidget {
       ),
     );
     if (result == null || !context.mounted) return;
-    final error = OrganizationStore.instance.addDepartment(result);
-    ScaffoldMessenger.of(context)
+    final messenger = ScaffoldMessenger.of(context);
+    final error = await OrganizationStore.instance.addDepartment(result);
+    messenger
       ..hideCurrentSnackBar()
       ..showSnackBar(
         SnackBar(content: Text(error ?? '$result birimi eklendi.')),
@@ -103,11 +104,12 @@ class DepartmentManagementScreen extends StatelessWidget {
       ),
     );
     if (confirmed != true || !context.mounted) return;
-    final error = OrganizationStore.instance.removeDepartment(
+    final messenger = ScaffoldMessenger.of(context);
+    final error = await OrganizationStore.instance.removeDepartment(
       name,
       hasTickets: hasTickets,
     );
-    ScaffoldMessenger.of(context)
+    messenger
       ..hideCurrentSnackBar()
       ..showSnackBar(SnackBar(content: Text(error ?? '$name birimi silindi.')));
   }

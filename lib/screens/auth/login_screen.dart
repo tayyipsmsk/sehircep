@@ -4,7 +4,6 @@ import 'package:sehircep/core/access/access_rules.dart';
 import 'package:sehircep/core/demo_accounts.dart';
 import 'package:sehircep/core/navigation.dart';
 import 'package:sehircep/core/theme/app_brand.dart';
-import 'package:sehircep/providers/organization_store.dart';
 import 'package:sehircep/providers/session_store.dart';
 import 'package:sehircep/screens/admin/admin_panel.dart';
 import 'package:sehircep/screens/admin/admin_widgets.dart'
@@ -339,8 +338,7 @@ class _DemoRoleGrid extends StatelessWidget {
   Widget build(BuildContext context) {
     final users = [
       for (final (title, email) in _order)
-        if (OrganizationStore.instance.userByEmail(email) case final user?)
-          (title, user),
+        if (demoAccountByEmail(email) case final user?) (title, user),
     ];
     return LayoutBuilder(
       builder: (context, box) {

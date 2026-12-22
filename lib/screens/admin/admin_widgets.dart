@@ -230,20 +230,38 @@ class AdminPrimaryButton extends StatelessWidget {
     required this.label,
     required this.onPressed,
     this.icon,
+    this.busy = false,
   });
 
   final String label;
   final VoidCallback onPressed;
   final IconData? icon;
 
+  /// Kayıt sürerken düğme kapanır ve yerinde ilerleme göstergesi döner.
+  final bool busy;
+
   @override
   Widget build(BuildContext context) {
     final style = FilledButton.styleFrom(
       minimumSize: const Size.fromHeight(52),
       backgroundColor: AppBrand.primary,
+      disabledBackgroundColor: AppBrand.primary.withValues(alpha: .7),
       shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(18)),
       textStyle: const TextStyle(fontSize: 15, fontWeight: FontWeight.w700),
     );
+    if (busy) {
+      return FilledButton(
+        onPressed: null,
+        style: style,
+        child: const SizedBox.square(
+          dimension: 22,
+          child: CircularProgressIndicator(
+            strokeWidth: 2.4,
+            color: Colors.white,
+          ),
+        ),
+      );
+    }
     return icon == null
         ? FilledButton(onPressed: onPressed, style: style, child: Text(label))
         : FilledButton.icon(

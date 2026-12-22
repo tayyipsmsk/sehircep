@@ -29,32 +29,105 @@ service cloud.firestore {
       return data.name is string && data.name.size() > 1 && data.name.size() <= 80;
     }
 
+    function roleNames() {
+      return ['systemAdmin', 'unitManager', 'fieldTeam', 'citizen', 'observer'];
+    }
+
+    function permissionNames() {
+      return ['viewAllTickets', 'viewDepartmentTickets', 'viewTeamTasks',
+              'assignTickets', 'reviewTickets', 'workOnTasks', 'createRequests',
+              'supportReports', 'viewStatistics', 'manageUsers', 'manageRoles',
+              'manageDepartments'];
+    }
+
+    function userFields() {
+      return ['name', 'email', 'role', 'departmentId', 'active', 'phone',
+              'district', 'notificationPrefs', 'createdAt', 'updatedAt'];
+    }
+
+    // Birim Yöneticisi ve Saha Ekibi var olan bir birime bağlıdır; diğer
+    // rollerin birimi yoktur.
+    function validDepartment(data) {
+      return data.role in ['unitManager', 'fieldTeam']
+        ? data.departmentId is string
+          && exists(/databases/$(database)/documents/departments/$(data.departmentId))
+        : data.departmentId == null;
+    }
+
+    // Sistem Yöneticisinin yazdığı kullanıcı belgesi.
+    function validManagedUser(data) {
+      return data.keys().hasOnly(userFields())
+        && validName(data)
+        && data.email is string
+        && data.role in roleNames()
+        && data.active is bool
+        && validDepartment(data)
+        && data.updatedAt == request.time;
+    }
+
     match /users/{uid} {
       // Herkes kendi belgesini, Sistem Yöneticisi tüm belgeleri okur.
       allow read: if isSelf(uid) || isActiveAdmin();
 
       // Kayıt ekranı yalnızca kendi adına ve Vatandaş rolüyle belge açabilir.
-      allow create: if isSelf(uid)
-        && request.resource.data.keys().hasOnly([
-             'name', 'email', 'role', 'departmentId', 'active', 'phone',
-             'district', 'notificationPrefs', 'createdAt', 'updatedAt'])
-        && request.resource.data.role == 'citizen'
-        && request.resource.data.active == true
-        && request.resource.data.departmentId == null
-        && request.resource.data.email == request.auth.token.email
-        && request.resource.data.createdAt == request.time
-        && validName(request.resource.data);
+      // Sistem Yöneticisi, hesabını açtığı personelin belgesini yazar.
+      allow create: if (isSelf(uid)
+          && request.resource.data.keys().hasOnly(userFields())
+          && request.resource.data.role == 'citizen'
+          && request.resource.data.active == true
+          && request.resource.data.departmentId == null
+          && request.resource.data.email == request.auth.token.email
+          && request.resource.data.createdAt == request.time
+          && validName(request.resource.data))
+        || (isActiveAdmin()
+          && validManagedUser(request.resource.data)
+          && request.resource.data.createdAt == request.time);
 
       // Kişi yalnızca adını, telefonunu, mahallesini ve bildirim tercihlerini
-      // değiştirir. Rol, birim, e-posta ve aktiflik Sistem Yöneticisine açıktır.
+      // değiştirir. Sistem Yöneticisi ad, rol, birim ve aktifliği değiştirir;
+      // giriş adresi (e-posta) değişmez, kendi rolünü ve aktifliğini
+      // değiştirip sistemi yöneticisiz bırakamaz.
       allow update: if (isSelf(uid)
           && request.resource.data.diff(resource.data).affectedKeys().hasOnly([
                'name', 'phone', 'district', 'notificationPrefs', 'updatedAt'])
           && request.resource.data.updatedAt == request.time
           && validName(request.resource.data))
-        || isActiveAdmin();
+        || (isActiveAdmin()
+          && validManagedUser(request.resource.data)
+          && request.resource.data.email == resource.data.email
+          && request.resource.data.createdAt == resource.data.createdAt
+          && !(isSelf(uid)
+            && request.resource.data.diff(resource.data).affectedKeys()
+                 .hasAny(['role', 'active'])));
 
       // Hesaplar silinmez; Sistem Yöneticisi pasif yapar.
+      allow delete: if false;
+    }
+
+    // Birimler: oturum açmış herkes okur, Sistem Yöneticisi ekler ve siler.
+    // Uygulama, kullanıcısı veya talebi olan birimin silinmesine izin vermez.
+    match /departments/{departmentId} {
+      allow read: if signedIn();
+      allow create: if isActiveAdmin()
+        && request.resource.data.keys().hasOnly(['name', 'order', 'createdAt'])
+        && validName(request.resource.data)
+        && request.resource.data.order is int
+        && request.resource.data.createdAt == request.time;
+      allow update: if false;
+      allow delete: if isActiveAdmin();
+    }
+
+    // Rol yetkileri: oturum açmış herkes okur, Sistem Yöneticisi değiştirir.
+    // Sistem Yöneticisi rolü kilitlidir; belgeler silinmez.
+    match /roles/{role} {
+      allow read: if signedIn();
+      allow create, update: if isActiveAdmin()
+        && role in roleNames()
+        && role != 'systemAdmin'
+        && request.resource.data.keys().hasOnly(['permissions', 'updatedAt'])
+        && request.resource.data.permissions is list
+        && request.resource.data.permissions.hasOnly(permissionNames())
+        && request.resource.data.updatedAt == request.time;
       allow delete: if false;
     }
   }

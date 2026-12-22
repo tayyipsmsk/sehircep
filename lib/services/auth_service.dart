@@ -1,6 +1,11 @@
+import 'dart:math';
+
 import 'package:firebase_auth/firebase_auth.dart';
+import 'package:firebase_core/firebase_core.dart';
+import 'package:flutter/foundation.dart';
 
 import 'package:sehircep/core/app_failure.dart';
+import 'package:sehircep/services/firebase_emulator.dart';
 
 export 'package:sehircep/core/app_failure.dart';
 
@@ -28,6 +33,15 @@ abstract class AuthService {
   Future<void> changePassword({
     required String currentPassword,
     required String newPassword,
+  });
+
+  /// Sistem Yöneticisinin eklediği personel için hesap açar ve kişiye
+  /// şifresini belirlemesi için e-posta gönderir; yöneticinin oturumu açık
+  /// kalır. [onCreated] kullanıcı belgesini yazar; yazılamazsa açılan hesap
+  /// geri silinir ve hata fırlatılır. Yeni hesabın kimliğini döner.
+  Future<String> createStaffAccount({
+    required String email,
+    required Future<void> Function(String uid) onCreated,
   });
 
   /// Kayıt yarıda kalırsa (profil belgesi yazılamazsa) açılan hesabı siler.
@@ -102,6 +116,76 @@ class FirebaseAuthService implements AuthService {
     }
     await user.updatePassword(newPassword);
   });
+
+  @override
+  Future<String> createStaffAccount({
+    required String email,
+    required Future<void> Function(String uid) onCreated,
+  }) => _guard(() async {
+    final auth = await _staffAuth();
+    final UserCredential result;
+    try {
+      result = await auth.createUserWithEmailAndPassword(
+        email: email,
+        password: _temporaryPassword(),
+      );
+    } on FirebaseAuthException catch (error) {
+      if (error.code == 'email-already-in-use') {
+        throw const AppFailure(
+          'Bu e-posta adresiyle açılmış bir hesap var. Kişiyi listeden '
+          'bulup rolünü değiştirebilirsiniz.',
+        );
+      }
+      rethrow;
+    }
+    final created = result.user!;
+    try {
+      await onCreated(created.uid);
+    } on Object {
+      // Belgesi yazılamayan hesap kalmasın; silme de başarısız olursa
+      // asıl hata gösterilir.
+      await created.delete().catchError((Object _) {});
+      await auth.signOut();
+      rethrow;
+    }
+    await auth.setLanguageCode('tr');
+    await auth.sendPasswordResetEmail(email: email);
+    await auth.signOut();
+    return created.uid;
+  });
+
+  static FirebaseAuth? _staff;
+
+  /// Personel hesabını açmak için ikinci bir Firebase bağlantısı. Hesap
+  /// açılınca Firebase o hesapla oturum açtığından, yöneticinin oturumu ana
+  /// bağlantıda etkilenmeden kalır.
+  static Future<FirebaseAuth> _staffAuth() async {
+    final existing = _staff;
+    if (existing != null) return existing;
+    const name = 'personel-hesabi';
+    final app =
+        Firebase.apps.where((a) => a.name == name).firstOrNull ??
+        await Firebase.initializeApp(
+          name: name,
+          options: Firebase.app().options,
+        );
+    final auth = FirebaseAuth.instanceFor(app: app);
+    if (useFirebaseEmulator) {
+      await auth.useAuthEmulator(firebaseEmulatorHost, authEmulatorPort);
+    }
+    // Web'de yeni personelin oturumu tarayıcıda saklanmaz.
+    if (kIsWeb) await auth.setPersistence(Persistence.NONE);
+    return _staff = auth;
+  }
+
+  /// Kimsenin bilmediği geçici şifre; kişi kendi şifresini e-postadaki
+  /// bağlantıyla belirler.
+  static String _temporaryPassword() {
+    const chars =
+        'ABCDEFGHJKLMNPQRSTUVWXYZabcdefghijkmnopqrstuvwxyz23456789!@#%';
+    final random = Random.secure();
+    return List.generate(32, (_) => chars[random.nextInt(chars.length)]).join();
+  }
 
   @override
   Future<void> deleteCurrentAccount() async {

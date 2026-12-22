@@ -6,6 +6,7 @@ import 'package:sehircep/core/theme/app_brand.dart';
 import 'package:sehircep/providers/organization_store.dart';
 import 'package:sehircep/providers/session_store.dart' show initialsOf;
 import 'package:sehircep/screens/admin/admin_widgets.dart';
+import 'package:sehircep/services/auth_service.dart';
 import 'package:sehircep/widgets/app_surfaces.dart';
 
 const _passiveColor = Color(0xFFB3261E);
@@ -241,6 +242,8 @@ class _UserFormScreenState extends State<UserFormScreen> {
   late UserRole _role = widget.editing?.role ?? UserRole.fieldTeam;
   late String? _department = widget.editing?.department;
   late bool _active = widget.editing?.active ?? true;
+  bool _busy = false;
+  bool _sendingReset = false;
 
   bool get _isNew => widget.editing == null;
   bool get _isSelf => widget.editing?.id == widget.actor.id;
@@ -252,8 +255,8 @@ class _UserFormScreenState extends State<UserFormScreen> {
     super.dispose();
   }
 
-  void _save() {
-    if (!_formKey.currentState!.validate()) return;
+  Future<void> _save() async {
+    if (_busy || !_formKey.currentState!.validate()) return;
     final store = OrganizationStore.instance;
     final draft = AppUser(
       id: widget.editing?.id ?? '',
@@ -263,22 +266,47 @@ class _UserFormScreenState extends State<UserFormScreen> {
       department: _role.needsDepartment ? _department : null,
       active: _active,
     );
-    final error = _isNew ? store.addUser(draft) : store.updateUser(draft);
     final messenger = ScaffoldMessenger.of(context)..hideCurrentSnackBar();
+    final navigator = Navigator.of(context);
+    setState(() => _busy = true);
+    final error = _isNew
+        ? await store.addUser(draft)
+        : await store.updateUser(draft);
+    if (!mounted) return;
+    setState(() => _busy = false);
     if (error != null) {
       messenger.showSnackBar(SnackBar(content: Text(error)));
       return;
     }
-    Navigator.of(context).pop();
+    navigator.pop();
     messenger.showSnackBar(
       SnackBar(
         content: Text(
           _isNew
-              ? 'Kullanıcı oluşturuldu.'
+              ? 'Kullanıcı oluşturuldu. Şifresini belirlemesi için '
+                    '${draft.email.trim().toLowerCase()} adresine e-posta '
+                    'gönderildi.'
               : 'Kullanıcı bilgileri güncellendi.',
         ),
       ),
     );
+  }
+
+  /// Kişi şifresini unutursa ya da ilk e-postayı kaybederse yeni bağlantı.
+  Future<void> _sendPasswordLink() async {
+    final email = widget.editing!.email;
+    final messenger = ScaffoldMessenger.of(context)..hideCurrentSnackBar();
+    setState(() => _sendingReset = true);
+    String message;
+    try {
+      await AuthService.instance.sendPasswordReset(email);
+      message = '$email adresine şifre belirleme bağlantısı gönderildi.';
+    } on AppFailure catch (failure) {
+      message = failure.message;
+    }
+    if (!mounted) return;
+    setState(() => _sendingReset = false);
+    messenger.showSnackBar(SnackBar(content: Text(message)));
   }
 
   @override
@@ -375,11 +403,23 @@ class _UserFormScreenState extends State<UserFormScreen> {
                   ),
                   const SizedBox(height: 12),
                   TextFormField(
+                    key: const ValueKey('user-email-field'),
                     controller: _email,
+                    readOnly: !_isNew,
                     keyboardType: TextInputType.emailAddress,
-                    decoration: const InputDecoration(
+                    decoration: InputDecoration(
                       labelText: 'E-posta adresi',
-                      prefixIcon: Icon(Icons.mail_outline_rounded),
+                      prefixIcon: const Icon(Icons.mail_outline_rounded),
+                      suffixIcon: _isNew
+                          ? null
+                          : const Icon(
+                              Icons.lock_outline_rounded,
+                              size: 18,
+                              color: AppBrand.muted,
+                            ),
+                      helperText: _isNew
+                          ? 'Kişi bu adrese gelen bağlantıyla şifresini belirler.'
+                          : 'Giriş adresi değiştirilemez.',
                     ),
                     validator: (v) => v == null || !v.contains('@')
                         ? 'Geçerli bir e-posta adresi girin.'
@@ -495,11 +535,30 @@ class _UserFormScreenState extends State<UserFormScreen> {
                     icon: _isNew
                         ? Icons.person_add_alt_1_rounded
                         : Icons.check_rounded,
+                    busy: _busy,
                     onPressed: _save,
                   ),
+                  if (!_isNew) ...[
+                    const SizedBox(height: 8),
+                    TextButton.icon(
+                      key: const ValueKey('user-password-link'),
+                      onPressed: _sendingReset ? null : _sendPasswordLink,
+                      icon: _sendingReset
+                          ? const SizedBox.square(
+                              dimension: 16,
+                              child: CircularProgressIndicator(strokeWidth: 2),
+                            )
+                          : const Icon(Icons.mark_email_read_outlined),
+                      label: const Text('Şifre belirleme bağlantısı gönder'),
+                    ),
+                  ],
                   const SizedBox(height: 12),
-                  const SampleNote(
-                    'Hesap değişiklikleri şimdilik yalnızca bu oturumda saklanır.',
+                  SampleNote(
+                    _isNew
+                        ? 'Hesap açılınca kişiye şifresini belirlemesi için '
+                              'e-posta gider; yönetici şifreyi görmez.'
+                        : 'Değişiklikler kaydedilir ve kişinin bir sonraki '
+                              'girişinde geçerli olur.',
                   ),
                 ],
               ),

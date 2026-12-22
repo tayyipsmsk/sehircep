@@ -23,10 +23,10 @@ const _defaultPermissions = <UserRole, Set<Permission>>{
   UserRole.observer: {Permission.viewAllTickets, Permission.viewStatistics},
 };
 
-/// Merkezi rol–yetki tablosu. Sistem Yöneticisi rol ekranından değiştirir;
-/// tüm ekranlar değişikliği anında görür. Firestore'a geçişte bu tablo
-/// `roles` koleksiyonundan okunacak ve Security Rules da aynı tabloyu
-/// uygulayacaktır.
+/// Merkezi rol–yetki tablosu. Oturum açılırken Firestore'daki `roles`
+/// koleksiyonundan yüklenir; Sistem Yöneticisi rol ekranından değiştirir ve
+/// tüm ekranlar değişikliği anında görür. Kaydetme işini [OrganizationStore]
+/// yapar; bu sınıf yalnızca bellekteki tabloyu tutar.
 class AccessControl extends ChangeNotifier {
   AccessControl._() {
     reset();
@@ -43,6 +43,10 @@ class AccessControl extends ChangeNotifier {
   Set<Permission> permissionsOf(UserRole role) =>
       Set.unmodifiable(_permissions[role] ?? const <Permission>{});
 
+  /// Başlangıç verisindeki varsayılan yetkiler (`tool/firebase` ile aynı).
+  static Set<Permission> defaultsOf(UserRole role) =>
+      Set.unmodifiable(_defaultPermissions[role] ?? const <Permission>{});
+
   bool can(UserRole role, Permission permission) =>
       _permissions[role]?.contains(permission) ?? false;
 
@@ -52,6 +56,22 @@ class AccessControl extends ChangeNotifier {
     final changed = enabled ? set.add(permission) : set.remove(permission);
     if (changed) notifyListeners();
     return changed;
+  }
+
+  /// Firestore'dan okunan tabloyu uygular. Tabloda olmayan roller varsayılan
+  /// yetkileriyle kalır; kilitli Sistem Yöneticisi her zaman tam yetkilidir.
+  void load(Map<UserRole, Set<Permission>> table) {
+    _permissions
+      ..clear()
+      ..addAll({
+        for (final role in UserRole.values)
+          role: {
+            ...(isLocked(role)
+                ? _defaultPermissions[role]!
+                : table[role] ?? _defaultPermissions[role] ?? const {}),
+          },
+      });
+    notifyListeners();
   }
 
   void reset() {

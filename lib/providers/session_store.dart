@@ -2,7 +2,8 @@ import 'dart:async';
 
 import 'package:flutter/foundation.dart';
 
-import 'package:sehircep/models/app_user.dart';
+import 'package:sehircep/core/access/access_rules.dart';
+import 'package:sehircep/providers/organization_store.dart';
 import 'package:sehircep/providers/profile_store.dart';
 import 'package:sehircep/repositories/user_repository.dart';
 import 'package:sehircep/services/auth_service.dart';
@@ -12,7 +13,8 @@ import 'package:sehircep/services/auth_service.dart';
 /// Misafir; duyuru, ulaşım, harita gibi herkese açık bilgileri görebilir,
 /// ancak bildirim, talep, destek ve kişisel ekranlar için giriş yapmalıdır.
 /// Giriş ve kayıt Firebase Authentication ile yapılır; kullanıcının adı, rolü
-/// ve birimi Firestore'daki `users` belgesinden okunur.
+/// ve birimi Firestore'daki `users` belgesinden, birimler ve rol yetkileri
+/// `departments` ve `roles` koleksiyonlarından okunur.
 class SessionStore extends ChangeNotifier {
   SessionStore._();
   static final instance = SessionStore._();
@@ -75,12 +77,18 @@ class SessionStore extends ChangeNotifier {
     return _openSession(uid);
   }
 
-  /// Kullanıcı belgesini okuyup oturumu açar. Belgesi olmayan ya da pasif
-  /// hesap içeri alınmaz.
+  /// Birimleri, rol yetkilerini ve kullanıcı belgesini okuyup oturumu açar.
+  /// Belgesi olmayan ya da pasif hesap içeri alınmaz. Sistem Yöneticisi için
+  /// yönetim ekranlarındaki kullanıcı listesi de okunur.
   Future<AppUser> _openSession(String uid) async {
+    final organization = OrganizationStore.instance;
     final UserProfile? profile;
     try {
-      profile = await UserRepository.instance.fetch(uid);
+      await organization.load();
+      profile = await UserRepository.instance.fetch(
+        uid,
+        departmentNames: organization.departmentNames,
+      );
     } on AppFailure {
       await AuthService.instance.signOut();
       rethrow;
@@ -96,6 +104,14 @@ class SessionStore extends ChangeNotifier {
       throw const AppFailure(
         'Bu hesap pasif durumda. Sistem yöneticinizle görüşün.',
       );
+    }
+    if (profile.user.can(Permission.manageUsers)) {
+      try {
+        await organization.loadUsers();
+      } on AppFailure {
+        await AuthService.instance.signOut();
+        rethrow;
+      }
     }
     ProfileStore.instance.load(uid, profile.details);
     signIn(profile.user);
@@ -146,7 +162,10 @@ class SessionStore extends ChangeNotifier {
         _user != null || AuthService.instance.currentUserId != null;
     _user = null;
     notifyListeners();
-    if (wasSignedIn) unawaited(AuthService.instance.signOut());
+    if (wasSignedIn) {
+      OrganizationStore.instance.clearUsers();
+      unawaited(AuthService.instance.signOut());
+    }
   }
 }
 

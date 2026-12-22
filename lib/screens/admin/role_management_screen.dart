@@ -34,8 +34,8 @@ class RoleManagementScreen extends StatelessWidget {
                     children: [
                       const AdminIntro(
                         'Bir role dokunarak hangi işlemleri yapabileceğini '
-                        'belirleyin. Değişiklik o roldeki tüm kullanıcılara '
-                        'anında uygulanır.',
+                        'belirleyin. Değişiklik kaydedilir ve o roldeki '
+                        'kullanıcılara bir sonraki girişlerinde uygulanır.',
                       ),
                       const SizedBox(height: 14),
                       for (final role in UserRole.values) ...[
@@ -75,6 +75,24 @@ class RolePermissionsScreen extends StatelessWidget {
   });
   final AppUser user;
   final UserRole role;
+
+  /// Yetki hemen değişir; kaydedilemezse geri alınır ve uyarı gösterilir.
+  Future<void> _toggle(
+    BuildContext context,
+    Permission permission,
+    bool enabled,
+  ) async {
+    final messenger = ScaffoldMessenger.of(context);
+    final error = await OrganizationStore.instance.setPermission(
+      role,
+      permission,
+      enabled,
+    );
+    if (error == null) return;
+    messenger
+      ..hideCurrentSnackBar()
+      ..showSnackBar(SnackBar(content: Text(error)));
+  }
 
   @override
   Widget build(BuildContext context) {
@@ -186,8 +204,8 @@ class RolePermissionsScreen extends StatelessWidget {
                                     value: access.can(role, entry.value[i]),
                                     onChanged: locked
                                         ? null
-                                        : (value) => access.setPermission(
-                                            role,
+                                        : (value) => _toggle(
+                                            context,
                                             entry.value[i],
                                             value,
                                           ),
@@ -206,8 +224,8 @@ class RolePermissionsScreen extends StatelessWidget {
                         ],
                         const SizedBox(height: 14),
                         const SampleNote(
-                          'Değişiklik o roldeki tüm kullanıcılara anında '
-                          'uygulanır ve şimdilik yalnızca bu oturumda saklanır.',
+                          'Değişiklik kaydedilir; o roldeki kullanıcılar yeni '
+                          'yetkileri bir sonraki girişlerinde kullanır.',
                         ),
                       ],
                     ),

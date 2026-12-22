@@ -8,25 +8,17 @@ import 'package:sehircep/models/profile_details.dart';
 /// ([details]); ikisi de Firestore'da aynı `users` belgesinde durur.
 typedef UserProfile = ({AppUser user, ProfileDetails details});
 
-/// Birim adlarının Firestore'daki kimlikleri. Bir sonraki adımda birimler
-/// `departments` koleksiyonuna taşınınca bu tablo oradan okunacak.
-const departmentIds = <String, String>{
-  'fen-isleri': 'Fen İşleri',
-  'elektrik-aydinlatma': 'Elektrik ve Aydınlatma',
-  'temizlik-isleri': 'Temizlik İşleri',
-  'su-kanalizasyon': 'Su ve Kanalizasyon',
-  'park-bahceler': 'Park ve Bahçeler',
-  'veteriner-isleri': 'Veteriner İşleri',
-  'cenaze-hizmetleri': 'Cenaze Hizmetleri',
-};
-
 /// `users` koleksiyonu. Belge kimliği, Firebase Authentication'daki kullanıcı
 /// kimliğiyle (uid) aynıdır.
 abstract class UserRepository {
   static UserRepository instance = FirestoreUserRepository();
 
-  /// Kullanıcı belgesi yoksa `null` döner.
-  Future<UserProfile?> fetch(String uid);
+  /// Kullanıcı belgesi yoksa `null` döner. [departmentNames] belgedeki birim
+  /// kimliğini görünen ada çevirir (`departments` koleksiyonundan okunur).
+  Future<UserProfile?> fetch(
+    String uid, {
+    Map<String, String> departmentNames = const {},
+  });
 
   /// Kayıt ekranından açılan hesap için belge oluşturur; rol her zaman
   /// Vatandaş'tır (güvenlik kuralları da başka rolü kabul etmez).
@@ -56,11 +48,14 @@ class FirestoreUserRepository implements UserRepository {
       FirebaseFirestore.instance.collection('users');
 
   @override
-  Future<UserProfile?> fetch(String uid) => _guard(() async {
+  Future<UserProfile?> fetch(
+    String uid, {
+    Map<String, String> departmentNames = const {},
+  }) => _guard(() async {
     final snapshot = await _users.doc(uid).get();
     final data = snapshot.data();
     if (data == null) return null;
-    return fromDocument(uid, data);
+    return fromDocument(uid, data, departmentNames: departmentNames);
   });
 
   @override
@@ -78,7 +73,7 @@ class FirestoreUserRepository implements UserRepository {
       'active': true,
       'phone': phone,
       'district': '',
-      'notificationPrefs': _prefsToMap(ProfileDetails.defaultNotifications),
+      'notificationPrefs': defaultPrefsMap,
       'createdAt': FieldValue.serverTimestamp(),
       'updatedAt': FieldValue.serverTimestamp(),
     }),
@@ -110,9 +105,18 @@ class FirestoreUserRepository implements UserRepository {
     }),
   );
 
-  /// Firestore belgesini uygulama modeline çevirir. Bilinmeyen rol ya da
-  /// eksik alan varsa en kısıtlı değer (Vatandaş, pasif değil) kullanılır.
-  static UserProfile fromDocument(String uid, Map<String, dynamic> data) {
+  /// Yeni hesapların bildirim tercihleri.
+  static Map<String, bool> get defaultPrefsMap =>
+      _prefsToMap(ProfileDetails.defaultNotifications);
+
+  /// Firestore belgesini uygulama modeline çevirir. Bilinmeyen rol yerine en
+  /// kısıtlı rol (Vatandaş) kullanılır; [departmentNames] içinde olmayan birim
+  /// kimliği birimsiz sayılır.
+  static UserProfile fromDocument(
+    String uid,
+    Map<String, dynamic> data, {
+    required Map<String, String> departmentNames,
+  }) {
     final role = UserRole.values.firstWhere(
       (r) => r.name == data['role'],
       orElse: () => UserRole.citizen,
@@ -124,7 +128,7 @@ class FirestoreUserRepository implements UserRepository {
         name: (data['name'] as String?) ?? '',
         email: (data['email'] as String?) ?? '',
         role: role,
-        department: departmentIds[data['departmentId']],
+        department: departmentNames[data['departmentId']],
         active: (data['active'] as bool?) ?? true,
       ),
       details: ProfileDetails(

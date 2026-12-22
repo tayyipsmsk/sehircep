@@ -1,27 +1,33 @@
 import 'package:sehircep/core/demo_accounts.dart';
 import 'package:sehircep/models/app_user.dart';
 import 'package:sehircep/models/profile_details.dart';
+import 'package:sehircep/providers/access_control.dart';
 import 'package:sehircep/providers/organization_store.dart';
+import 'package:sehircep/repositories/organization_repository.dart';
 import 'package:sehircep/repositories/user_repository.dart';
 import 'package:sehircep/services/auth_service.dart';
 
-/// Testlerde Firebase yerine kullanılan, bellekte çalışan giriş servisi ve
-/// kullanıcı deposu. Demo hesaplar canlı projedekiyle aynı kimlik ve ortak
-/// demo şifresiyle hazırdır.
+/// Testlerde Firebase yerine kullanılan, bellekte çalışan giriş servisi,
+/// kullanıcı deposu ve birim/rol deposu. Demo hesaplar canlı projedekiyle
+/// aynı kimlik ve ortak demo şifresiyle hazırdır.
 class FakeBackend {
   FakeBackend._();
 
   static final auth = FakeAuthService();
   static final users = FakeUserRepository();
+  static final organization = FakeOrganizationRepository();
 
-  /// Her testten önce çağrılır: kullanıcı listesi ve hesaplar demo hâline
-  /// döner.
+  /// Her testten önce çağrılır: kullanıcılar, birimler, yetkiler ve hesaplar
+  /// başlangıç hâline döner.
   static void install() {
+    AccessControl.instance.reset();
     OrganizationStore.instance.reset();
     auth.reset();
     users.reset();
+    organization.reset();
     AuthService.instance = auth;
     UserRepository.instance = users;
+    OrganizationRepository.instance = organization;
   }
 }
 
@@ -40,7 +46,7 @@ class FakeAuthService implements AuthService {
     resetRequests.clear();
     _currentUserId = null;
     failNext = null;
-    for (final user in OrganizationStore.instance.users) {
+    for (final user in demoAccounts) {
       _passwords[user.email] = demoAccountPassword;
       _uids[user.email] = user.id;
     }
@@ -90,6 +96,35 @@ class FakeAuthService implements AuthService {
   }
 
   @override
+  Future<String> createStaffAccount({
+    required String email,
+    required Future<void> Function(String uid) onCreated,
+  }) async {
+    _maybeFail();
+    if (_passwords.containsKey(email)) {
+      throw const AppFailure(
+        'Bu e-posta adresiyle açılmış bir hesap var. Kişiyi listeden '
+        'bulup rolünü değiştirebilirsiniz.',
+      );
+    }
+    final uid = 'staff-$email';
+    // Kimsenin bilmediği geçici şifre; kişi e-postadaki bağlantıyı kullanır.
+    _passwords[email] = 'gecici-$uid';
+    _uids[email] = uid;
+    try {
+      await onCreated(uid);
+    } on Object {
+      _passwords.remove(email);
+      _uids.remove(email);
+      rethrow;
+    }
+    resetRequests.add(email);
+    return uid;
+  }
+
+  bool hasAccount(String email) => _uids.containsKey(email);
+
+  @override
   Future<void> sendPasswordReset(String email) async {
     _maybeFail();
     resetRequests.add(email);
@@ -132,7 +167,7 @@ class FakeUserRepository implements UserRepository {
   void reset() {
     profiles.clear();
     failNext = null;
-    for (final user in OrganizationStore.instance.users) {
+    for (final user in demoAccounts) {
       profiles[user.id] = (user: user, details: const ProfileDetails());
     }
   }
@@ -144,7 +179,10 @@ class FakeUserRepository implements UserRepository {
   }
 
   @override
-  Future<UserProfile?> fetch(String uid) async {
+  Future<UserProfile?> fetch(
+    String uid, {
+    Map<String, String> departmentNames = const {},
+  }) async {
     _maybeFail();
     return profiles[uid];
   }
@@ -186,6 +224,104 @@ class FakeUserRepository implements UserRepository {
     profiles[uid] = (
       user: current.user,
       details: current.details.copyWith(notifications: prefs),
+    );
+  }
+}
+
+/// `departments` ve `roles` koleksiyonları ile yöneticinin `users` işlemleri.
+/// Kullanıcı belgeleri [FakeBackend.users] ile aynı yerde durur; böylece
+/// pasif yapılan personel gerçekten giriş yapamaz.
+class FakeOrganizationRepository implements OrganizationRepository {
+  final departments = <Department>[];
+  final roles = <UserRole, Set<Permission>>{};
+
+  /// Bir sonraki işlemde bu hatayı fırlatır.
+  AppFailure? failNext;
+
+  void reset() {
+    departments
+      ..clear()
+      ..addAll([
+        for (final (i, name) in OrganizationStore.instance.departments.indexed)
+          Department(
+            id: OrganizationStore.instance.departmentIdOf(name)!,
+            name: name,
+            order: i + 1,
+          ),
+      ]);
+    roles
+      ..clear()
+      ..addAll({
+        for (final role in UserRole.values)
+          role: {...AccessControl.defaultsOf(role)},
+      });
+    failNext = null;
+  }
+
+  void _maybeFail() {
+    final failure = failNext;
+    failNext = null;
+    if (failure != null) throw failure;
+  }
+
+  Map<String, UserProfile> get _profiles => FakeBackend.users.profiles;
+
+  @override
+  Future<List<Department>> fetchDepartments() async {
+    _maybeFail();
+    return [...departments];
+  }
+
+  @override
+  Future<void> addDepartment(Department department) async {
+    _maybeFail();
+    departments.add(department);
+  }
+
+  @override
+  Future<void> removeDepartment(String id) async {
+    _maybeFail();
+    departments.removeWhere((d) => d.id == id);
+  }
+
+  @override
+  Future<Map<UserRole, Set<Permission>>> fetchRolePermissions() async {
+    _maybeFail();
+    return {
+      for (final entry in roles.entries) entry.key: {...entry.value},
+    };
+  }
+
+  @override
+  Future<void> saveRolePermissions(
+    UserRole role,
+    Set<Permission> permissions,
+  ) async {
+    _maybeFail();
+    roles[role] = {...permissions};
+  }
+
+  @override
+  Future<List<AppUser>> fetchUsers({
+    required Map<String, String> departmentNames,
+  }) async {
+    _maybeFail();
+    return [for (final profile in _profiles.values) profile.user];
+  }
+
+  @override
+  Future<void> createUser(AppUser user, {required String? departmentId}) async {
+    _maybeFail();
+    _profiles[user.id] = (user: user, details: const ProfileDetails());
+  }
+
+  @override
+  Future<void> updateUser(AppUser user, {required String? departmentId}) async {
+    _maybeFail();
+    final current = _profiles[user.id];
+    _profiles[user.id] = (
+      user: user,
+      details: current?.details ?? const ProfileDetails(),
     );
   }
 }

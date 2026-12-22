@@ -6,22 +6,20 @@ import 'package:flutter/material.dart';
 
 import 'package:sehircep/app.dart';
 import 'package:sehircep/firebase_options.dart';
-
-/// `--dart-define=USE_FIREBASE_EMULATOR=true` ile derlenirse uygulama canlı
-/// proje yerine bilgisayardaki Firebase öykünücüsüne bağlanır (geliştirme).
-const _useEmulator = bool.fromEnvironment('USE_FIREBASE_EMULATOR');
+import 'package:sehircep/services/firebase_emulator.dart';
 
 Future<void> main() async {
   // Firebase, ilk ekran açılmadan önce bir kez başlatılır. Bağlantı bilgileri
   // flutterfire configure ile üretilen firebase_options.dart dosyasındadır.
   WidgetsFlutterBinding.ensureInitialized();
   await Firebase.initializeApp(options: DefaultFirebaseOptions.currentPlatform);
-  if (_useEmulator) {
-    final host = !kIsWeb && defaultTargetPlatform == TargetPlatform.android
-        ? '10.0.2.2'
-        : 'localhost';
-    await FirebaseAuth.instance.useAuthEmulator(host, 9099);
-    FirebaseFirestore.instance.useFirestoreEmulator(host, 8085);
+  if (useFirebaseEmulator) {
+    final host = firebaseEmulatorHost;
+    await FirebaseAuth.instance.useAuthEmulator(host, authEmulatorPort);
+    FirebaseFirestore.instance.useFirestoreEmulator(
+      host,
+      firestoreEmulatorPort,
+    );
     // Web'de saklanan oturum, sayfa yenilenince öykünücü bağlantısından önce
     // açılıp isteklerin canlı projeye gitmesine yol açıyor. Geliştirmede
     // oturum yalnızca sayfa açıkken tutulur.

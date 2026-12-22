@@ -8,7 +8,7 @@ import {
   assertSucceeds,
   initializeTestEnvironment,
 } from '@firebase/rules-unit-testing';
-import { deleteDoc, doc, getDoc, serverTimestamp, setDoc, updateDoc } from 'firebase/firestore';
+import { deleteDoc, doc, getDoc, getDocs, collection, serverTimestamp, setDoc, updateDoc } from 'firebase/firestore';
 
 let env;
 
@@ -40,12 +40,20 @@ after(() => env.cleanup());
 
 beforeEach(async () => {
   await env.clearFirestore();
-  // Kurallar dışında hazır belgeler: bir yönetici, bir pasif yönetici, bir vatandaş.
+  // Kurallar dışında hazır belgeler: yöneticiler, bir birim yöneticisi, bir
+  // vatandaş, bir birim ve bir rol.
   await env.withSecurityRulesDisabled(async (context) => {
     const db = context.firestore();
-    await setDoc(doc(db, 'users/admin'), { name: 'Murat A.', email: 'admin@eposta.com', role: 'systemAdmin', active: true });
-    await setDoc(doc(db, 'users/oldadmin'), { name: 'Eski Y.', email: 'oldadmin@eposta.com', role: 'systemAdmin', active: false });
-    await setDoc(doc(db, 'users/ayse'), { name: 'Ayşe Y.', email: 'ayse@eposta.com', role: 'citizen', active: true, departmentId: null, phone: '' });
+    const user = (name, email, role, extra = {}) => ({
+      name, email, role, departmentId: null, active: true, phone: '', district: '',
+      notificationPrefs: {}, createdAt: new Date(0), updatedAt: new Date(0), ...extra,
+    });
+    await setDoc(doc(db, 'users/admin'), user('Murat A.', 'admin@eposta.com', 'systemAdmin'));
+    await setDoc(doc(db, 'users/oldadmin'), user('Eski Y.', 'oldadmin@eposta.com', 'systemAdmin', { active: false }));
+    await setDoc(doc(db, 'users/zeynep'), user('Zeynep D.', 'zeynep@eposta.com', 'unitManager', { departmentId: 'fen-isleri' }));
+    await setDoc(doc(db, 'users/ayse'), user('Ayşe Y.', 'ayse@eposta.com', 'citizen'));
+    await setDoc(doc(db, 'departments/fen-isleri'), { name: 'Fen İşleri', order: 1, createdAt: new Date(0) });
+    await setDoc(doc(db, 'roles/unitManager'), { permissions: ['viewDepartmentTickets'], updatedAt: new Date(0) });
   });
 });
 
@@ -87,12 +95,82 @@ describe('users koleksiyonu', () => {
 
   test('Sistem Yöneticisi rol ve aktiflik değiştirir; kimse belge silemez', async () => {
     const admin = signedIn('admin');
-    await assertSucceeds(updateDoc(doc(admin, 'users/ayse'), { role: 'observer', active: false }));
+    await assertSucceeds(updateDoc(doc(admin, 'users/ayse'), { role: 'observer', active: false, updatedAt: serverTimestamp() }));
     await assertFails(deleteDoc(doc(admin, 'users/ayse')));
     await assertFails(deleteDoc(doc(signedIn('ayse'), 'users/ayse')));
   });
 
+  test('yönetici personeli var olan bir birime bağlar', async () => {
+    const admin = signedIn('admin');
+    await assertSucceeds(updateDoc(doc(admin, 'users/ayse'), { role: 'fieldTeam', departmentId: 'fen-isleri', updatedAt: serverTimestamp() }));
+    await assertFails(updateDoc(doc(admin, 'users/zeynep'), { departmentId: 'olmayan-birim', updatedAt: serverTimestamp() }));
+    await assertFails(updateDoc(doc(admin, 'users/zeynep'), { departmentId: null, updatedAt: serverTimestamp() }));
+  });
+
+  test('yönetici giriş adresini, kendi rolünü ve aktifliğini değiştiremez', async () => {
+    const admin = signedIn('admin');
+    await assertFails(updateDoc(doc(admin, 'users/ayse'), { email: 'baska@eposta.com', updatedAt: serverTimestamp() }));
+    await assertFails(updateDoc(doc(admin, 'users/admin'), { role: 'observer', updatedAt: serverTimestamp() }));
+    await assertFails(updateDoc(doc(admin, 'users/admin'), { active: false, updatedAt: serverTimestamp() }));
+    await assertSucceeds(updateDoc(doc(admin, 'users/admin'), { name: 'Murat Aydın', updatedAt: serverTimestamp() }));
+  });
+
+  test('yeni personelin belgesini yalnızca aktif yönetici yazar', async () => {
+    const staff = (extra = {}) => citizenDoc({ name: 'Deniz A.', email: 'deniz@eposta.com', role: 'fieldTeam', departmentId: 'fen-isleri', ...extra });
+    await assertSucceeds(setDoc(doc(signedIn('admin'), 'users/deniz'), staff()));
+    await assertFails(setDoc(doc(signedIn('admin'), 'users/deniz2'), staff({ departmentId: null })));
+    await assertFails(setDoc(doc(signedIn('oldadmin'), 'users/deniz3'), staff()));
+    await assertFails(setDoc(doc(signedIn('zeynep'), 'users/deniz4'), staff()));
+  });
+
+  test('birim yöneticisi başka kullanıcıyı okuyamaz ve değiştiremez', async () => {
+    const db = signedIn('zeynep');
+    await assertFails(getDoc(doc(db, 'users/ayse')));
+    await assertFails(updateDoc(doc(db, 'users/ayse'), { active: false, updatedAt: serverTimestamp() }));
+  });
+
   test('kuralı yazılmamış koleksiyonlar kapalıdır', async () => {
     await assertFails(getDoc(doc(signedIn('admin'), 'reports/r1')));
+  });
+});
+
+describe('departments koleksiyonu', () => {
+  const department = (extra = {}) => ({ name: 'Zabıta', order: 8, createdAt: serverTimestamp(), ...extra });
+
+  test('oturum açmış herkes birimleri okur, misafir okuyamaz', async () => {
+    await assertSucceeds(getDocs(collection(signedIn('ayse'), 'departments')));
+    await assertFails(getDocs(collection(env.unauthenticatedContext().firestore(), 'departments')));
+  });
+
+  test('birimi yalnızca aktif yönetici ekler ve siler, kimse adını değiştiremez', async () => {
+    await assertSucceeds(setDoc(doc(signedIn('admin'), 'departments/zabita'), department()));
+    await assertFails(setDoc(doc(signedIn('admin'), 'departments/x'), department({ extra: true })));
+    await assertFails(setDoc(doc(signedIn('zeynep'), 'departments/imar'), department({ name: 'İmar' })));
+    await assertFails(updateDoc(doc(signedIn('admin'), 'departments/fen-isleri'), { name: 'Yeni Ad' }));
+    await assertFails(deleteDoc(doc(signedIn('zeynep'), 'departments/fen-isleri')));
+    await assertSucceeds(deleteDoc(doc(signedIn('admin'), 'departments/fen-isleri')));
+  });
+});
+
+describe('roles koleksiyonu', () => {
+  const role = (permissions) => ({ permissions, updatedAt: serverTimestamp() });
+
+  test('oturum açmış herkes rolleri okur', async () => {
+    await assertSucceeds(getDoc(doc(signedIn('ayse'), 'roles/unitManager')));
+    await assertFails(getDoc(doc(env.unauthenticatedContext().firestore(), 'roles/unitManager')));
+  });
+
+  test('yönetici yetkileri değiştirir; Sistem Yöneticisi rolü kilitlidir', async () => {
+    const admin = signedIn('admin');
+    await assertSucceeds(setDoc(doc(admin, 'roles/unitManager'), role(['viewDepartmentTickets', 'viewAllTickets'])));
+    await assertFails(setDoc(doc(admin, 'roles/unitManager'), role(['herSeyiYap'])));
+    await assertFails(setDoc(doc(admin, 'roles/systemAdmin'), role([])));
+    await assertFails(setDoc(doc(admin, 'roles/yeniRol'), role([])));
+    await assertFails(deleteDoc(doc(admin, 'roles/unitManager')));
+  });
+
+  test('yönetici olmayan rol yetkilerini değiştiremez', async () => {
+    await assertFails(setDoc(doc(signedIn('zeynep'), 'roles/unitManager'), role(['viewAllTickets'])));
+    await assertFails(setDoc(doc(signedIn('oldadmin'), 'roles/unitManager'), role(['viewAllTickets'])));
   });
 });

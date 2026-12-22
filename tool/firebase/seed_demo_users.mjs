@@ -1,7 +1,8 @@
-// Demo hesapları Firebase Authentication'da açar ve her biri için Firestore
-// `users` belgesini yazar. Tekrar çalıştırılabilir: var olan hesabın şifresi,
-// adı, rolü ve birimi demo değerlerine döner; telefon, mahalle ve bildirim
-// tercihleri korunur.
+// Başlangıç verisini yazar: birimler (`departments`), rol yetkileri (`roles`)
+// ve demo hesaplar (Authentication + `users`). Tekrar çalıştırılabilir:
+// var olan birim ve rol belgelerine dokunulmaz (yöneticinin değişiklikleri
+// korunur); demo hesabın şifresi, adı, rolü ve birimi demo değerlerine döner,
+// telefon, mahalle ve bildirim tercihleri korunur.
 //
 // Yerel öykünücüde:
 //   firebase emulators:exec --only auth,firestore "npm --prefix tool/firebase run seed"
@@ -11,6 +12,7 @@ import { initializeApp, applicationDefault } from 'firebase-admin/app';
 import { getAuth } from 'firebase-admin/auth';
 import { getFirestore, FieldValue } from 'firebase-admin/firestore';
 
+import { departments, rolePermissions } from './base_data.mjs';
 import { demoPassword, demoUsers } from './demo_users.mjs';
 
 const projectId = 'sehircep-app';
@@ -19,6 +21,26 @@ initializeApp(usingEmulator ? { projectId } : { projectId, credential: applicati
 
 const auth = getAuth();
 const db = getFirestore();
+
+// Yalnızca eksik belgeyi yazar; var olana dokunmaz.
+async function createIfMissing(path, data) {
+  try {
+    await db.doc(path).create(data);
+    return true;
+  } catch (error) {
+    if (error.code === 6) return false; // ALREADY_EXISTS
+    throw error;
+  }
+}
+
+for (const { id, name, order } of departments) {
+  const added = await createIfMissing(`departments/${id}`, { name, order, createdAt: FieldValue.serverTimestamp() });
+  console.log(`${added ? '✓' : '·'} birim ${name}`);
+}
+for (const [role, permissions] of Object.entries(rolePermissions)) {
+  const added = await createIfMissing(`roles/${role}`, { permissions, updatedAt: FieldValue.serverTimestamp() });
+  console.log(`${added ? '✓' : '·'} rol ${role}`);
+}
 
 for (const user of demoUsers) {
   const account = { email: user.email, password: demoPassword, displayName: user.name };

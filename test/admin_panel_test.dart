@@ -255,7 +255,13 @@ void main() {
     await tester.pumpAndSettle();
     await tester.tap(find.text('Kullanıcı Oluştur'));
     await tester.pumpAndSettle();
-    expect(find.text('Kullanıcı oluşturuldu.'), findsOneWidget);
+    expect(
+      find.text(
+        'Kullanıcı oluşturuldu. Şifresini belirlemesi için deniz@demo.com '
+        'adresine e-posta gönderildi.',
+      ),
+      findsOneWidget,
+    );
     final created = OrganizationStore.instance.userByEmail('deniz@demo.com')!;
     expect(created.role, UserRole.fieldTeam);
     expect(created.department, 'Park ve Bahçeler');

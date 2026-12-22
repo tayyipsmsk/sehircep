@@ -76,9 +76,9 @@ void main() {
       expect(store.start('demo-infrastructure-1', by: elektrik), isTrue);
     });
 
-    test('Pasif kullanıcı hiçbir işlem yapamaz', () {
+    test('Pasif kullanıcı hiçbir işlem yapamaz', () async {
       final fen = user('yonetici@demo.com');
-      expect(org.updateUser(fen.copyWith(active: false)), isNull);
+      expect(await org.updateUser(fen.copyWith(active: false)), isNull);
       final passive = user('yonetici@demo.com');
       expect(store.ticketsFor(passive), isEmpty);
       expect(
@@ -120,8 +120,8 @@ void main() {
   });
 
   group('Kullanıcı ve birim yönetimi', () {
-    test('Aynı e-posta ile ikinci kullanıcı eklenemez', () {
-      final error = org.addUser(
+    test('Aynı e-posta ile ikinci kullanıcı eklenemez', () async {
+      final error = await org.addUser(
         const AppUser(
           id: '',
           name: 'Deneme',
@@ -132,31 +132,37 @@ void main() {
       expect(error, isNotNull);
     });
 
-    test('Birimsiz saha personeli eklenemez, birimle eklenir', () {
+    test('Birimsiz saha personeli eklenemez, birimle eklenir', () async {
       const draft = AppUser(
         id: '',
         name: 'Yeni Usta',
         email: 'yeni.usta@demo.com',
         role: UserRole.fieldTeam,
       );
-      expect(org.addUser(draft), isNotNull);
-      expect(org.addUser(draft.copyWith(department: 'Fen İşleri')), isNull);
+      expect(await org.addUser(draft), isNotNull);
+      expect(
+        await org.addUser(draft.copyWith(department: 'Fen İşleri')),
+        isNull,
+      );
       expect(org.userByEmail('yeni.usta@demo.com'), isNotNull);
     });
 
-    test('Son aktif Sistem Yöneticisi rolünü kaybedemez', () {
+    test('Son aktif Sistem Yöneticisi rolünü kaybedemez', () async {
       final admin = user('admin@demo.com');
       expect(
-        org.updateUser(admin.copyWith(role: UserRole.observer)),
+        await org.updateUser(admin.copyWith(role: UserRole.observer)),
         isNotNull,
       );
-      expect(org.updateUser(admin.copyWith(active: false)), isNotNull);
+      expect(await org.updateUser(admin.copyWith(active: false)), isNotNull);
     });
 
-    test('Kullanıcısı olan birim silinemez, boş birim silinir', () {
-      expect(org.removeDepartment('Fen İşleri', hasTickets: false), isNotNull);
-      expect(org.addDepartment('İmar'), isNull);
-      expect(org.removeDepartment('İmar', hasTickets: false), isNull);
+    test('Kullanıcısı olan birim silinemez, boş birim silinir', () async {
+      expect(
+        await org.removeDepartment('Fen İşleri', hasTickets: false),
+        isNotNull,
+      );
+      expect(await org.addDepartment('İmar'), isNull);
+      expect(await org.removeDepartment('İmar', hasTickets: false), isNull);
       expect(org.departments, isNot(contains('İmar')));
     });
   });

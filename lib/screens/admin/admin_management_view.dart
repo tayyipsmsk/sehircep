@@ -96,8 +96,8 @@ class AdminManagementView extends StatelessWidget {
               ],
               const SizedBox(height: 6),
               const SampleNote(
-                'Yönetim değişiklikleri şimdilik yalnızca bu oturumda saklanır; '
-                'Firebase bağlantısıyla kalıcı hâle gelecek.',
+                'Kullanıcı, rol ve birim değişiklikleri kaydedilir; kişiler '
+                'yeni yetkilerini bir sonraki girişlerinde kullanır.',
               ),
             ],
           ),
