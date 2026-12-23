@@ -77,7 +77,7 @@ class TicketRecordsView extends StatefulWidget {
   /// Verilirse listenin en üstünde büyük başlık olarak gösterilir (sekmeler).
   final String? title;
 
-  /// Verilmezse kullanıcının gördüğü talep türlerine göre yazılır.
+  /// Verilmezse listenin süzgecine göre yazılır.
   final String? intro;
 
   @override
@@ -87,7 +87,6 @@ class TicketRecordsView extends StatefulWidget {
 class _TicketRecordsViewState extends State<TicketRecordsView> {
   final _store = OperationsStore.instance;
   final _search = TextEditingController();
-  OperationKind? _kind;
   String _query = '';
 
   @override
@@ -99,7 +98,6 @@ class _TicketRecordsViewState extends State<TicketRecordsView> {
   List<OperationTicket> _filtered(List<OperationTicket> all) {
     final text = searchKey(_query);
     return all.where((ticket) {
-      if (_kind != null && ticket.kind != _kind) return false;
       if (widget.onlyOpen && ticket.status == OperationStatus.completed) {
         return false;
       }
@@ -134,9 +132,7 @@ class _TicketRecordsViewState extends State<TicketRecordsView> {
       child: AnimatedBuilder(
         animation: _store,
         builder: (context, _) {
-          final visible = _store.ticketsFor(widget.user);
-          final kinds = {for (final ticket in visible) ticket.kind};
-          final tickets = _filtered(visible);
+          final tickets = _filtered(_store.ticketsFor(widget.user));
           return ListView(
             padding: const EdgeInsets.fromLTRB(18, 4, 18, 24),
             children: [
@@ -158,10 +154,6 @@ class _TicketRecordsViewState extends State<TicketRecordsView> {
                         ? 'Bu birimin sorumlu olduğu talepler'
                         : widget.category != null
                         ? 'Bu kategorideki talepler'
-                        : kinds.length != 1
-                        ? 'Vatandaş bildirimleri ve cenaze talepleri'
-                        : kinds.single == OperationKind.funeral
-                        ? 'Cenaze ve defin talepleri'
                         : 'Vatandaşların arıza bildirimleri'),
                 style: const TextStyle(color: AppBrand.muted, fontSize: 13),
               ),
@@ -195,38 +187,6 @@ class _TicketRecordsViewState extends State<TicketRecordsView> {
                   ),
                 ),
               ),
-              if (kinds.length > 1) ...[
-                const SizedBox(height: 12),
-                SingleChildScrollView(
-                  scrollDirection: Axis.horizontal,
-                  child: Row(
-                    children: [
-                      for (final entry in <(OperationKind?, String, IconData)>[
-                        (null, 'Tümü', Icons.inbox_outlined),
-                        (
-                          OperationKind.infrastructure,
-                          'Altyapı',
-                          Icons.construction_outlined,
-                        ),
-                        (
-                          OperationKind.funeral,
-                          'Cenaze',
-                          Icons.volunteer_activism_outlined,
-                        ),
-                      ])
-                        Padding(
-                          padding: const EdgeInsets.only(right: 8),
-                          child: AppChoiceChip(
-                            label: entry.$2,
-                            icon: entry.$3,
-                            selected: _kind == entry.$1,
-                            onSelected: () => setState(() => _kind = entry.$1),
-                          ),
-                        ),
-                    ],
-                  ),
-                ),
-              ],
               const SizedBox(height: 14),
               Text(
                 '${tickets.length} talep',
@@ -243,7 +203,9 @@ class _TicketRecordsViewState extends State<TicketRecordsView> {
                   child: EmptyStateView(
                     icon: Icons.inbox_outlined,
                     title: 'Talep bulunamadı',
-                    message: 'Aramayı veya tür seçimini değiştirmeyi deneyin.',
+                    message:
+                        'Bu listede kayıt yok ya da aramanıza uyan kayıt '
+                        'bulunmuyor.',
                   ),
                 )
               else
@@ -271,7 +233,6 @@ class _TicketCard extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final funeral = ticket.kind == OperationKind.funeral;
     return OperationCard(
       onTap: onTap,
       child: Row(
@@ -283,25 +244,15 @@ class _TicketCard extends StatelessWidget {
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                Row(
-                  children: [
-                    Flexible(
-                      child: Text(
-                        funeral ? 'Cenaze & Defin' : ticket.category,
-                        maxLines: 1,
-                        overflow: TextOverflow.ellipsis,
-                        style: const TextStyle(
-                          color: AppBrand.muted,
-                          fontSize: 12,
-                          fontWeight: FontWeight.w700,
-                        ),
-                      ),
-                    ),
-                    if (ticket.isSample) ...[
-                      const SizedBox(width: 6),
-                      const OperationSampleTag(),
-                    ],
-                  ],
+                Text(
+                  ticket.category,
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                  style: const TextStyle(
+                    color: AppBrand.muted,
+                    fontSize: 12,
+                    fontWeight: FontWeight.w700,
+                  ),
                 ),
                 const SizedBox(height: 3),
                 Text(

@@ -1,6 +1,6 @@
-// Örnek arıza bildirimlerini ve işlem geçmişlerini yazar; `--sil` verilirse
-// `demo-` ile başlayan örnekleri kaldırır. Vatandaşların gerçek
-// bildirimlerine dokunmaz.
+// Örnek arıza bildirimlerini işlem geçmişleriyle, örnek vefat ilanlarını mezar
+// kayıtlarıyla yazar; `--sil` verilirse yalnızca bu örnekleri kaldırır.
+// Vatandaşların gerçek kayıtlarına dokunmaz.
 //
 // Yerel öykünücüde:
 //   FIRESTORE_EMULATOR_HOST=127.0.0.1:8085 npm --prefix tool/firebase run seed:reports
@@ -10,6 +10,7 @@ import { initializeApp, applicationDefault } from 'firebase-admin/app';
 import { getFirestore, GeoPoint } from 'firebase-admin/firestore';
 
 import { reportCategories } from './base_data.mjs';
+import { demoNoticeDocuments, demoNotices } from './demo_notices.mjs';
 import { demoReportDocuments, demoReports } from './demo_reports.mjs';
 
 const projectId = 'sehircep-app';
@@ -20,23 +21,41 @@ const remove = process.argv.includes('--sil');
 
 const now = new Date();
 const batch = db.batch();
+const geoPoint = (latitude, longitude) => new GeoPoint(latitude, longitude);
+
+// Örnek bildirimde sonradan yapılan işlemler, destekler ve bildirimler de
+// silinir.
+const relatedTo = [
+  ['ticket_activities', 'ticketId'],
+  ['notifications', 'reportId'],
+  ['report_supports', 'reportId'],
+  ['report_photos', 'reportId'],
+];
+
 for (const demo of demoReports) {
-  const category = reportCategories.find((item) => item.id === demo.category);
-  const { report, activities } = demoReportDocuments(demo, category, {
-    now,
-    geoPoint: (latitude, longitude) => new GeoPoint(latitude, longitude),
-  });
-  if (!remove) {
-    batch.set(db.doc(`reports/${demo.id}`), report);
-    for (const { id, ...activity } of activities) batch.set(db.doc(`ticket_activities/${id}`), activity);
+  if (remove) {
+    batch.delete(db.doc(`reports/${demo.id}`));
+    for (const [name, field] of relatedTo) {
+      const related = await db.collection(name).where(field, '==', demo.id).select().get();
+      related.docs.forEach((doc) => batch.delete(doc.ref));
+    }
     continue;
   }
-  batch.delete(db.doc(`reports/${demo.id}`));
-  // Örnek bildirimde sonradan yapılan işlemler ve verilen destekler de silinir.
-  for (const [name, field] of [['ticket_activities', 'ticketId'], ['report_supports', 'reportId'], ['report_photos', 'reportId'], ['notifications', 'reportId']]) {
-    const related = await db.collection(name).where(field, '==', demo.id).select().get();
-    related.docs.forEach((doc) => batch.delete(doc.ref));
+  const category = reportCategories.find((item) => item.id === demo.category);
+  const { report, activities } = demoReportDocuments(demo, category, { now, geoPoint });
+  batch.set(db.doc(`reports/${demo.id}`), report);
+  for (const { id, ...activity } of activities) batch.set(db.doc(`ticket_activities/${id}`), activity);
+}
+for (const demo of demoNotices) {
+  const { notice, grave } = demoNoticeDocuments(demo, { now, geoPoint });
+  // Denerken eklenmiş mezar yeri de temizlenir.
+  batch.delete(db.doc(`graves/${demo.id}`));
+  if (remove) {
+    batch.delete(db.doc(`death_notices/${demo.id}`));
+    continue;
   }
+  batch.set(db.doc(`death_notices/${demo.id}`), notice);
+  if (grave) batch.set(db.doc(`graves/${demo.id}`), grave);
 }
 await batch.commit();
-console.log(`${demoReports.length} örnek bildirim ${remove ? 'silindi' : 'yazıldı'}${usingEmulator ? ' (öykünücü)' : ''}.`);
+console.log(`${demoReports.length} örnek bildirim ve ${demoNotices.length} örnek vefat ilanı ${remove ? 'silindi' : 'yazıldı'}${usingEmulator ? ' (öykünücü)' : ''}.`);

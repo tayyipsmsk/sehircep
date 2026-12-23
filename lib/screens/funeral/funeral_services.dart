@@ -2,35 +2,25 @@ import 'package:flutter/material.dart';
 
 import 'package:sehircep/core/auth_gate.dart';
 import 'package:sehircep/core/theme/app_brand.dart';
-import 'package:sehircep/models/funeral_request.dart';
 import 'package:sehircep/providers/session_store.dart';
-import 'package:sehircep/screens/funeral/funeral_notices_screen.dart';
-import 'package:sehircep/screens/funeral/funeral_request_form.dart';
+import 'package:sehircep/screens/funeral/death_notice_form.dart';
+import 'package:sehircep/screens/funeral/death_notices_screen.dart';
 import 'package:sehircep/screens/funeral/funeral_widgets.dart';
-import 'package:sehircep/widgets/app_surfaces.dart';
 import 'package:sehircep/screens/funeral/grave_search_screen.dart';
+import 'package:sehircep/screens/funeral/notice_card.dart';
+import 'package:sehircep/screens/funeral/own_notices.dart';
+import 'package:sehircep/widgets/app_surfaces.dart';
 
-export 'package:sehircep/models/funeral_request.dart';
-
-/// Cenaze hizmetlerinin giriş ekranı: talep, vefat ilanları ve mezar yeri.
+/// Cenaze hizmetlerinin giriş ekranı: vefat bildirimi, vefat ilanları ve
+/// mezar yeri. Nakil aracı, çadır ve sandalye yalnızca telefonla istenir.
 class FuneralServicesScreen extends StatelessWidget {
-  const FuneralServicesScreen({
-    super.key,
-    required this.onSubmit,
-    this.showAnnouncements = false,
-  });
-
-  final ValueChanged<FuneralRequest> onSubmit;
-
-  /// `true` ise doğrudan vefat ilanları açılır.
-  final bool showAnnouncements;
+  const FuneralServicesScreen({super.key});
 
   void _push(BuildContext context, Widget page) =>
       Navigator.of(context).push(MaterialPageRoute<void>(builder: (_) => page));
 
   @override
   Widget build(BuildContext context) {
-    if (showAnnouncements) return const FuneralNoticesScreen();
     return Scaffold(
       backgroundColor: AppBrand.background,
       appBar: AppBar(
@@ -52,48 +42,37 @@ class FuneralServicesScreen extends StatelessWidget {
               builder: (context, _) => ListView(
                 padding: const EdgeInsets.fromLTRB(20, 4, 20, 24),
                 children: [
+                  const FuneralHotlineCard(),
+                  const SizedBox(height: 14),
                   const Text(
-                    'Cenaze nakli, defin ve taziye işlemlerinde belediye '
-                    'ekipleri ailelere destek olur.',
+                    'Vefatı eşe dosta duyurun; cenaze namazı, defin ve mezar '
+                    'yeri bilgilerine buradan ulaşın.',
                     style: TextStyle(color: AppBrand.muted, height: 1.4),
                   ),
                   const SizedBox(height: 16),
-                  const FuneralHotlineCard(),
-                  const SizedBox(height: 24),
-                  const Text(
-                    'Hizmetler',
-                    style: TextStyle(
-                      color: AppBrand.ink,
-                      fontSize: 18,
-                      fontWeight: FontWeight.w800,
-                    ),
-                  ),
-                  const SizedBox(height: 12),
                   ServiceCard(
                     icon: Icons.volunteer_activism_outlined,
-                    title: 'Cenaze ve Defin Talebi',
+                    title: 'Vefat Bildir',
                     subtitle:
-                        'Nakil aracı, defin işlemi ve taziye çadırı için '
-                        'başvurun.',
+                        'Yakınınızın vefat ilanını ve cenaze programını '
+                        'yayımlayın.',
                     badge: SessionStore.instance.isGuest
                         ? 'Giriş gerekir'
                         : null,
                     onTap: () => requireSignIn(
                       context,
                       reason: SignInReason.funeral,
-                      action: () => _push(
-                        context,
-                        FuneralRequestFormScreen(onSubmit: onSubmit),
-                      ),
+                      action: () =>
+                          _push(context, const DeathNoticeFormScreen()),
                     ),
                   ),
                   ServiceCard(
                     icon: Icons.feed_outlined,
-                    title: 'Vefat İlanları',
+                    title: noticesTitle,
                     subtitle:
                         'Cenaze namazı vakitleri, defin yerleri ve taziye '
                         'adresleri.',
-                    onTap: () => _push(context, const FuneralNoticesScreen()),
+                    onTap: () => _push(context, const DeathNoticesScreen()),
                   ),
                   ServiceCard(
                     icon: Icons.travel_explore,
@@ -102,8 +81,15 @@ class FuneralServicesScreen extends StatelessWidget {
                         'Yakınınızın mezar yerini bulun, yol tarifi alın.',
                     onTap: () => _push(context, const GraveSearchScreen()),
                   ),
-                  const SizedBox(height: 12),
-                  const _HowItWorks(),
+                  const SizedBox(height: 14),
+                  if (SessionStore.instance.user?.id case final userId?)
+                    OwnNotices(
+                      key: ValueKey(userId),
+                      ownerId: userId,
+                      placeholder: const _HowItWorks(),
+                    )
+                  else
+                    const _HowItWorks(),
                 ],
               ),
             ),
@@ -114,14 +100,16 @@ class FuneralServicesScreen extends StatelessWidget {
   }
 }
 
-/// Talebin birim ve ekip arasında nasıl ilerlediğini kısaca anlatır.
+/// Vefat bildiriminin nasıl ilerlediğini kısaca anlatır.
 class _HowItWorks extends StatelessWidget {
   const _HowItWorks();
 
   static const _steps = [
-    'Talebinizi oluşturun ya da Cenaze Hizmetleri Hattı’nı arayın.',
-    'Birim talebi değerlendirir, nakil ve defin ekibini yönlendirir.',
-    'Süreci İşlemlerim ekranından adım adım takip edin.',
+    'Vefatı bildirin; ilan, yakınlarınız görsün diye hemen yayımlanır.',
+    'Namazın saati ve yeri henüz belli değilse, belli olunca bu ekrandan '
+        'ilanınızı açıp eklersiniz.',
+    'Cenaze günü ya da sonrasında aynı ilandan mezar yerini haritada '
+        'işaretlersiniz; Mezar Yeri Bul ekranında görünür.',
   ];
 
   @override
@@ -130,7 +118,7 @@ class _HowItWorks extends StatelessWidget {
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
         const Text(
-          'Süreç nasıl işler?',
+          'Vefat bildirimi nasıl ilerler?',
           style: TextStyle(
             color: AppBrand.ink,
             fontSize: 15,

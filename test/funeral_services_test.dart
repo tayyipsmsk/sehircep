@@ -1,15 +1,20 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
-import 'package:sehircep/providers/funeral_requests_store.dart';
+import 'package:sehircep/core/theme/app_brand.dart';
 import 'package:sehircep/providers/session_store.dart';
-import 'package:sehircep/screens/citizen/citizen_home.dart';
+import 'package:sehircep/repositories/death_notice_repository.dart';
+import 'package:sehircep/screens/funeral/death_notices_screen.dart';
 import 'package:sehircep/screens/funeral/funeral_services.dart';
+import 'package:sehircep/screens/funeral/funeral_widgets.dart';
+import 'package:sehircep/screens/funeral/grave_search_screen.dart';
+import 'package:sehircep/widgets/city_map.dart';
+
+import 'support/fake_backend.dart';
 
 void main() {
-  tearDown(() {
-    SessionStore.instance.signOut();
-    clearFuneralRequests();
-  });
+  tearDown(SessionStore.instance.signOut);
+
+  final notices = FakeBackend.notices;
 
   void usePhone(WidgetTester tester, {Size size = const Size(390, 844)}) {
     tester.view.physicalSize = size;
@@ -17,175 +22,226 @@ void main() {
     addTearDown(tester.view.reset);
   }
 
-  Future<void> openService(WidgetTester tester, String title) async {
-    await tester.scrollUntilVisible(find.text(title), 200);
-    await tester.tap(find.text(title));
+  Future<void> show(
+    WidgetTester tester,
+    Widget screen, {
+    Size size = const Size(320, 740),
+  }) async {
+    usePhone(tester, size: size);
+    await tester.pumpWidget(MaterialApp(home: screen));
     await tester.pumpAndSettle();
   }
 
-  void signIn() => SessionStore.instance.signInCitizen(
-    email: 'vatandas@demo.com',
-    name: 'Ayşe Yılmaz',
-  );
-
-  testWidgets('Cenaze ekranı üç hizmeti ve hattı gösterir', (tester) async {
-    usePhone(tester, size: const Size(320, 740));
-    await tester.pumpWidget(
-      MaterialApp(home: FuneralServicesScreen(onSubmit: (_) {})),
-    );
-    expect(find.text('Cenaze Hizmetleri Hattı'), findsOneWidget);
-    expect(find.text('Cenaze ve Defin Talebi'), findsOneWidget);
-    await tester.scrollUntilVisible(find.text('Mezar Yeri Bul'), 200);
-    expect(find.text('Vefat İlanları'), findsOneWidget);
-    expect(find.text('Mezar Yeri Bul'), findsOneWidget);
-    expect(find.text('Giriş gerekir'), findsOneWidget);
-    expect(tester.takeException(), isNull);
-  });
-
-  testWidgets('Misafir cenaze talebi için giriş penceresini görür', (
+  testWidgets('Cenaze ekranı üç hizmeti ve telefonla verilenleri gösterir', (
     tester,
   ) async {
-    usePhone(tester);
-    await tester.pumpWidget(
-      MaterialApp(home: FuneralServicesScreen(onSubmit: (_) {})),
+    await show(
+      tester,
+      const FuneralServicesScreen(),
+      size: const Size(320, 1400),
     );
-    await tester.tap(find.text('Cenaze ve Defin Talebi'));
+    for (final text in [
+      'Vefat Bildir',
+      'Cenaze Duyuruları',
+      'Mezar Yeri Bul',
+      'Giriş gerekir',
+      'Cenaze Hizmetleri Hattı',
+      'Nakil aracı, taziye çadırı, masa ve sandalye için arayın.',
+      'Vefat bildirimi nasıl ilerler?',
+    ]) {
+      expect(find.text(text), findsOneWidget, reason: text);
+    }
+    expect(tester.takeException(), isNull);
+
+    // Hat en üsttedir.
+    expect(
+      tester.getTopLeft(find.byType(FuneralHotlineCard)).dy,
+      lessThan(tester.getTopLeft(find.text('Vefat Bildir')).dy),
+    );
+
+    // Misafir de hattı arayabilir; arama ekranı numarayla açılır.
+    await tester.tap(find.text(AppBrand.funeralHotline));
+    await tester.pumpAndSettle();
+    expect(FakeBackend.phone.dialed, [AppBrand.funeralHotline]);
+    expect(find.byType(SnackBar), findsNothing);
+    FakeBackend.phone.works = false;
+    await tester.tap(find.text(AppBrand.funeralHotline));
+    await tester.pumpAndSettle();
+    expect(find.textContaining('Arama ekranı açılamadı'), findsOneWidget);
+  });
+
+  testWidgets('Misafir vefat bildirmek için giriş penceresini görür', (
+    tester,
+  ) async {
+    await show(
+      tester,
+      const FuneralServicesScreen(),
+      size: const Size(390, 844),
+    );
+    await tester.tap(find.text('Vefat Bildir'));
     await tester.pumpAndSettle();
     expect(find.text('Bu işlem için giriş yapın'), findsOneWidget);
     expect(find.text('Vefat Eden Kişi'), findsNothing);
   });
 
-  testWidgets('Talep üç adımda oluşturulur ve İşlemlerim’de izlenir', (
-    tester,
-  ) async {
-    signIn();
-    usePhone(tester, size: const Size(360, 800));
-    await tester.pumpWidget(const MaterialApp(home: CitizenHomeScreen()));
-    await tester.tap(find.byTooltip('Menüyü aç'));
-    await tester.pumpAndSettle();
-    await tester.tap(find.text('Cenaze, Defin & Vefat Hizmeti'));
-    await tester.pumpAndSettle();
-    expect(find.text('Giriş gerekir'), findsNothing);
-    await tester.tap(find.text('Cenaze ve Defin Talebi'));
-    await tester.pumpAndSettle();
+  group('Vefat ilanları', () {
+    testWidgets('yaklaşan önce sıralanır, güne ve aramaya göre süzülür', (
+      tester,
+    ) async {
+      for (final (name, day) in [
+        ('Dünkü Kişi', -1),
+        ('Yarınki Kişi', 1),
+        ('Bugünkü Kişi', 0),
+        ('Eski Kişi', -9),
+        ('Bekleyen Kişi', null),
+      ]) {
+        notices.seed(name, day: day, condolence: 'Güven Mah.');
+      }
+      await show(
+        tester,
+        const DeathNoticesScreen(),
+        size: const Size(320, 2600),
+      );
+      double top(String name) => tester.getTopLeft(find.text(name)).dy;
+      expect(top('Bugünkü Kişi'), lessThan(top('Yarınki Kişi')));
+      expect(top('Yarınki Kişi'), lessThan(top('Bekleyen Kişi')));
+      expect(top('Bekleyen Kişi'), lessThan(top('Dünkü Kişi')));
+      expect(find.text('Program bekleniyor'), findsOneWidget);
+      expect(find.text('Eski Kişi'), findsNothing);
+      await tester.tap(find.widgetWithText(ChoiceChip, 'Yarın'));
+      await tester.pumpAndSettle();
+      expect(find.text('Yarınki Kişi'), findsOneWidget);
+      expect(find.text('Bugünkü Kişi'), findsNothing);
+      expect(find.text('Bekleyen Kişi'), findsNothing);
+      await tester.tap(find.widgetWithText(ChoiceChip, 'Son 7 gün'));
+      await tester.enterText(find.byType(TextField), 'güven');
+      await tester.pumpAndSettle();
+      expect(find.text('Dünkü Kişi'), findsOneWidget);
+      expect(find.text('Yarınki Kişi'), findsNothing);
+      await tester.enterText(find.byType(TextField), 'bulunmayan');
+      await tester.pumpAndSettle();
+      expect(find.text('İlan bulunamadı'), findsOneWidget);
+      expect(tester.takeException(), isNull);
+    });
 
-    // 1. adım: seçim yapılmadan ilerlenemez.
-    await tester.tap(find.text('Devam Et'));
-    await tester.pumpAndSettle();
-    expect(find.text('Bu alan zorunludur.'), findsWidgets);
-    expect(find.text('Lütfen bir seçim yapın.'), findsNWidgets(2));
-    await tester.enterText(
-      find.widgetWithText(TextFormField, 'Vefat edenin adı soyadı *'),
-      'Örnek Kişi',
-    );
-    await tester.tap(find.text('Çocuğu'));
-    await tester.tap(find.text('Hastane'));
-    await tester.pump();
-    await tester.enterText(
-      find.widgetWithText(TextFormField, 'Adres veya kurum bilgisi *'),
-      'Örnek Hastanesi',
-    );
-    await tester.tap(find.text('Devam Et'));
-    await tester.pumpAndSettle();
+    testWidgets('yol tarifi açılır, paylaşılamazsa kopyalandığı söylenir', (
+      tester,
+    ) async {
+      notices.seed('Bugünkü Kişi', day: 0);
+      await show(tester, const DeathNoticesScreen());
+      await tester.tap(find.text('Yol Tarifi'));
+      expect(FakeBackend.directions.opened, [testCemeteries[1].location]);
+      await tester.tap(find.text('Paylaş'));
+      await tester.pumpAndSettle();
+      expect(FakeBackend.share.shared.single, contains('Bugünkü Kişi'));
+      expect(find.text('İlan metni panoya kopyalandı.'), findsNothing);
+      FakeBackend.share.works = false;
+      await tester.tap(find.text('Paylaş'));
+      await tester.pumpAndSettle();
+      expect(find.text('İlan metni panoya kopyalandı.'), findsOneWidget);
+    });
 
-    // 2. adım: yıkama hizmeti listede yok, çadır seçilince adres istenir.
-    expect(find.text('İstenen Hizmetler'), findsOneWidget);
-    expect(find.textContaining('yıkama'), findsNothing);
-    await tester.tap(find.text('Devam Et'));
-    await tester.pumpAndSettle();
-    expect(find.text('En az bir hizmet seçin.'), findsWidgets);
-    await tester.tap(find.text('Cenaze nakil aracı'));
-    await tester.tap(find.text('Taziye çadırı & sandalyesi'));
-    await tester.pump();
-    await tester.enterText(
-      find.widgetWithText(TextFormField, 'Taziye çadırı adresi *'),
-      'Örnek Sok. No: 5',
-    );
-    await tester.tap(find.text('Devam Et'));
-    await tester.pumpAndSettle();
+    testWidgets('programı belli olmayan ilan yalnızca paylaşılır', (
+      tester,
+    ) async {
+      notices.seed('Bekleyen Kişi');
+      await show(tester, const DeathNoticesScreen());
+      expect(find.textContaining('henüz belli değil'), findsOneWidget);
+      expect(find.text('Yol Tarifi'), findsNothing);
+      await tester.tap(find.text('Paylaş'));
+      await tester.pumpAndSettle();
+      expect(
+        FakeBackend.share.shared.single,
+        'Vefat ilanı: Bekleyen Kişi\nCenaze programı henüz belli değil.',
+      );
+    });
 
-    // 3. adım: başvuran adı oturumdan gelir; ilan onayı ve özet görünür.
-    expect(find.text('Ayşe Yılmaz'), findsOneWidget);
-    await tester.enterText(
-      find.widgetWithText(TextFormField, 'Telefon numarası *'),
-      '05551234567',
-    );
-    await tester.tap(find.byType(Switch));
-    await tester.pump();
-    await tester.scrollUntilVisible(
-      find.text('Talep özeti'),
-      200,
-      scrollable: find.byType(Scrollable).first,
-    );
-    expect(find.text('Örnek Kişi'), findsOneWidget);
-    await tester.tap(find.text('Talebi Gönder'));
-    await tester.pumpAndSettle();
+    testWidgets('mezar yeri işaretlenince yol tarifi mezara gider', (
+      tester,
+    ) async {
+      const grave = LatLng(40.0005, 32.7885);
+      notices.seed('Dünkü Kişi', day: -1, graveLocation: grave);
+      await show(tester, const DeathNoticesScreen());
+      expect(find.text('Haritada işaretlendi'), findsOneWidget);
+      await tester.tap(find.text('Mezara Yol Tarifi'));
+      expect(FakeBackend.directions.opened, [grave]);
+    });
 
-    expect(find.text('Talebiniz alındı'), findsOneWidget);
-    final request = funeralRequests.value.single;
-    expect(request.publishNotice, isTrue);
-    expect(request.services, [
-      'Cenaze nakil aracı',
-      'Taziye çadırı & sandalyesi',
-    ]);
-    expect(request.tentAddress, 'Örnek Sok. No: 5');
-    expect(request.id, startsWith('CNZ-'));
-
-    await tester.tap(find.text('İşlemlerime Git'));
-    await tester.pumpAndSettle();
-    expect(find.text('Cenaze ve defin talebi'), findsOneWidget);
-    expect(find.text('Alındı'), findsOneWidget);
-    await tester.tap(find.text('Cenaze ve defin talebi'));
-    await tester.pumpAndSettle();
-    expect(find.text('Cenaze Talebi Detayı'), findsOneWidget);
-    expect(find.text('Örnek Kişi'), findsOneWidget);
-    expect(find.text('Hastane · Örnek Hastanesi'), findsOneWidget);
-    expect(find.text('Onaydan sonra yayımlanacak'), findsOneWidget);
-    expect(find.text('Talep Alındı'), findsOneWidget);
+    testWidgets('boşken ve okunamadığında bilgi verilir', (tester) async {
+      notices.streamFailure = const AppFailure('İnternet yok.');
+      await show(tester, const DeathNoticesScreen());
+      expect(find.text('İnternet yok.'), findsOneWidget);
+      notices.streamFailure = null;
+      await tester.tap(find.text('Tekrar dene'));
+      await tester.pumpAndSettle();
+      expect(find.text('Yayında vefat ilanı yok'), findsOneWidget);
+    });
   });
 
-  testWidgets('Vefat ilanları tarihe ve aramaya göre süzülür', (tester) async {
-    usePhone(tester, size: const Size(320, 740));
-    await tester.pumpWidget(
-      MaterialApp(home: FuneralServicesScreen(onSubmit: (_) {})),
-    );
-    await openService(tester, 'Vefat İlanları');
-    expect(find.text('Örnek ilan 1'), findsOneWidget);
-    expect(find.text('Örnek ilan 3'), findsNothing);
-    await tester.tap(find.text('Dün'));
-    await tester.pumpAndSettle();
-    expect(find.text('Örnek ilan 3'), findsOneWidget);
-    expect(find.text('Örnek ilan 1'), findsNothing);
-    await tester.tap(find.text('Son 7 gün'));
-    await tester.enterText(find.byType(TextField), 'güven');
-    await tester.pumpAndSettle();
-    expect(find.text('Örnek ilan 3'), findsOneWidget);
-    expect(find.text('Örnek ilan 2'), findsNothing);
-    await tester.enterText(find.byType(TextField), 'bulunmayan');
-    await tester.pumpAndSettle();
-    expect(find.text('İlan bulunamadı'), findsOneWidget);
-    expect(tester.takeException(), isNull);
-  });
+  group('Mezar yeri', () {
+    Future<void> type(WidgetTester tester, String text) async {
+      await tester.enterText(find.byType(TextField), text);
+      await tester.pump(const Duration(milliseconds: 500));
+      await tester.pumpAndSettle();
+    }
 
-  testWidgets('Mezar yeri isimle ve mezarlıkla aranır', (tester) async {
-    usePhone(tester, size: const Size(320, 740));
-    await tester.pumpWidget(
-      MaterialApp(home: FuneralServicesScreen(onSubmit: (_) {})),
-    );
-    await openService(tester, 'Mezar Yeri Bul');
-    expect(find.text('Aradığınız kişinin adını yazın'), findsOneWidget);
-    await tester.enterText(find.byType(TextField), 'ornek');
-    await tester.pumpAndSettle();
-    expect(find.text('4 kayıt bulundu'), findsOneWidget);
-    await tester.tap(find.widgetWithText(ChoiceChip, 'Şehir Mezarlığı'));
-    await tester.pumpAndSettle();
-    expect(find.text('2 kayıt bulundu'), findsOneWidget);
-    expect(find.text('Örnek kayıt 2'), findsOneWidget);
-    expect(find.text('Ada'), findsWidgets);
-    await tester.enterText(find.byType(TextField), 'Yok Böyle');
-    await tester.pumpAndSettle();
-    expect(find.text('Kayıt bulunamadı'), findsOneWidget);
-    expect(find.text('Hattı Ara'), findsOneWidget);
-    expect(tester.takeException(), isNull);
+    testWidgets('isimle ve mezarlıkla aranır, haritada gösterilir', (
+      tester,
+    ) async {
+      await show(
+        tester,
+        const GraveSearchScreen(),
+        size: const Size(320, 1400),
+      );
+      expect(find.text('Aradığınız kişinin adını yazın'), findsOneWidget);
+      await type(tester, 'ornek');
+      expect(find.text('4 kayıt bulundu'), findsOneWidget);
+      expect(find.byType(MapPreview), findsNothing);
+      await tester.tap(find.widgetWithText(ChoiceChip, 'Karşıyaka Mezarlığı'));
+      await tester.pumpAndSettle();
+      expect(find.text('2 kayıt bulundu'), findsOneWidget);
+      expect(find.text('Mehmet Ali Örnek'), findsOneWidget);
+
+      // Tek sonuçta harita kendiliğinden açılır.
+      await type(tester, 'mehmet örnek');
+      expect(find.text('1 kayıt bulundu'), findsOneWidget);
+      expect(find.byType(MapPreview), findsOneWidget);
+      await tester.ensureVisible(find.text('Yol Tarifi'));
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('Yol Tarifi'));
+      expect(FakeBackend.directions.opened, [testCemeteries[1].location]);
+
+      await type(tester, 'Yok Böyle');
+      expect(find.text('Kayıt bulunamadı'), findsOneWidget);
+      expect(find.text('Hattı Ara'), findsOneWidget);
+      expect(tester.takeException(), isNull);
+    });
+
+    testWidgets('yazarken değil, yazma bitince tek sorgu gönderilir', (
+      tester,
+    ) async {
+      await show(tester, const GraveSearchScreen());
+      for (final text in ['a', 'ah', 'ahm', 'ahmet']) {
+        await tester.enterText(find.byType(TextField), text);
+        await tester.pump(const Duration(milliseconds: 100));
+      }
+      await tester.pump(const Duration(milliseconds: 500));
+      await tester.pumpAndSettle();
+      expect(FakeBackend.cemeteries.searches, ['ahmet']);
+      expect(find.text('Ahmet Örnek'), findsOneWidget);
+    });
+
+    testWidgets('arama yapılamazsa hata ve tekrar deneme çıkar', (
+      tester,
+    ) async {
+      FakeBackend.cemeteries.failure = const AppFailure('İnternet yok.');
+      await show(tester, const GraveSearchScreen());
+      await type(tester, 'ahmet');
+      expect(find.text('İnternet yok.'), findsOneWidget);
+      FakeBackend.cemeteries.failure = null;
+      await tester.tap(find.text('Tekrar dene'));
+      await tester.pumpAndSettle();
+      expect(find.text('Ahmet Örnek'), findsOneWidget);
+    });
   });
 }

@@ -106,11 +106,7 @@ class _ObserverHome extends StatelessWidget {
     final open = tickets
         .where((t) => t.status != OperationStatus.completed)
         .length;
-    final ids = {for (final t in tickets) t.id};
-    final recent = store.activities
-        .where((a) => ids.contains(a.ticketId))
-        .take(5)
-        .toList();
+    final recent = store.recentActivities(tickets);
     final media = MediaQuery.of(context);
     // Kısa ekranda ya da büyük yazıda sayfanın tamamı kayar; normalde
     // üst bölüm sabit kalır, yalnızca son işlemler kendi alanında kayar.

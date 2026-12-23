@@ -8,7 +8,6 @@ import 'package:sehircep/screens/manager/unit_manager_panel.dart';
 
 void main() {
   setUp(() {
-    OperationsStore.instance.reset();
     AccessControl.instance.reset();
     OrganizationStore.instance.reset();
   });

@@ -179,6 +179,7 @@ class ServiceCard extends StatelessWidget {
     required this.subtitle,
     required this.onTap,
     this.badge,
+    this.status,
     this.footer,
   });
 
@@ -187,6 +188,9 @@ class ServiceCard extends StatelessWidget {
   final String subtitle;
   final VoidCallback onTap;
   final String? badge;
+
+  /// Açıklamanın altındaki durum etiketi.
+  final Widget? status;
   final Widget? footer;
 
   @override
@@ -231,6 +235,10 @@ class ServiceCard extends StatelessWidget {
                             height: 1.3,
                           ),
                         ),
+                        if (status != null) ...[
+                          const SizedBox(height: 8),
+                          status!,
+                        ],
                         if (badge != null) ...[
                           const SizedBox(height: 8),
                           Row(

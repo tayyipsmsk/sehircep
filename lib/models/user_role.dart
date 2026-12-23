@@ -36,7 +36,8 @@ enum Permission {
   viewStatistics('Operasyon özeti ve istatistikleri görüntüleme', 'Raporlama'),
   manageUsers('Kullanıcı yönetimi', 'Yönetim'),
   manageRoles('Rol ve yetki yönetimi', 'Yönetim'),
-  manageDepartments('Birim ve ekip yönetimi', 'Yönetim');
+  manageDepartments('Birim ve ekip yönetimi', 'Yönetim'),
+  manageNotices('Vefat ilanlarını kaldırma', 'Yönetim');
 
   const Permission(this.label, this.group);
   final String label;

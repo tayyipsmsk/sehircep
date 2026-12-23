@@ -16,7 +16,7 @@ final testPhoto = img.encodeJpg(img.Image(width: 8, height: 8));
 
 /// Değişince dinleyenlere haber veren, bellekteki veri. Firestore gibi önce
 /// son değeri, sonra her değişikliği gönderir.
-class _Live {
+class LiveSource {
   final _listeners = <void Function()>{};
 
   void changed() {
@@ -41,7 +41,7 @@ class _Live {
 /// `reports`, `report_categories`, `report_supports` ve `ticket_activities`
 /// koleksiyonlarının bellekteki karşılığı.
 class FakeReportRepository implements ReportRepository {
-  final _live = _Live();
+  final _live = LiveSource();
   final reports = <Report>[];
   final activities = <TicketActivity>[];
   final reactions = <(String, Reaction)>{};
@@ -435,7 +435,7 @@ class FakeReportPhotoRepository implements ReportPhotoRepository {
 }
 
 class FakeNotificationRepository implements NotificationRepository {
-  final _live = _Live();
+  final _live = LiveSource();
   final sent = <(String, AppNotification)>[];
 
   void reset() => sent.clear();

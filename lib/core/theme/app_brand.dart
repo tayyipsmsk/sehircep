@@ -15,6 +15,10 @@ abstract final class AppBrand {
   /// birlikte uygulamayı kullanan ilin merkezi yazılacak.
   static const mapCenter = LatLng(39.9208, 32.8541);
 
+  /// Cenaze Hizmetleri Hattı. Birçok belediyenin kullandığı kısa numaradır;
+  /// il ayarlarında uygulamayı kullanan belediyenin numarası yazılır.
+  static const funeralHotline = '188';
+
   /// Ana marka rengi: butonlar, seçili alanlar, vurgular.
   static const primary = Color(0xFF0C6E73);
 

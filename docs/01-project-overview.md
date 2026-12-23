@@ -14,7 +14,7 @@ Vatandaşlar ile belediye arasındaki iletişimi tek bir mobil uygulamada toplam
 
 ## 4. Çözüm Yaklaşımı
 - **Arıza bildirimi:** Fotoğraf, GPS konumu ve kategori ile hızlı bildirim. Yakındaki (yaklaşık 40 m) aynı sorunlar için yeni kayıt yerine mevcut bildirimi destekleme (upvote).
-- **Özel hizmet talepleri:** Cenaze/defin gibi kişisel talepler haritada herkese açık görünmez, doğrudan ilgili birime gizli şekilde iletilir.
+- **Vefat bildirimi:** Ailenin bildirimi onay beklemeden vefat ilanı olarak yayımlanır; eş dost cenaze namazının saatini ve yerini görür. Program henüz belli değilse vatandaş sonradan ekler, defin sonrası mezar yerini haritada işaretler. Nakil aracı, taziye çadırı, masa ve sandalye telefonla istenir.
 - **Görev yönetimi:** Yönetici talepleri saha ekiplerine atar. Saha ekibi işi yürütür ve kanıt fotoğrafı ekler. Yönetici kalite kontrolünden sonra talebi kapatır.
 - **Bilgilendirme modülleri:** Duyurular, planlı kesintiler, nöbetçi eczaneler, acil toplanma alanları ve ulaşım bilgileri.
 
@@ -37,7 +37,7 @@ Vatandaşlar ile belediye arasındaki iletişimi tek bir mobil uygulamada toplam
 | 3 | Talep Takibi | Taleplerim listesi, detay, durum zaman çizelgesi |
 | 4 | Saha Görev Yönetimi | Atama, görev listesi, durum güncelleme, kanıt yükleme |
 | 5 | Kalite Kontrol | Tamamlanan işlerin yönetici onayı |
-| 6 | Cenaze ve Defin Hizmetleri | Vefat bildirimi, nakil aracı, taziye çadırı, masa/sandalye talebi |
+| 6 | Cenaze ve Defin Hizmetleri | Vefat bildirimi, cenaze programı, vefat ilanları, mezar yeri sorgulama, Cenaze Hizmetleri Hattı |
 | 7 | Duyurular ve Kesintiler | Haber, planlı su/elektrik/yol kesintileri |
 | 8 | Bildirimler | Talep durum değişikliği ve duyuru bildirimleri |
 | 9 | Ulaşım | Hatlar, duraklar, ulaşım kartı |
@@ -55,8 +55,9 @@ Vatandaşlar ile belediye arasındaki iletişimi tek bir mobil uygulamada toplam
 - Park ve Yeşil Alan: kırık bank/oyun grubu, devrilme tehlikesi olan ağaç dalı
 - Sokak Hayvanları: yaralı/hasta hayvan ihbarı, besleme odağı veya kulübe talebi
 
-**B. Özel Hizmet Talepleri** (gizli, haritada görünmez)
-- Cenaze ve Defin Hizmetleri
+**B. Vefat Bildirimleri** (herkese açık vefat ilanı, haritada görünmez)
+- İlanda bildirenin adı ve telefonu yer almaz; programı ve mezar yerini yalnızca bildiren vatandaş ekler
+- Yanlış ya da uygunsuz ilanı Sistem Yöneticisi de kaldırabilir
 
 ## 8. Talep Yaşam Döngüsü
 

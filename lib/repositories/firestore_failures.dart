@@ -37,8 +37,24 @@ Future<T> guardFirestore<T>(
 
 /// Canlı sorgunun hatalarını [AppFailure] olarak iletir.
 Stream<T> guardStream<T>(Stream<T> stream) => stream.handleError(
-  (Object error) => throw firestoreFailure(
-    error,
-    fallback: 'Bilgiler yüklenemedi. Lütfen tekrar deneyin.',
-  ),
+  (Object error) => throw firestoreFailure(error, fallback: loadFailed),
 );
+
+/// Okuma hatalarının ortak açıklaması.
+const loadFailed = 'Bilgiler yüklenemedi. Lütfen tekrar deneyin.';
+
+/// Birbirine bağlı kayıtları tek işlemde yazar. [action] kullanıcıya
+/// gösterilecek bir engel dönerse hiçbir şey yazılmaz ve açıklama
+/// [AppFailure] olarak fırlatılır. İşlem internet olmadan kaydedilmiş gibi
+/// görünmez; bağlantı yoksa hata verir.
+Future<void> runWrite(
+  Future<String?> Function(Transaction transaction) action,
+) async {
+  final problem = await guardFirestore(
+    () => FirebaseFirestore.instance
+        .runTransaction(action, timeout: const Duration(seconds: 20))
+        .timeout(const Duration(seconds: 30)),
+    fallback: 'İşlem kaydedilemedi. Lütfen tekrar deneyin.',
+  );
+  if (problem != null) throw AppFailure(problem);
+}

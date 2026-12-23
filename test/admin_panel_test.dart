@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:sehircep/core/access/access_rules.dart';
+import 'package:sehircep/core/app_failure.dart';
 import 'package:sehircep/core/theme/app_brand.dart';
 import 'package:sehircep/providers/operations_store.dart';
 import 'package:sehircep/providers/organization_store.dart';
@@ -8,9 +9,10 @@ import 'package:sehircep/screens/admin/admin_panel.dart';
 import 'package:sehircep/screens/admin/department_management_screen.dart';
 import 'package:sehircep/screens/admin/role_management_screen.dart';
 
+import 'support/fake_backend.dart';
+
 void main() {
   setUp(() {
-    OperationsStore.instance.reset();
     AccessControl.instance.reset();
     OrganizationStore.instance.reset();
   });
@@ -90,7 +92,6 @@ void main() {
     await tapKey(tester, 'admin-pending-assign');
     expect(find.text('Atama Bekleyen'), findsOneWidget);
     expect(find.text('Kırık kaldırım taşı'), findsOneWidget);
-    expect(find.text('Cenaze ve defin hizmeti'), findsOneWidget);
     expect(find.text('Kaldırım onarımı'), findsNothing);
   });
 
@@ -105,7 +106,7 @@ void main() {
     expect(fen, findsOneWidget);
     expect(tester.getTopLeft(fen).dy, lessThan(tester.getTopLeft(elektrik).dy));
     expect(find.descendant(of: fen, matching: find.text('2')), findsOneWidget);
-    expect(find.text('Tümü (+1)'), findsOneWidget);
+    expect(find.text('Birimler'), findsOneWidget);
     await tapKey(tester, 'admin-load-Fen İşleri');
     expect(find.widgetWithText(AppBar, 'Fen İşleri'), findsOneWidget);
     expect(find.text('2 talep'), findsOneWidget);
@@ -117,18 +118,15 @@ void main() {
     expect(find.byType(DepartmentManagementScreen), findsOneWidget);
   });
 
-  testWidgets('Talepler sekmesi tüm birimleri ve tür seçimini gösterir', (
-    tester,
-  ) async {
+  testWidgets('Talepler sekmesi tüm birimleri gösterir', (tester) async {
     await launch(tester);
     expect(
-      find.descendant(of: find.byType(Badge), matching: find.text('2')),
+      find.descendant(of: find.byType(Badge), matching: find.text('1')),
       findsOneWidget,
     );
     await tester.tap(find.text('Talepler'));
     await tester.pumpAndSettle();
     expect(find.text('Tüm birimlerdeki vatandaş talepleri'), findsOneWidget);
-    expect(find.byType(ChoiceChip), findsNWidgets(3));
     expect(
       find.text('${OperationsStore.instance.tickets.length} talep'),
       findsOneWidget,
@@ -219,6 +217,61 @@ void main() {
     expect(OrganizationStore.instance.userById('u-field-fen')!.active, isFalse);
     expect(find.text('Pasif'), findsOneWidget);
   });
+
+  testWidgets('Yanlış vefat ilanı mezar kaydıyla birlikte kaldırılır', (
+    tester,
+  ) async {
+    final notices = FakeBackend.notices
+      ..seed('Yanlış İlan', day: -30)
+      ..seed('Doğru İlan', day: 1);
+    await notices.saveGrave('Yanlış İlan', testCemeteries[1].location);
+    await launch(tester, size: const Size(390, 1500));
+    await openManagement(tester, 'admin-notices');
+    expect(find.text('Yanlış İlan'), findsOneWidget);
+    expect(find.text('Geçmiş'), findsOneWidget);
+    expect(find.text('Paylaş'), findsNothing);
+    expect(find.textContaining('bildirim gitmez'), findsOneWidget);
+
+    Finder remove() => find.descendant(
+      of: find.byKey(const ValueKey('Yanlış İlan')),
+      matching: find.text('İlanı Kaldır'),
+    );
+    await tester.tap(remove());
+    await tester.pumpAndSettle();
+    expect(find.textContaining('mezar yeri kaydı silinir'), findsOneWidget);
+    await tester.tap(find.text('Vazgeç'));
+    await tester.pumpAndSettle();
+    expect(notices.notices, hasLength(2));
+
+    notices.failNext = const AppFailure('İnternet yok.');
+    await tester.tap(remove());
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Kaldır'));
+    await tester.pumpAndSettle();
+    expect(find.text('İnternet yok.'), findsOneWidget);
+    expect(notices.notices, hasLength(2));
+
+    await tester.tap(remove());
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Kaldır'));
+    await tester.pumpAndSettle();
+    expect(find.text('Vefat ilanı kaldırıldı.'), findsOneWidget);
+    expect(find.text('Yanlış İlan'), findsNothing);
+    expect(notices.notices.single.name, 'Doğru İlan');
+    expect(await FakeBackend.cemeteries.searchGraves('yanlış ilan'), isEmpty);
+  });
+
+  test(
+    'Vefat ilanlarını kaldırma yetkisi yalnızca Sistem Yöneticisindedir',
+    () {
+      for (final role in UserRole.values) {
+        expect(
+          AccessControl.instance.can(role, Permission.manageNotices),
+          role == UserRole.systemAdmin,
+        );
+      }
+    },
+  );
 
   testWidgets('Yönetici kendi rolünü ve hesap durumunu değiştiremez', (
     tester,

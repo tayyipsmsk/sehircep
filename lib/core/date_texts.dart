@@ -46,6 +46,25 @@ String shortDate(DateTime time) => '${time.day} ${_months[time.month - 1]}';
 /// Yılıyla birlikte, ör. "18 Aralık 2026".
 String fullDate(DateTime time) => '${shortDate(time)} ${time.year}';
 
+/// Saat, ör. "13.15".
+String clockTime(DateTime time) =>
+    '${time.hour.toString().padLeft(2, '0')}.'
+    '${time.minute.toString().padLeft(2, '0')}';
+
+/// Gün ve saat, ör. "24 Aralık Perşembe, 13.15".
+String dateAndTime(DateTime time) => '${longDate(time)}, ${clockTime(time)}';
+
+/// Yakın günler adıyla, diğerleri tarihiyle: Bugün, Yarın, Dün, "2 Aralık".
+String nearDay(DateTime time, DateTime now) {
+  if (_sameDay(time, now)) return 'Bugün';
+  // Gün sayısı değil takvim günü eklenir; yaz saati geçişinde kaymaz.
+  if (_sameDay(time, DateTime(now.year, now.month, now.day + 1))) {
+    return 'Yarın';
+  }
+  if (_sameDay(time, DateTime(now.year, now.month, now.day - 1))) return 'Dün';
+  return shortDate(time);
+}
+
 bool _sameDay(DateTime a, DateTime b) =>
     a.year == b.year && a.month == b.month && a.day == b.day;
 
@@ -62,11 +81,8 @@ String relativeTime(DateTime time, DateTime now) {
   if (diff.inMinutes < 1) return 'Şimdi';
   if (diff.inMinutes < 60) return '${diff.inMinutes} dk önce';
   if (_sameDay(time, now)) return '${diff.inHours} saat önce';
-  final clock =
-      '${time.hour.toString().padLeft(2, '0')}.'
-      '${time.minute.toString().padLeft(2, '0')}';
   if (_sameDay(time, now.subtract(const Duration(days: 1)))) {
-    return 'Dün $clock';
+    return 'Dün ${clockTime(time)}';
   }
   if (diff.inDays < 7) return '${diff.inDays} gün önce';
   return '${time.day} ${_months[time.month - 1]}';

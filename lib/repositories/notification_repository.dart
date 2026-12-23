@@ -2,7 +2,7 @@ import 'package:cloud_firestore/cloud_firestore.dart';
 
 import 'package:sehircep/models/app_notification.dart';
 import 'package:sehircep/repositories/firestore_failures.dart';
-import 'package:sehircep/repositories/report_repository.dart' show dateOf;
+import 'package:sehircep/repositories/firestore_values.dart';
 
 /// `notifications` koleksiyonu: talebin durumu değiştikçe sahibine yazılan
 /// bildirimler. Yeni bildirimi, işlemi yapan personelin kaydı oluşturur.

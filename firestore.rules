@@ -39,6 +39,32 @@ service cloud.firestore {
           && (can('viewDepartmentTickets') || can('viewTeamTasks')));
     }
 
+    function activityPath(data) {
+      return /databases/$(database)/documents/ticket_activities/$(data.lastActivityId);
+    }
+
+    // Talepteki her durum değişikliği, aynı işlemde yazılan yeni bir kayıtla
+    // açıklanır: kimin, hangi birim için, ne yaptığı.
+    function recordedAs(ticketId, departmentId, type) {
+      let data = request.resource.data;
+      let activity = getAfter(activityPath(data)).data;
+      return !exists(activityPath(data))
+        && activity.ticketId == ticketId
+        && activity.type == type
+        && activity.departmentId == departmentId
+        && activity.actorId == request.auth.uid;
+    }
+
+    // Durum yalnızca izin verilen adımlarla ilerler; [fields] dışındaki
+    // alanlar değişemez.
+    function moves(from, to, fields) {
+      return resource.data.status in from
+        && request.resource.data.status == to
+        && request.resource.data.updatedAt == request.time
+        && request.resource.data.diff(resource.data).affectedKeys()
+             .hasOnly(['status', 'lastActivityId', 'updatedAt'].concat(fields));
+    }
+
     function validText(value, min, max) {
       return value is string && value.size() >= min && value.size() <= max;
     }
@@ -59,7 +85,7 @@ service cloud.firestore {
       return ['viewAllTickets', 'viewDepartmentTickets', 'viewTeamTasks',
               'assignTickets', 'reviewTickets', 'workOnTasks', 'createRequests',
               'supportReports', 'viewStatistics', 'manageUsers', 'manageRoles',
-              'manageDepartments'];
+              'manageDepartments', 'manageNotices'];
     }
 
     function userFields() {
@@ -163,20 +189,8 @@ service cloud.firestore {
     // Arıza bildirimleri. Harita herkese açıktır; bu yüzden belgede ad, telefon
     // ya da personelin iç notu bulunmaz (alan listesi bunu da garanti eder).
     match /reports/{reportId} {
-      function activityPath(data) {
-        return /databases/$(database)/documents/ticket_activities/$(data.lastActivityId);
-      }
-
-      // Her durum değişikliği, aynı işlemde yazılan yeni bir kayıtla açıklanır:
-      // kimin, hangi birim için, ne yaptığı.
-      function recordedAs(type) {
-        let data = request.resource.data;
-        let activity = getAfter(activityPath(data)).data;
-        return !exists(activityPath(data))
-          && activity.ticketId == reportId
-          && activity.type == type
-          && activity.departmentId == data.departmentId
-          && activity.actorId == request.auth.uid;
+      function logged(type) {
+        return recordedAs(reportId, request.resource.data.departmentId, type);
       }
 
       function validNewReport() {
@@ -207,28 +221,18 @@ service cloud.firestore {
           && existsAfter(/databases/$(database)/documents/report_photos/$(reportId + '_before'));
       }
 
-      // Durum yalnızca izin verilen adımlarla ilerler; [fields] dışındaki
-      // alanlar değişemez.
-      function moves(from, to, fields) {
-        return resource.data.status in from
-          && request.resource.data.status == to
-          && request.resource.data.updatedAt == request.time
-          && request.resource.data.diff(resource.data).affectedKeys()
-               .hasOnly(['status', 'lastActivityId', 'updatedAt'].concat(fields));
-      }
-
       function validAssignment() {
         return moves(['received', 'assigned', 'inProgress', 'awaitingApproval'],
               'assigned', ['departmentId'])
           && can('assignTickets')
           && exists(/databases/$(database)/documents/departments/$(request.resource.data.departmentId))
-          && recordedAs('assigned');
+          && logged('assigned');
       }
 
       function validStart() {
         return moves(['assigned'], 'inProgress', [])
           && can('workOnTasks')
-          && recordedAs('started');
+          && logged('started');
       }
 
       function validSubmission() {
@@ -237,7 +241,7 @@ service cloud.firestore {
           && (request.resource.data.hasAfterPhoto == resource.data.hasAfterPhoto
             || (request.resource.data.hasAfterPhoto == true
               && existsAfter(/databases/$(database)/documents/report_photos/$(reportId + '_after'))))
-          && recordedAs('submitted');
+          && logged('submitted');
       }
 
       function validApproval() {
@@ -245,13 +249,13 @@ service cloud.firestore {
           && can('reviewTickets')
           && request.resource.data.completedAt == request.time
           && validText(request.resource.data.resolutionNote, 0, 1000)
-          && recordedAs('approved');
+          && logged('approved');
       }
 
       function validReturn() {
         return moves(['awaitingApproval'], 'assigned', [])
           && can('reviewTickets')
-          && recordedAs('returned');
+          && logged('returned');
       }
 
       // Destek ve beğeni sayacı, yalnızca kişinin kendi tepki belgesi aynı
@@ -284,7 +288,7 @@ service cloud.firestore {
       allow read: if true;
       allow create: if can('createRequests')
         && validNewReport()
-        && recordedAs('received');
+        && logged('received');
       allow update: if request.resource.data.lastActivityId != resource.data.lastActivityId
         ? staffSees(resource.data.departmentId) && validStep()
         : can('supportReports') && validReaction();
@@ -330,6 +334,141 @@ service cloud.firestore {
       allow delete: if false;
     }
 
+    // Vefat bildirimleri: bildirim gönderildiği anda herkese açık vefat
+    // ilanıdır; bu yüzden belgede bildirenin adı ya da telefonu bulunmaz (alan
+    // listesi bunu da garanti eder). Programı ve mezar yerini yalnızca
+    // bildiren vatandaş ekler; onay adımı yoktur.
+    match /death_notices/{noticeId} {
+      function gravePath() {
+        return /databases/$(database)/documents/graves/$(noticeId);
+      }
+
+      function owns() {
+        return can('createRequests') && resource.data.ownerId == request.auth.uid;
+      }
+
+      // Namaz, cami ve defin yeri birlikte girilir; mezarlığın adı ve yeri
+      // `cemeteries` belgesindekiyle aynıdır.
+      function validPlan(data) {
+        let cemetery = get(/databases/$(database)/documents/cemeteries/$(data.cemeteryId)).data;
+        return data.ceremonyAt is timestamp
+          && data.ceremonyAt > data.createdAt - duration.value(1, 'd')
+          && data.ceremonyAt < request.time + duration.value(32, 'd')
+          && data.listedAt == data.ceremonyAt
+          && data.prayer in ['Sabah', 'Öğle', 'Cuma', 'İkindi', 'Akşam', 'Yatsı']
+          && validText(data.mosque, 2, 120)
+          && data.cemetery == cemetery.name
+          && data.cemeteryLocation == cemetery.location;
+      }
+
+      // Program henüz belli değilse alanlar boş kalır; ilan, bildirildiği
+      // günle listelenir.
+      function noPlan(data) {
+        return data.ceremonyAt == null
+          && data.listedAt == data.createdAt
+          && data.prayer == ''
+          && data.mosque == ''
+          && data.cemeteryId == null
+          && data.cemetery == ''
+          && data.cemeteryLocation == null;
+      }
+
+      function validNewNotice() {
+        let data = request.resource.data;
+        return hasExactly(data, ['ownerId', 'name', 'ceremonyAt', 'prayer',
+              'mosque', 'cemeteryId', 'cemetery', 'cemeteryLocation',
+              'condolence', 'graveLocation', 'listedAt', 'createdAt', 'updatedAt'])
+          && data.ownerId == request.auth.uid
+          && validText(data.name, 2, 80)
+          && validText(data.condolence, 0, 200)
+          && data.graveLocation == null
+          && data.createdAt == request.time
+          && data.updatedAt == request.time
+          && (data.ceremonyAt == null ? noPlan(data) : validPlan(data));
+      }
+
+      function changesOnly(fields) {
+        return request.resource.data.diff(resource.data).affectedKeys()
+                 .hasOnly(['updatedAt'].concat(fields))
+          && request.resource.data.updatedAt == request.time;
+      }
+
+      // Program, mezar yeri kaydedilene kadar eklenir ya da değiştirilir.
+      function savesPlan() {
+        return changesOnly(['ceremonyAt', 'prayer', 'mosque', 'cemeteryId',
+              'cemetery', 'cemeteryLocation', 'condolence', 'listedAt'])
+          && resource.data.graveLocation == null
+          && validText(request.resource.data.condolence, 0, 200)
+          && validPlan(request.resource.data);
+      }
+
+      // Mezar yeri, cenaze gününden itibaren ve seçilen mezarlığın içinde
+      // işaretlenir; aranabilir mezar kaydı aynı işlemde yazılır. Uygulamadaki
+      // sınır 3 km'dir, buradaki fazlalık hesap farkı içindir.
+      function savesGrave() {
+        let data = request.resource.data;
+        return changesOnly(['graveLocation'])
+          && data.ceremonyAt != null
+          && request.time > data.ceremonyAt - duration.value(1, 'd')
+          && data.graveLocation is latlng
+          && data.graveLocation.distance(data.cemeteryLocation) <= 3100
+          && getAfter(gravePath()).data.location == data.graveLocation;
+      }
+
+      allow get: if true;
+      allow list: if request.query.limit <= 100;
+      allow create: if can('createRequests') && validNewNotice();
+      allow update: if owns()
+        && (request.resource.data.graveLocation == null ? savesPlan() : savesGrave());
+      // İlanı bildiren vatandaş, yanlış ya da uygunsuz ilanı Sistem Yöneticisi
+      // kaldırır; mezar kaydı da aynı işlemde silinir.
+      allow delete: if (owns() || isActiveAdmin()) && !existsAfter(gravePath());
+    }
+
+    // Mezarlıklar şehir verisidir; herkes okur, uygulamadan değiştirilemez.
+    match /cemeteries/{cemeteryId} {
+      allow read: if true;
+      allow write: if false;
+    }
+
+    // Mezar kayıtlarını herkes arar; tamamı tek sorguda indirilemez. Kaydı
+    // yalnızca vefatı bildiren kişi, ilanıyla aynı işlemde ve oradaki
+    // bilgilerle yazar; ilan kaldırılınca kayıt da silinir. Belediyenin hazır
+    // kayıtlarının ilanı olmadığından uygulamadan değiştirilemezler.
+    match /graves/{graveId} {
+      function noticePath() {
+        return /databases/$(database)/documents/death_notices/$(graveId);
+      }
+
+      function mirrorsNotice() {
+        let grave = request.resource.data;
+        let notice = getAfter(noticePath()).data;
+        return hasExactly(grave, ['name', 'cemeteryId', 'cemetery', 'location',
+              'burialDate', 'searchKeys'])
+          && notice.ownerId == request.auth.uid
+          && notice.updatedAt == request.time
+          && grave.location is latlng
+          && grave.location == notice.graveLocation
+          && grave.name == notice.name
+          && grave.cemeteryId == notice.cemeteryId
+          && grave.cemetery == notice.cemetery
+          && grave.burialDate == notice.ceremonyAt
+          && grave.searchKeys is list
+          && grave.searchKeys.size() > 0
+          && grave.searchKeys.size() <= 150;
+      }
+
+      allow get: if true;
+      allow list: if request.query.limit <= 50;
+      allow create, update: if can('createRequests') && mirrorsNotice();
+      // Yalnızca ilanıyla birlikte silinir; şehrin hazır kayıtları silinemez.
+      allow delete: if exists(noticePath())
+        && !existsAfter(noticePath())
+        && (isActiveAdmin()
+          || (can('createRequests')
+            && get(noticePath()).data.ownerId == request.auth.uid));
+    }
+
     // Destek ve beğeniler. Belge kimliği kişiyi içerdiğinden herkes her
     // tepkiyi bir kez verebilir; başkasının tepkisi görülemez.
     match /report_supports/{supportId} {
@@ -371,8 +510,8 @@ service cloud.firestore {
     }
 
     // İşlem geçmişi: kim, ne zaman, ne yaptı. Değiştirilemez ve silinemez.
-    // Kayıt, ancak bildirimin son işlemi olarak aynı anda yazılabilir; yetki
-    // denetimi `reports` kuralındadır. Notları yalnızca personel görür.
+    // Kayıt, ancak talebin son işlemi olarak aynı anda yazılabilir; yetki
+    // denetimi `reports` kurallarındadır. Notları yalnızca personel görür.
     match /ticket_activities/{activityId} {
       allow read: if staffSees(resource.data.departmentId);
       allow create: if signedIn()
@@ -390,7 +529,7 @@ service cloud.firestore {
     }
 
     // Vatandaşa giden bildirimler. Personelin işlem kaydıyla aynı kimliği
-    // taşır ve yalnızca bildirimin sahibine yazılabilir.
+    // taşır ve yalnızca talebin sahibine yazılabilir.
     match /notifications/{notificationId} {
       function announcesOwnAction() {
         let data = request.resource.data;

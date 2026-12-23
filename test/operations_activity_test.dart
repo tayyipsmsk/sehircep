@@ -1,21 +1,10 @@
 import 'package:flutter_test/flutter_test.dart';
-import 'package:sehircep/providers/funeral_requests_store.dart';
-import 'package:sehircep/screens/funeral/funeral_services.dart';
 import 'package:sehircep/providers/operations_store.dart';
 import 'package:sehircep/repositories/report_repository.dart';
 
 import 'support/fake_backend.dart';
 
 void main() {
-  setUp(() {
-    clearFuneralRequests();
-    OperationsStore.instance.reset();
-  });
-  tearDown(() {
-    clearFuneralRequests();
-    OperationsStore.instance.reset();
-  });
-
   test('Yeni işlem geçmişi son hareketleri en yeni önce tutar', () async {
     final store = OperationsStore.instance;
     final before = store.activities.length;
@@ -23,17 +12,45 @@ void main() {
     expect(await store.start('demo-infrastructure-2'), isNull);
     expect(await store.submitForApproval('demo-infrastructure-2', 'Örnek işlem notu'), isNull);
     expect(await store.approve('demo-infrastructure-2'), isNull);
-    expect(await store.assign('demo-funeral-1', 'Cenaze Hizmetleri'), isNull);
+    expect(await store.start('demo-infrastructure-1'), isNull);
     final activities = store.activities;
     expect(activities.length, before + 5);
-    expect(activities.first.ticketId, 'demo-funeral-1');
+    expect(activities.first.ticketId, 'demo-infrastructure-1');
+    expect(activities.first.label, 'Saha çalışması başlatıldı');
     expect(activities[1].ticketId, 'demo-infrastructure-2');
-    expect(activities.first.isSample, isTrue);
-    expect(activities[1].isSample, isFalse);
     expect(activities.first.time.isBefore(activities[1].time), isFalse);
   });
 
-  test('Vatandaş talep alanları ve gerçek kaynak işareti korunur', () async {
+  test('Son İşlemler her talebi bir kez, son işlemiyle gösterir', () async {
+    final store = OperationsStore.instance;
+    const id = 'demo-infrastructure-2';
+    expect(await store.assign(id, 'Fen İşleri'), isNull);
+    expect(await store.start(id), isNull);
+    expect(store.activities.where((a) => a.ticketId == id), hasLength(3));
+
+    final recent = store.recentActivities(store.tickets, limit: 100);
+    expect(recent.map((a) => a.ticketId).toSet(), hasLength(recent.length));
+    expect(recent.first.ticketId, id);
+    expect(recent.first.label, 'Saha çalışması başlatıldı');
+    expect(store.recentActivities(store.tickets, limit: 2), hasLength(2));
+    expect(store.recentActivities(const []), isEmpty);
+  });
+
+  test('Aynı birime yeniden atama kayıt oluşturmaz', () async {
+    final store = OperationsStore.instance;
+    const id = 'demo-infrastructure-2';
+    expect(await store.assign(id, 'Fen İşleri'), isNull);
+    final before = store.activities.length;
+    expect(
+      await store.assign(id, 'Fen İşleri'),
+      'Talep zaten Fen İşleri biriminde.',
+    );
+    expect(store.activities.length, before);
+    expect(await store.assign(id, 'Veteriner İşleri'), isNull);
+    expect(store.activities.length, before + 1);
+  });
+
+  test('Vatandaşın formda girdiği alanlar personele ulaşır', () async {
     final store = OperationsStore.instance;
     final before = store.activities.length;
     final id = await FakeBackend.reports.create(ReportDraft(
@@ -50,28 +67,5 @@ void main() {
     expect(infra.previousReportTitle, 'Önceki örnek bildirim');
     expect(store.activities.length, before + 1);
     expect(store.activities.first.ticketId, infra.id);
-    expect(store.activities.first.isSample, isFalse);
-
-    addFuneralRequest(FuneralRequest(
-      id: 'test-funeral', ownerId: 'citizen-vatandas@demo.com', deceasedName: 'Örnek kişi', relationship: 'Kardeşi',
-      locationType: 'Ev Adresi', locationAddress: 'Örnek 2',
-      services: const ['Cenaze nakil aracı', 'Taziye çadırı & sandalyesi'],
-      applicantName: 'Örnek başvuran', phone: '00000000000', notes: 'Örnek zaman notu',
-      tentAddress: 'Örnek çadır adresi', tentDetails: 'Örnek alan',
-      createdAt: DateTime.now().add(const Duration(seconds: 1)),
-    ));
-    final funeral = store.tickets.firstWhere((t) => !t.isSample && t.kind == OperationKind.funeral);
-    expect(funeral.deceasedName, 'Örnek kişi');
-    expect(funeral.relationship, 'Kardeşi');
-    expect(funeral.locationType, 'Ev Adresi');
-    expect(funeral.address, 'Örnek 2');
-    expect(funeral.services, hasLength(2));
-    expect(funeral.contactName, 'Örnek başvuran');
-    expect(funeral.contactPhone, '00000000000');
-    expect(funeral.description, 'Örnek zaman notu');
-    expect(funeral.tentAddress, 'Örnek çadır adresi');
-    expect(funeral.tentDetails, 'Örnek alan');
-    expect(store.activities.first.ticketId, funeral.id);
-    expect(store.activities.first.isSample, isFalse);
   });
 }

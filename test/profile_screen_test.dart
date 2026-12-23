@@ -173,7 +173,7 @@ void main() {
   testWidgets('Yardım araması Türkçe harf farkını önemsemez', (tester) async {
     useNarrowPhone(tester);
     await tester.pumpWidget(const MaterialApp(home: HelpSupportScreen()));
-    expect(find.byType(ExpansionTile), findsNWidgets(6));
+    expect(find.byType(ExpansionTile), findsNWidgets(7));
 
     await tester.enterText(find.byType(TextField), 'ulasim kartimi');
     await tester.pump();
@@ -186,7 +186,7 @@ void main() {
 
     await tester.tap(find.byTooltip('Aramayı temizle'));
     await tester.pump();
-    expect(find.byType(ExpansionTile), findsNWidgets(6));
+    expect(find.byType(ExpansionTile), findsNWidgets(7));
     await tester.scrollUntilVisible(
       find.text('E-posta Gönder'),
       200,

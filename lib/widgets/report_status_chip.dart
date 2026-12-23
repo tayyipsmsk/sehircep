@@ -2,11 +2,13 @@ import 'package:flutter/material.dart';
 
 import 'package:sehircep/core/theme/app_brand.dart';
 
-/// Arıza bildirimi durumlarının ortak renkleri; harita, İşlemlerim ve
-/// ayrıntı ekranında aynı durum aynı renkte görünür.
+/// Arıza ve vefat bildirimi durumlarının ortak renkleri; harita,
+/// İşlemlerim ve ayrıntı ekranında aynı durum aynı renkte görünür.
 Color reportStatusColor(String status) => switch (status) {
-  'Çözüldü' => const Color(0xFF398B61),
-  'İnceleniyor' || 'Saha ekibine atandı' => const Color(0xFFB07A00),
+  'Çözüldü' || 'Mezar Yeri Kayıtlı' => const Color(0xFF398B61),
+  'İnceleniyor' ||
+  'Saha ekibine atandı' ||
+  'Program Bekleniyor' => const Color(0xFFB07A00),
   'Açık' => const Color(0xFFC44843),
   _ => AppBrand.primary,
 };

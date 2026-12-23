@@ -4,6 +4,8 @@ import 'package:sehircep/models/profile_details.dart';
 import 'package:sehircep/providers/access_control.dart';
 import 'package:sehircep/providers/operations_store.dart';
 import 'package:sehircep/providers/organization_store.dart';
+import 'package:sehircep/repositories/cemetery_repository.dart';
+import 'package:sehircep/repositories/death_notice_repository.dart';
 import 'package:sehircep/repositories/notification_repository.dart';
 import 'package:sehircep/repositories/organization_repository.dart';
 import 'package:sehircep/repositories/report_photo_repository.dart';
@@ -12,11 +14,15 @@ import 'package:sehircep/repositories/user_repository.dart';
 import 'package:sehircep/services/auth_service.dart';
 import 'package:sehircep/services/directions_service.dart';
 import 'package:sehircep/services/location_service.dart';
+import 'package:sehircep/services/phone_service.dart';
 import 'package:sehircep/services/photo_service.dart';
+import 'package:sehircep/services/share_service.dart';
 import 'package:sehircep/widgets/city_map.dart';
 
+import 'fake_death_notices.dart';
 import 'fake_reports.dart';
 
+export 'fake_death_notices.dart';
 export 'fake_reports.dart';
 
 /// Testlerde Firebase ve telefonun kamera, konum gibi özellikleri yerine
@@ -29,12 +35,16 @@ class FakeBackend {
   static final users = FakeUserRepository();
   static final organization = FakeOrganizationRepository();
   static final reports = FakeReportRepository();
+  static final cemeteries = FakeCemeteryRepository();
+  static final notices = FakeDeathNoticeRepository(cemeteries);
   static final location = FakeLocationService();
   static final photoPicker = FakePhotoService();
   static final directions = FakeDirectionsService();
+  static final share = FakeShareService();
+  static final phone = FakePhoneService();
 
   /// Her testten önce çağrılır: kullanıcılar, birimler, yetkiler, hesaplar ve
-  /// bildirimler başlangıç hâline döner. Personel ekranları giriş yapılmadan
+  /// talepler başlangıç hâline döner. Personel ekranları giriş yapılmadan
   /// da denenebilsin diye talepler Sistem Yöneticisi yetkisiyle izlenir.
   static void install() {
     AccessControl.instance.reset();
@@ -47,12 +57,20 @@ class FakeBackend {
     OrganizationRepository.instance = organization;
 
     reports.reset();
+    notices.reset();
+    cemeteries.reset();
+    share.reset();
+    phone.reset();
     location.reset();
     photoPicker.reset();
     directions.reset();
     ReportRepository.instance = reports;
     ReportPhotoRepository.instance = reports.photos;
     NotificationRepository.instance = reports.notifications;
+    DeathNoticeRepository.instance = notices;
+    CemeteryRepository.instance = cemeteries;
+    ShareService.instance = share;
+    PhoneService.instance = phone;
     LocationService.instance = location;
     PhotoService.instance = photoPicker;
     DirectionsService.instance = directions;

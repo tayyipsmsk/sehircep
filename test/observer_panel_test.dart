@@ -8,7 +8,6 @@ import 'package:sehircep/screens/observer/observer_panel.dart';
 
 void main() {
   setUp(() {
-    OperationsStore.instance.reset();
     AccessControl.instance.reset();
     OrganizationStore.instance.reset();
   });
@@ -107,14 +106,13 @@ void main() {
     tester,
   ) async {
     await launch(tester);
-    expect(valueIn('observer-stage-received', '2'), findsOneWidget);
+    expect(valueIn('observer-stage-received', '1'), findsOneWidget);
     expect(valueIn('observer-stage-assigned', '1'), findsOneWidget);
     expect(valueIn('observer-stage-in-progress', '3'), findsOneWidget);
     expect(valueIn('observer-stage-approval', '0'), findsOneWidget);
     await tapKey(tester, 'observer-stage-received');
     expect(find.widgetWithText(AppBar, 'Atama Bekliyor'), findsOneWidget);
     expect(find.text('Kırık kaldırım taşı'), findsOneWidget);
-    expect(find.text('Cenaze ve defin hizmeti'), findsOneWidget);
     expect(find.text('Sokak lambası çalışmıyor'), findsNothing);
   });
 
@@ -138,9 +136,9 @@ void main() {
       findsOneWidget,
     );
     expect(valueIn('report-status', '${total()} talep'), findsOneWidget);
-    expect(valueIn('report-status-received', '2'), findsOneWidget);
-    expect(valueIn('report-status-received', '%33'), findsOneWidget);
-    expect(valueIn('report-status-inProgress', '%50'), findsOneWidget);
+    expect(valueIn('report-status-received', '1'), findsOneWidget);
+    expect(valueIn('report-status-received', '%20'), findsOneWidget);
+    expect(valueIn('report-status-inProgress', '%60'), findsOneWidget);
     expect(valueIn('report-status-completed', '0'), findsOneWidget);
     await tapKey(tester, 'report-status-inProgress');
     expect(find.widgetWithText(AppBar, 'İşlemde'), findsOneWidget);
@@ -183,7 +181,7 @@ void main() {
     await tester.pageBack();
     await tester.pumpAndSettle();
     expect(valueIn('report-category-Yol & Kaldırım', '2'), findsOneWidget);
-    expect(valueIn('report-categories', '5 kategori'), findsOneWidget);
+    expect(valueIn('report-categories', '4 kategori'), findsOneWidget);
   });
 
   testWidgets('Talepler salt okunurdur; detayda işlem düğmesi yoktur', (
@@ -202,7 +200,6 @@ void main() {
       find.text('Tüm birimlerdeki talepler · yalnızca görüntüleme'),
       findsOneWidget,
     );
-    expect(find.byType(ChoiceChip), findsNWidgets(3));
     expect(find.text('${total()} talep'), findsOneWidget);
     await tester.tap(find.text('Kırık kaldırım taşı'));
     await tester.pumpAndSettle();

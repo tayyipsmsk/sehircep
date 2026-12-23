@@ -30,20 +30,15 @@ Color operationStatusColor(OperationStatus status) => switch (status) {
   OperationStatus.completed => const Color(0xFF267B58),
 };
 
-/// Talep türüne ve kategorisine göre ikon.
-IconData operationIcon(OperationTicket ticket) {
-  if (ticket.kind == OperationKind.funeral) {
-    return Icons.volunteer_activism_outlined;
-  }
-  return switch (ticket.category) {
-    'Aydınlatma' => Icons.lightbulb_outline_rounded,
-    'Çöp & Temizlik' => Icons.delete_outline_rounded,
-    'Su & Kanal' => Icons.water_drop_outlined,
-    'Park & Bahçe' => Icons.park_outlined,
-    'Sokak Hayvanı' => Icons.pets_outlined,
-    _ => Icons.construction_outlined,
-  };
-}
+/// Talebin kategorisine göre ikon.
+IconData operationIcon(OperationTicket ticket) => switch (ticket.category) {
+  'Aydınlatma' => Icons.lightbulb_outline_rounded,
+  'Çöp & Temizlik' => Icons.delete_outline_rounded,
+  'Su & Kanal' => Icons.water_drop_outlined,
+  'Park & Bahçe' => Icons.park_outlined,
+  'Sokak Hayvanı' => Icons.pets_outlined,
+  _ => Icons.construction_outlined,
+};
 
 /// "01.01.2026 · 09.00" biçiminde tarih ve saat.
 String operationDate(DateTime date) =>
@@ -77,30 +72,6 @@ class OperationStatusBadge extends StatelessWidget {
       ),
     );
   }
-}
-
-/// Örnek kayıtları belirten küçük etiket.
-class OperationSampleTag extends StatelessWidget {
-  const OperationSampleTag({super.key, this.label = 'Örnek'});
-
-  final String label;
-
-  @override
-  Widget build(BuildContext context) => Container(
-    padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
-    decoration: BoxDecoration(
-      color: AppBrand.softTint,
-      borderRadius: BorderRadius.circular(20),
-    ),
-    child: Text(
-      label,
-      style: const TextStyle(
-        color: AppBrand.primaryDark,
-        fontSize: 10.5,
-        fontWeight: FontWeight.w700,
-      ),
-    ),
-  );
 }
 
 /// Beyaz, ince kenarlı ve dokunulabilir kart.
@@ -182,28 +153,14 @@ class OperationActivityCard extends StatelessWidget {
                 Row(
                   children: [
                     Expanded(
-                      // Çok dar alanda (küçük ekran, büyük yazı) "Örnek"
-                      // etiketi gizlenir; işlem adı kalan yerin tamamını alır.
-                      child: LayoutBuilder(
-                        builder: (context, box) => Row(
-                          children: [
-                            Flexible(
-                              child: Text(
-                                activity.label,
-                                maxLines: 1,
-                                overflow: TextOverflow.ellipsis,
-                                style: const TextStyle(
-                                  color: AppBrand.primary,
-                                  fontWeight: FontWeight.w700,
-                                  fontSize: 12,
-                                ),
-                              ),
-                            ),
-                            if (activity.isSample && box.maxWidth >= 120) ...[
-                              const SizedBox(width: 6),
-                              const OperationSampleTag(),
-                            ],
-                          ],
+                      child: Text(
+                        activity.label,
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
+                        style: const TextStyle(
+                          color: AppBrand.primary,
+                          fontWeight: FontWeight.w700,
+                          fontSize: 12,
                         ),
                       ),
                     ),
@@ -252,91 +209,32 @@ class OperationActivityCard extends StatelessWidget {
   }
 }
 
-/// Talebin türüne göre detay satırları (konum, açıklama, cenaze bilgileri).
-List<Widget> operationDetailLines(OperationTicket ticket) {
-  final funeral = ticket.kind == OperationKind.funeral;
-  return [
-    if (funeral)
-      OperationInfoLine(
-        icon: Icons.confirmation_number_outlined,
-        label: 'Talep kodu',
-        value: ticket.id.startsWith('funeral-')
-            ? ticket.id.substring('funeral-'.length)
-            : ticket.id,
-      ),
+/// Arıza bildiriminin detay satırları.
+List<Widget> operationDetailLines(OperationTicket ticket) => [
+  OperationInfoLine(
+    icon: Icons.location_on_outlined,
+    label: 'Konum',
+    value: ticket.address,
+  ),
+  OperationInfoLine(
+    icon: Icons.description_outlined,
+    label: 'Açıklama',
+    value: ticket.description.isEmpty
+        ? 'Açıklama eklenmemiş.'
+        : ticket.description,
+  ),
+  OperationInfoLine(
+    icon: Icons.calendar_today_outlined,
+    label: 'Oluşturulma',
+    value: operationDate(ticket.createdAt),
+  ),
+  if (ticket.previousReportTitle?.trim().isNotEmpty == true)
     OperationInfoLine(
-      icon: Icons.location_on_outlined,
-      label: 'Konum',
-      value: ticket.address,
+      icon: Icons.history_rounded,
+      label: 'Önceki bildirim',
+      value: ticket.previousReportTitle!,
     ),
-    OperationInfoLine(
-      icon: Icons.description_outlined,
-      label: 'Açıklama',
-      value: ticket.description.isEmpty
-          ? 'Açıklama eklenmemiş.'
-          : ticket.description,
-    ),
-    OperationInfoLine(
-      icon: Icons.calendar_today_outlined,
-      label: 'Oluşturulma',
-      value: operationDate(ticket.createdAt),
-    ),
-    if (!funeral && ticket.previousReportTitle?.trim().isNotEmpty == true)
-      OperationInfoLine(
-        icon: Icons.history_rounded,
-        label: 'Önceki bildirim',
-        value: ticket.previousReportTitle!,
-      ),
-    if (ticket.services.isNotEmpty)
-      OperationInfoLine(
-        icon: Icons.checklist_rounded,
-        label: 'Talep edilen hizmetler',
-        value: ticket.services.join(' · '),
-      ),
-    if (funeral && ticket.deceasedName.isNotEmpty)
-      OperationInfoLine(
-        icon: Icons.person_outline,
-        label: 'Vefat eden kişi',
-        value: ticket.deceasedName,
-      ),
-    if (funeral && ticket.relationship.isNotEmpty)
-      OperationInfoLine(
-        icon: Icons.family_restroom_outlined,
-        label: 'Yakınlık derecesi',
-        value: ticket.relationship,
-      ),
-    if (funeral && ticket.locationType.isNotEmpty)
-      OperationInfoLine(
-        icon: Icons.home_work_outlined,
-        label: 'Bulunduğu yer',
-        value: ticket.locationType,
-      ),
-    if (funeral && ticket.tentAddress.isNotEmpty)
-      OperationInfoLine(
-        icon: Icons.location_city_outlined,
-        label: 'Taziye çadırı adresi',
-        value: ticket.tentAddress,
-      ),
-    if (funeral && ticket.tentDetails.isNotEmpty)
-      OperationInfoLine(
-        icon: Icons.event_seat_outlined,
-        label: 'Çadır / sandalye bilgisi',
-        value: ticket.tentDetails,
-      ),
-    if (funeral && ticket.contactName.isNotEmpty)
-      OperationInfoLine(
-        icon: Icons.person_outline,
-        label: 'Başvuran',
-        value: ticket.contactName,
-      ),
-    if (funeral && ticket.contactPhone.isNotEmpty)
-      OperationInfoLine(
-        icon: Icons.phone_outlined,
-        label: 'İletişim',
-        value: ticket.contactPhone,
-      ),
-  ];
-}
+];
 
 /// Bildirimin fotoğrafları ve haritadaki yeri; saha ekibi buradan yol
 /// tarifi alır.
@@ -403,7 +301,6 @@ class OperationTicketHeader extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final funeral = ticket.kind == OperationKind.funeral;
     return AppPanel(
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
@@ -426,7 +323,7 @@ class OperationTicketHeader extends StatelessWidget {
                     ),
                     const SizedBox(height: 2),
                     Text(
-                      funeral ? 'Cenaze & Defin Talebi' : ticket.category,
+                      ticket.category,
                       style: const TextStyle(
                         color: AppBrand.muted,
                         fontSize: 13,
@@ -438,15 +335,7 @@ class OperationTicketHeader extends StatelessWidget {
             ],
           ),
           const SizedBox(height: 12),
-          Wrap(
-            spacing: 8,
-            runSpacing: 8,
-            children: [
-              OperationStatusBadge(ticket.status),
-              if (ticket.isSample)
-                const OperationSampleTag(label: 'Örnek kayıt'),
-            ],
-          ),
+          OperationStatusBadge(ticket.status),
         ],
       ),
     );
@@ -744,10 +633,6 @@ class OperationActionBar extends StatelessWidget {
     ),
   );
 }
-
-/// Cenaze talepleri Firestore'a taşınana kadar gösterilen açıklama.
-const funeralSessionNote =
-    'Cenaze talebindeki değişiklikler şimdilik yalnızca bu oturumda saklanır.';
 
 /// Alt işlem çubuğundaki dolu veya çerçeveli düğme.
 class OperationActionButton extends StatelessWidget {

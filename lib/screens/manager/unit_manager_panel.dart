@@ -108,11 +108,7 @@ class _UnitHome extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final store = OperationsStore.instance;
-    final ids = {for (final t in tickets) t.id};
-    final recent = store.activities
-        .where((a) => ids.contains(a.ticketId))
-        .take(5)
-        .toList();
+    final recent = store.recentActivities(tickets);
     final media = MediaQuery.of(context);
     // Kısa ekranda ya da büyük yazıda sayfanın tamamı kayar; normalde
     // üst bölüm sabit kalır, yalnızca son işlemler kendi alanında kayar.

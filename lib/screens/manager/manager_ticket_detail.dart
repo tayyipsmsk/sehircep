@@ -236,10 +236,11 @@ class _ManagerTicketDetailState extends State<ManagerTicketDetail> {
           !user.can(Permission.assignTickets) &&
           !user.can(Permission.reviewTickets);
       final actions = <Widget>[
-        if (!readOnly &&
-            canAssign &&
+        // Atanabilecek başka birim yoksa "Ekibi Değiştir" gösterilmez.
+        if (canAssign &&
             (ticket.status == OperationStatus.received ||
-                ticket.status == OperationStatus.assigned))
+                ticket.status == OperationStatus.assigned) &&
+            _teams.any((team) => team != ticket.assignedTeam))
           OperationActionButton.filled(
             icon: Icons.group_add_outlined,
             label: ticket.status == OperationStatus.assigned
@@ -288,10 +289,8 @@ class _ManagerTicketDetailState extends State<ManagerTicketDetail> {
                     title: 'Talep Bilgileri',
                     children: operationDetailLines(ticket),
                   ),
-                  if (ticket.kind == OperationKind.infrastructure) ...[
-                    const SizedBox(height: 12),
-                    OperationMediaSection(ticket: ticket),
-                  ],
+                  const SizedBox(height: 12),
+                  OperationMediaSection(ticket: ticket),
                   const SizedBox(height: 12),
                   OperationSection(
                     title: 'Ekip ve Süreç',
@@ -325,10 +324,6 @@ class _ManagerTicketDetailState extends State<ManagerTicketDetail> {
                     const SampleNote(
                       'Onayladığınızda ekip notu ve çalışma fotoğrafı vatandaşa gösterilir.',
                     ),
-                  ],
-                  if (ticket.kind == OperationKind.funeral) ...[
-                    const SizedBox(height: 14),
-                    const SampleNote(funeralSessionNote),
                   ],
                 ],
               ),

@@ -1,20 +1,12 @@
 import 'package:flutter_test/flutter_test.dart';
 import 'package:sehircep/core/access/access_rules.dart';
 import 'package:sehircep/core/demo_accounts.dart';
-import 'package:sehircep/models/funeral_request.dart';
-import 'package:sehircep/providers/funeral_requests_store.dart';
 import 'package:sehircep/providers/operations_store.dart';
 import 'package:sehircep/repositories/report_repository.dart';
 
 import 'support/fake_backend.dart';
 
 void main() {
-  setUp(() {
-    clearFuneralRequests();
-    OperationsStore.instance.reset();
-  });
-  tearDown(clearFuneralRequests);
-
   final store = OperationsStore.instance;
   AppUser account(String id) => demoAccounts.firstWhere((u) => u.id == id);
 
@@ -114,8 +106,7 @@ void main() {
       await pumpEventQueue();
       expect(store.loading, isFalse);
       return {
-        for (final ticket in store.tickets)
-          if (ticket.kind == OperationKind.infrastructure) ticket.department,
+        for (final ticket in store.tickets) ticket.department,
       };
     }
 
@@ -124,9 +115,9 @@ void main() {
     expect((await departmentsOf('u-observer')).length, 4);
     store.connect(account('u-citizen'));
     await pumpEventQueue();
-    expect(store.tickets.where((t) => !t.isSample), isEmpty);
+    expect(store.tickets, isEmpty);
     store.disconnect();
-    expect(store.activities.every((a) => a.isSample), isTrue);
+    expect(store.activities, isEmpty);
   });
 
   test('Okuma hatası bildirilir, tekrar denenince talepler gelir', () async {
@@ -139,31 +130,5 @@ void main() {
     await pumpEventQueue();
     expect(store.error, isNull);
     expect(store.ticketById('demo-pavement'), isNotNull);
-  });
-
-  test('Cenaze talebi personel tarafında görünür ve süreci ilerler', () async {
-    addFuneralRequest(
-      FuneralRequest(
-        id: 'test-1',
-        ownerId: 'u-citizen',
-        deceasedName: 'Örnek kişi',
-        relationship: 'Yakını',
-        locationType: 'Ev Adresi',
-        locationAddress: 'Örnek sokak',
-        services: const ['Cenaze nakil aracı'],
-        applicantName: 'Örnek başvuran',
-        phone: '00000000000',
-        notes: 'Örnek not',
-        tentAddress: '',
-        tentDetails: '',
-        createdAt: DateTime(2026, 11, 22),
-      ),
-    );
-    final funeral = store.ticketById('funeral-test-1')!;
-    expect(funeral.services, contains('Cenaze nakil aracı'));
-    expect(await store.assign(funeral.id, 'Cenaze Hizmetleri'), isNull);
-    expect(await store.start(funeral.id), isNull);
-    expect(store.ticketById(funeral.id)!.status, OperationStatus.inProgress);
-    expect(FakeBackend.reports.notifications.sent, isEmpty);
   });
 }

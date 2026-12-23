@@ -1,10 +1,10 @@
 import 'package:cloud_firestore/cloud_firestore.dart';
 
-import 'package:sehircep/core/app_failure.dart';
 import 'package:sehircep/models/report.dart';
 import 'package:sehircep/models/report_transition.dart';
 import 'package:sehircep/models/ticket_activity.dart';
 import 'package:sehircep/repositories/firestore_failures.dart';
+import 'package:sehircep/repositories/firestore_values.dart';
 import 'package:sehircep/repositories/report_photo_repository.dart';
 
 export 'package:sehircep/core/app_failure.dart';
@@ -73,15 +73,12 @@ class FirestoreReportRepository implements ReportRepository {
   static const _reportLimit = 500;
   static const _activityLimit = 300;
 
-  static const _saveFailed = 'İşlem kaydedilemedi. Lütfen tekrar deneyin.';
-  static const _loadFailed = 'Bilgiler yüklenemedi. Lütfen tekrar deneyin.';
-
   @override
   Future<List<ReportCategory>> fetchCategories() => guardFirestore(() async {
     final snapshot = await _db.collection('report_categories').get();
     return [for (final doc in snapshot.docs) _category(doc.id, doc.data())]
       ..sort((a, b) => a.order.compareTo(b.order));
-  }, fallback: _loadFailed);
+  }, fallback: loadFailed);
 
   @override
   Stream<List<Report>> watchAll() => _watch(
@@ -122,14 +119,14 @@ class FirestoreReportRepository implements ReportRepository {
         for (final doc in snapshot.docs) reportFromDocument(doc.id, doc.data()),
       ].where((report) => !report.isResolved).toList();
     },
-    fallback: _loadFailed,
+    fallback: loadFailed,
   );
 
   @override
   Future<String> create(ReportDraft draft, {required String ownerId}) async {
     final report = _reports.doc();
     final activity = _activities.doc();
-    await _transaction((transaction) async {
+    await runWrite((transaction) async {
       final snapshot = await transaction.get(
         _db.collection('report_categories').doc(draft.categoryId),
       );
@@ -204,7 +201,7 @@ class FirestoreReportRepository implements ReportRepository {
     Reaction reaction, {
     required String userId,
     required bool on,
-  }) => _transaction((transaction) async {
+  }) => runWrite((transaction) async {
     final (:reportId, :kind) = reaction;
     final ref = _db
         .collection('report_supports')
@@ -248,9 +245,7 @@ class FirestoreReportRepository implements ReportRepository {
   }
 
   @override
-  Future<void> apply(ReportTransition change) => _transaction((
-    transaction,
-  ) async {
+  Future<void> apply(ReportTransition change) => runWrite((transaction) async {
     final ref = _reports.doc(change.reportId);
     final data = (await transaction.get(ref)).data();
     if (data == null) return 'Bildirim bulunamadı.';
@@ -306,21 +301,6 @@ class FirestoreReportRepository implements ReportRepository {
     return null;
   });
 
-  /// [action] kullanıcıya gösterilecek bir engel dönerse hiçbir şey yazılmaz
-  /// ve açıklama [AppFailure] olarak fırlatılır. İşlem internet olmadan
-  /// kaydedilmiş gibi görünmez; bağlantı yoksa hata verir.
-  Future<void> _transaction(
-    Future<String?> Function(Transaction transaction) action,
-  ) async {
-    final problem = await guardFirestore(
-      () => _db
-          .runTransaction(action, timeout: const Duration(seconds: 20))
-          .timeout(const Duration(seconds: 30)),
-      fallback: _saveFailed,
-    );
-    if (problem != null) throw AppFailure(problem);
-  }
-
   static ReportCategory _category(String id, Map<String, dynamic> data) =>
       ReportCategory(
         id: id,
@@ -360,13 +340,9 @@ class FirestoreReportRepository implements ReportRepository {
       );
 }
 
-/// Sunucu saati henüz yazılmamış belgede `null` olabilir.
-DateTime? dateOf(Object? value) => value is Timestamp ? value.toDate() : null;
-
 /// `reports` belgesini uygulama modeline çevirir. Bilinmeyen durum, işlem
 /// yapılmamış sayılır.
 Report reportFromDocument(String id, Map<String, dynamic> data) {
-  final location = data['location'];
   return Report(
     id: id,
     ownerId: (data['ownerId'] as String?) ?? '',
@@ -374,9 +350,7 @@ Report reportFromDocument(String id, Map<String, dynamic> data) {
     category: (data['category'] as String?) ?? '',
     title: (data['title'] as String?) ?? '',
     address: (data['address'] as String?) ?? '',
-    location: location is GeoPoint
-        ? LatLng(location.latitude, location.longitude)
-        : const LatLng(0, 0),
+    location: pointOf(data['location']),
     departmentId: (data['departmentId'] as String?) ?? '',
     note: (data['note'] as String?) ?? '',
     status: OperationStatus.values.firstWhere(

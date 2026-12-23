@@ -1,8 +1,10 @@
 // Başlangıç verisini yazar: birimler (`departments`), rol yetkileri (`roles`),
-// arıza kategorileri (`report_categories`) ve demo hesaplar (Authentication +
-// `users`). Tekrar çalıştırılabilir: var olan birim, rol ve kategori
-// belgelerine dokunulmaz (yöneticinin değişiklikleri korunur); demo hesabın şifresi, adı, rolü ve birimi demo değerlerine döner,
-// telefon, mahalle ve bildirim tercihleri korunur.
+// arıza kategorileri (`report_categories`), mezarlıklar (`cemeteries`), mezar
+// kayıtları (`graves`) ve demo hesaplar (Authentication + `users`). Tekrar
+// çalıştırılabilir: hesaplar dışındaki var olan belgelere dokunulmaz
+// (yöneticinin değişiklikleri korunur); demo hesabın şifresi, adı, rolü ve
+// birimi demo değerlerine döner, telefon, mahalle ve bildirim tercihleri
+// korunur.
 //
 // Yerel öykünücüde:
 //   firebase emulators:exec --only auth,firestore "npm --prefix tool/firebase run seed"
@@ -10,9 +12,10 @@
 //   GOOGLE_APPLICATION_CREDENTIALS=/yol/anahtar.json npm --prefix tool/firebase run seed
 import { initializeApp, applicationDefault } from 'firebase-admin/app';
 import { getAuth } from 'firebase-admin/auth';
-import { getFirestore, FieldValue } from 'firebase-admin/firestore';
+import { getFirestore, FieldValue, GeoPoint } from 'firebase-admin/firestore';
 
 import { departments, reportCategories, rolePermissions } from './base_data.mjs';
+import { cemeteries, graves } from './city_data.mjs';
 import { demoPassword, demoUsers } from './demo_users.mjs';
 
 const projectId = 'sehircep-app';
@@ -44,6 +47,12 @@ for (const [role, permissions] of Object.entries(rolePermissions)) {
 for (const { id, ...category } of reportCategories) {
   const added = await createIfMissing(`report_categories/${id}`, category);
   console.log(`${added ? '✓' : '·'} kategori ${category.name}`);
+}
+for (const [collection, label, places] of [['cemeteries', 'mezarlık', cemeteries], ['graves', 'mezar kaydı', graves]]) {
+  for (const { id, latitude, longitude, ...place } of places) {
+    const added = await createIfMissing(`${collection}/${id}`, { ...place, location: new GeoPoint(latitude, longitude) });
+    console.log(`${added ? '✓' : '·'} ${label} ${place.name}`);
+  }
 }
 
 for (const user of demoUsers) {

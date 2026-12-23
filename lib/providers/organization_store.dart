@@ -15,7 +15,6 @@ const _defaultDepartments = <String>[
   'Su ve Kanalizasyon',
   'Park ve Bahçeler',
   'Veteriner İşleri',
-  'Cenaze Hizmetleri',
 ];
 
 /// Birimler, rol yetkileri ve (Sistem Yöneticisi için) kullanıcılar.

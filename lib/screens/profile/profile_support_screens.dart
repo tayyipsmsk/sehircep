@@ -296,15 +296,19 @@ class _HelpSupportScreenState extends State<HelpSupportScreen> {
     ),
     (
       'Talebimin durumunu nasıl takip ederim?',
-      'Alt menüden İşlemlerim ekranını açın. Arıza bildirimleriniz ve cenaze talepleriniz ayrı sekmelerde, güncel durumlarıyla listelenir.',
+      'Alt menüden İşlemlerim ekranını açın. Arıza ve vefat bildirimleriniz ayrı sekmelerde, güncel durumlarıyla listelenir.',
     ),
     (
       'Giriş yapmadan neleri kullanabilirim?',
-      'Duyurular, harita, hatlar ve duraklar, vefat ilanları ve mezar yeri arama giriş yapmadan kullanılabilir. Arıza bildirimi, talep takibi ve ulaşım kartı için giriş yapmanız gerekir.',
+      'Duyurular, harita, hatlar ve duraklar, vefat ilanları ve mezar yeri arama giriş yapmadan kullanılabilir. Arıza ve vefat bildirimi, talep takibi ve ulaşım kartı için giriş yapmanız gerekir.',
     ),
     (
-      'Cenaze hizmeti için nasıl başvururum?',
-      'Menüden Cenaze, Defin & Vefat Hizmeti bölümünü açıp Cenaze ve Defin Talebi adımlarını izleyin. Acil durumlarda Cenaze Hizmetleri Hattı’nı arayabilirsiniz.',
+      'Bir vefatı nasıl bildiririm?',
+      'Menüden Cenaze, Defin & Vefat Hizmeti bölümünü açıp Vefat Bildir adımlarını izleyin; ilan hemen yayımlanır. Nakil aracı, taziye çadırı, masa ve sandalye için Cenaze Hizmetleri Hattı’nı arayın.',
+    ),
+    (
+      'Cenaze programını ve mezar yerini nasıl eklerim?',
+      'Cenaze Hizmetleri ekranının sonundaki Bildirdiğim Vefatlar bölümünden ilanınızı açın; İşlemlerim ekranında da bulunur. Program belli olunca Programı Ekle düğmesiyle ekleyin; cenaze gününden itibaren Mezar Yerini Kaydet düğmesiyle mezarı haritada işaretleyin.',
     ),
     (
       'Ulaşım kartımı nasıl eklerim?',

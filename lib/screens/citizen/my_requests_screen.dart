@@ -2,15 +2,15 @@ import 'package:flutter/material.dart';
 
 import 'package:sehircep/core/date_texts.dart';
 import 'package:sehircep/core/theme/app_brand.dart';
-import 'package:sehircep/providers/funeral_requests_store.dart';
 import 'package:sehircep/providers/live_data.dart';
 import 'package:sehircep/providers/session_store.dart';
+import 'package:sehircep/repositories/death_notice_repository.dart';
 import 'package:sehircep/repositories/report_repository.dart';
 import 'package:sehircep/screens/citizen/citizen_home.dart';
 import 'package:sehircep/screens/citizen/citizen_map.dart';
 import 'package:sehircep/screens/citizen/infrastructure_report.dart';
 import 'package:sehircep/screens/citizen/map_report_detail.dart';
-import 'package:sehircep/screens/funeral/funeral_request_detail.dart';
+import 'package:sehircep/screens/funeral/death_notice_detail.dart';
 import 'package:sehircep/screens/profile/profile_screen.dart';
 import 'package:sehircep/widgets/empty_state_view.dart';
 import 'package:sehircep/widgets/report_category_icon.dart';
@@ -19,14 +19,11 @@ import 'package:sehircep/widgets/state_views.dart';
 
 const _teal = AppBrand.primaryDark;
 
-/// Cenaze taleplerinin durumu; süreç takibi Cenaze adımında bağlanacak.
-const _receivedStatus = 'Alındı';
-
-/// Vatandaşın kendi arıza bildirimleri ve cenaze talepleri.
+/// Vatandaşın kendi arıza ve vefat bildirimleri.
 class MyRequestsScreen extends StatefulWidget {
   const MyRequestsScreen({super.key, this.initialTab = 0});
 
-  /// 0: arıza bildirimleri, 1: cenaze talepleri.
+  /// 0: arıza bildirimleri, 1: vefat bildirimleri.
   final int initialTab;
 
   @override
@@ -37,33 +34,28 @@ class _MyRequestsScreenState extends State<MyRequestsScreen> {
   /// `null`: tüm durumlar.
   ReportStage? _filter;
   LiveData<List<Report>>? _reports;
+  LiveData<List<DeathNotice>>? _notices;
 
   @override
   void initState() {
     super.initState();
     if (SessionStore.instance.user?.id case final userId?) {
       _reports = LiveData(() => ReportRepository.instance.watchOwned(userId));
+      _notices = LiveData(
+        () => DeathNoticeRepository.instance.watchOwned(userId),
+      );
     }
   }
 
   @override
   void dispose() {
     _reports?.dispose();
+    _notices?.dispose();
     super.dispose();
   }
 
   void _push(Widget page) =>
       Navigator.of(context).push(MaterialPageRoute<void>(builder: (_) => page));
-
-  /// Listeden yalnızca oturumdaki vatandaşın oluşturduğu talepler.
-  static List<T> _ownedBy<T>(List<T> all, String Function(T) ownerOf) {
-    final userId = SessionStore.instance.user?.id;
-    if (userId == null) return const [];
-    return [
-      for (final request in all)
-        if (ownerOf(request) == userId) request,
-    ];
-  }
 
   @override
   Widget build(BuildContext context) {
@@ -106,7 +98,7 @@ class _MyRequestsScreenState extends State<MyRequestsScreen> {
                 ),
                 tabs: const [
                   Tab(text: 'Arıza Bildirimleri'),
-                  Tab(text: 'Cenaze Talepleri'),
+                  Tab(text: 'Vefat Bildirimleri'),
                 ],
               ),
             ),
@@ -121,54 +113,13 @@ class _MyRequestsScreenState extends State<MyRequestsScreen> {
               )
             else
               const SizedBox.shrink(),
-            ValueListenableBuilder(
-              valueListenable: funeralRequests,
-              builder: (context, all, _) {
-                final requests = _ownedBy(all, (r) => r.ownerId);
-                if (requests.isEmpty) {
-                  return const Center(
-                    child: SingleChildScrollView(
-                      child: EmptyStateView(
-                        icon: Icons.volunteer_activism_outlined,
-                        title: 'Henüz cenaze talebiniz yok',
-                        message:
-                            'Cenaze hizmetleri menüsünden talep '
-                            'oluşturabilirsiniz.',
-                      ),
-                    ),
-                  );
-                }
-                return ListView.builder(
-                  padding: const EdgeInsets.fromLTRB(20, 16, 20, 24),
-                  itemCount: requests.length,
-                  itemBuilder: (context, index) {
-                    final request = requests[index];
-                    return _RequestListItem(
-                      icon: Icons.volunteer_activism_outlined,
-                      title: 'Cenaze ve defin talebi',
-                      subtitle:
-                          '${request.deceasedName} · '
-                          '${shortDate(request.createdAt)}',
-                      status: _receivedStatus,
-                      onTap: () => _push(
-                        FuneralRequestDetailScreen(
-                          title: request.deceasedName,
-                          code: request.id,
-                          date: request.createdAt,
-                          services: request.services,
-                          status: _receivedStatus,
-                          location:
-                              '${request.locationType} · '
-                              '${request.locationAddress}',
-                          initialNote: request.notes,
-                          noticeRequested: request.publishNotice,
-                        ),
-                      ),
-                    );
-                  },
-                );
-              },
-            ),
+            if (_notices case final notices?)
+              ListenableBuilder(
+                listenable: notices,
+                builder: (context, _) => _buildNotices(notices),
+              )
+            else
+              const SizedBox.shrink(),
           ],
         ),
         bottomNavigationBar: SafeArea(
@@ -251,17 +202,47 @@ class _MyRequestsScreenState extends State<MyRequestsScreen> {
     );
   }
 
+  /// İlk veri gelene kadar gösterilen yükleniyor ya da hata görünümü.
+  Widget _pending(LiveData<Object?> source, String message) => Center(
+    child: SingleChildScrollView(
+      child: source.error == null
+          ? LoadingView(message: message)
+          : ErrorRetryView(message: source.error!, onRetry: source.retry),
+    ),
+  );
+
+  Widget _buildNotices(LiveData<List<DeathNotice>> notices) {
+    final all = notices.value;
+    if (all == null) return _pending(notices, 'Bildirimleriniz yükleniyor…');
+    return ListView(
+      padding: const EdgeInsets.fromLTRB(20, 16, 20, 24),
+      children: [
+        if (notices.error case final message?)
+          ErrorBanner(message: message, onRetry: notices.retry),
+        for (final notice in all)
+          _RequestListItem(
+            icon: Icons.volunteer_activism_outlined,
+            title: notice.name,
+            subtitle: 'Vefat bildirimi · ${shortDate(notice.createdAt)}',
+            status: notice.stage.label,
+            onTap: () => _push(
+              DeathNoticeDetailScreen(noticeId: notice.id, initial: notice),
+            ),
+          ),
+        if (all.isEmpty)
+          const EmptyStateView(
+            icon: Icons.volunteer_activism_outlined,
+            title: 'Henüz vefat bildiriminiz yok',
+            message:
+                'Cenaze hizmetleri menüsünden vefat bildirimi yapabilirsiniz.',
+          ),
+      ],
+    );
+  }
+
   Widget _buildReports(LiveData<List<Report>> reports) {
     final all = reports.value;
-    if (all == null) {
-      return Center(
-        child: SingleChildScrollView(
-          child: reports.error == null
-              ? const LoadingView(message: 'Bildirimleriniz yükleniyor…')
-              : ErrorRetryView(message: reports.error!, onRetry: reports.retry),
-        ),
-      );
-    }
+    if (all == null) return _pending(reports, 'Bildirimleriniz yükleniyor…');
     final shown = [
       for (final report in all)
         if (_filter == null || report.stage == _filter) report,

@@ -7,6 +7,14 @@
         { "fieldPath": "departmentId", "order": "ASCENDING" },
         { "fieldPath": "createdAt", "order": "DESCENDING" }
       ]
+    },
+    {
+      "collectionGroup": "graves",
+      "queryScope": "COLLECTION",
+      "fields": [
+        { "fieldPath": "cemeteryId", "order": "ASCENDING" },
+        { "fieldPath": "searchKeys", "arrayConfig": "CONTAINS" }
+      ]
     }
   ],
   "fieldOverrides": [

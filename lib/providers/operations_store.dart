@@ -2,31 +2,19 @@ import 'package:flutter/foundation.dart';
 
 import 'package:sehircep/core/access/access_rules.dart';
 import 'package:sehircep/models/app_notification.dart';
-import 'package:sehircep/models/funeral_request.dart';
 import 'package:sehircep/models/operation_ticket.dart';
-import 'package:sehircep/providers/funeral_requests_store.dart';
 import 'package:sehircep/providers/live_data.dart';
 import 'package:sehircep/providers/organization_store.dart';
 import 'package:sehircep/repositories/report_repository.dart';
 
 export 'package:sehircep/models/operation_ticket.dart';
 
-/// Oturumda tutulan cenaze talebinin süreç bilgisi.
-class _FuneralProgress {
-  OperationStatus status = OperationStatus.received;
-  String team = '';
-  String staffNote = '';
-  String managerNote = '';
-}
-
 /// Personel panellerinin ortak talep havuzu.
 ///
 /// Arıza bildirimleri ve işlem geçmişi Firestore'dan canlı izlenir; durum
-/// değişiklikleri oraya yazılır ve vatandaşa bildirim olarak gider. Cenaze
-/// talepleri Firestore'a taşınana kadar yalnızca oturumda tutulur.
+/// değişiklikleri oraya yazılır ve talebin sahibine bildirim olarak gider.
 class OperationsStore extends ChangeNotifier {
   OperationsStore._() {
-    funeralRequests.addListener(_refresh);
     OrganizationStore.instance.addListener(_refresh);
     _refresh();
   }
@@ -36,26 +24,32 @@ class OperationsStore extends ChangeNotifier {
   LiveData<List<Report>>? _reports;
   LiveData<List<TicketActivity>>? _history;
 
-  final Map<String, _FuneralProgress> _funeralProgress = {};
-  final List<OperationActivity> _funeralActivities = [];
-
   List<OperationTicket> _tickets = const [];
   List<OperationActivity> _activities = const [];
 
-  /// Bildirimler ilk kez yükleniyor.
+  List<LiveData<Object?>> get _sources => [?_reports, ?_history];
+
+  /// Talepler ilk kez yükleniyor.
   bool get loading => _reports?.loading ?? false;
 
-  /// Bildirimler ya da işlem geçmişi okunamadıysa açıklaması.
-  String? get error => _reports?.error ?? _history?.error;
+  /// Talepler ya da işlem geçmişi okunamadıysa açıklaması.
+  String? get error {
+    for (final source in _sources) {
+      if (source.error case final message?) return message;
+    }
+    return null;
+  }
 
   /// Hatadan sonra yeniden bağlanır.
   void retry() {
-    if (_reports?.error != null) _reports!.retry();
-    if (_history?.error != null) _history!.retry();
+    for (final source in _sources) {
+      if (source.error != null) source.retry();
+    }
   }
 
-  /// Oturum açan personelin görebildiği bildirimleri izlemeye başlar: tüm
-  /// talepleri görme yetkisi olan herkesi, diğerleri kendi birimini izler.
+  /// Oturum açan personelin görebildiği talepleri izlemeye başlar: tüm
+  /// talepleri görme yetkisi olan herkesinkini, diğerleri kendi birimininkini
+  /// izler.
   void connect(AppUser user) {
     _close();
     final departmentId = OrganizationStore.instance.departmentIdOf(
@@ -88,17 +82,31 @@ class OperationsStore extends ChangeNotifier {
   }
 
   void _close() {
-    _reports?.dispose();
-    _history?.dispose();
+    for (final source in _sources) {
+      source.dispose();
+    }
     _reports = null;
     _history = null;
   }
 
-  /// Bildirimler, vatandaşların cenaze talepleri ve örnek cenaze talebi.
+  /// Arıza bildirimleri, yeniden eskiye.
   List<OperationTicket> get tickets => _tickets;
 
   /// Son işlemler, yeniden eskiye.
   List<OperationActivity> get activities => _activities;
+
+  /// Panellerin "Son İşlemler" listesi: [tickets] içinden en son işlem
+  /// görenler, yeniden eskiye. Her talep bir kez, son işlemiyle yer alır.
+  List<OperationActivity> recentActivities(
+    Iterable<OperationTicket> tickets, {
+    int limit = 5,
+  }) {
+    final waiting = {for (final ticket in tickets) ticket.id};
+    return _activities
+        .where((activity) => waiting.remove(activity.ticketId))
+        .take(limit)
+        .toList(growable: false);
+  }
 
   /// Kullanıcının görebildiği talepler.
   List<OperationTicket> ticketsFor(AppUser user) =>
@@ -125,51 +133,36 @@ class OperationsStore extends ChangeNotifier {
         managerNotes.putIfAbsent(activity.ticketId, () => activity.note);
       }
     }
-    final funerals = [
-      for (final request in funeralRequests.value) _funeralTicket(request),
-      _funeralTicket(_sampleFuneral, isSample: true),
-    ];
-    _tickets = List.unmodifiable([
-      for (final report in _reports?.value ?? const <Report>[])
-        _reportTicket(
-          report,
-          staffNote: staffNotes[report.id] ?? '',
-          managerNote: managerNotes[report.id] ?? '',
-        ),
-      ...funerals,
-    ]);
-    _activities = List.unmodifiable(
+    String staffNote(String id) => staffNotes[id] ?? '';
+    String managerNote(String id) => managerNotes[id] ?? '';
+    _tickets = List.unmodifiable(
       [
-        for (final activity in history)
-          OperationActivity(
-            ticketId: activity.ticketId,
-            label: _labelOf(activity),
-            time: activity.createdAt,
-            isSample: false,
+        for (final report in _reports?.value ?? const <Report>[])
+          _reportTicket(
+            report,
+            staffNote: staffNote(report.id),
+            managerNote: managerNote(report.id),
           ),
-        for (final ticket in funerals)
-          OperationActivity(
-            ticketId: ticket.id,
-            label: 'Cenaze talebi alındı',
-            time: ticket.createdAt,
-            isSample: ticket.isSample,
-          ),
-        ..._funeralActivities,
-      ]..sort((a, b) => b.time.compareTo(a.time)),
+      ]..sort((a, b) => b.createdAt.compareTo(a.createdAt)),
     );
+    _activities = List.unmodifiable([
+      for (final activity in history)
+        OperationActivity(
+          ticketId: activity.ticketId,
+          label: _labelOf(activity),
+          time: activity.createdAt,
+        ),
+    ]);
     notifyListeners();
   }
 
   static String _departmentName(String id) =>
       OrganizationStore.instance.departmentNames[id] ?? '';
 
-  static String _assignedLabel(String team) => 'Ekibe atandı: $team';
-
   static String _labelOf(TicketActivity activity) => switch (activity.type) {
     TicketActivityType.received => 'Bildirim alındı',
-    TicketActivityType.assigned => _assignedLabel(
-      _departmentName(activity.departmentId),
-    ),
+    TicketActivityType.assigned =>
+      'Ekibe atandı: ${_departmentName(activity.departmentId)}',
     TicketActivityType.started => 'Saha çalışması başlatıldı',
     TicketActivityType.submitted => 'Yönetici onayına gönderildi',
     TicketActivityType.approved => 'Tamamlanma onaylandı',
@@ -184,25 +177,15 @@ class OperationsStore extends ChangeNotifier {
     final department = _departmentName(report.departmentId);
     return OperationTicket(
       id: report.id,
-      kind: OperationKind.infrastructure,
       title: report.title,
       category: report.category,
       address: report.address,
       description: report.note,
       createdAt: report.createdAt,
-      services: const [],
-      contactName: '',
-      contactPhone: '',
-      isSample: false,
       status: report.status,
       assignedTeam: report.status == OperationStatus.received ? '' : department,
       staffNote: staffNote,
       managerNote: managerNote,
-      locationType: '',
-      tentAddress: '',
-      tentDetails: '',
-      deceasedName: '',
-      relationship: '',
       previousReportTitle: report.previousReportTitle,
       department: department,
       location: report.location,
@@ -211,55 +194,9 @@ class OperationsStore extends ChangeNotifier {
     );
   }
 
-  static final _sampleFuneral = FuneralRequest(
-    id: 'demo-funeral-1',
-    ownerId: '',
-    deceasedName: 'Örnek kişi',
-    relationship: '',
-    locationType: 'Örnek konum',
-    locationAddress: 'Örnek adres',
-    services: const ['Cenaze nakil aracı', 'Defin işlemi / mezar yeri'],
-    applicantName: 'Örnek başvuran',
-    phone: '',
-    notes: 'Bu talep yalnızca örnektir.',
-    tentAddress: '',
-    tentDetails: '',
-    createdAt: DateTime(2026, 1, 1, 8),
-  );
-
-  OperationTicket _funeralTicket(
-    FuneralRequest request, {
-    bool isSample = false,
-  }) {
-    final id = isSample ? request.id : 'funeral-${request.id}';
-    final state = _funeralProgress[id] ?? _FuneralProgress();
-    return OperationTicket(
-      id: id,
-      kind: OperationKind.funeral,
-      title: 'Cenaze ve defin hizmeti',
-      category: 'Cenaze ve defin',
-      address: request.locationAddress,
-      description: request.notes,
-      createdAt: request.createdAt,
-      services: List.unmodifiable(request.services),
-      contactName: request.applicantName,
-      contactPhone: request.phone,
-      isSample: isSample,
-      status: state.status,
-      assignedTeam: state.team,
-      staffNote: state.staffNote,
-      managerNote: state.managerNote,
-      locationType: request.locationType,
-      tentAddress: request.tentAddress,
-      tentDetails: request.tentDetails,
-      deceasedName: request.deceasedName,
-      relationship: request.relationship,
-      previousReportTitle: null,
-    );
-  }
-
-  /// Talebi [team] birimine atar. Başarılıysa `null`, değilse kullanıcıya
-  /// gösterilecek açıklama döner; diğer işlemler de aynı şekilde çalışır.
+  /// Arıza bildirimini [team] birimine atar. Başarılıysa `null`, değilse
+  /// kullanıcıya gösterilecek açıklama döner; diğer işlemler de aynı şekilde
+  /// çalışır.
   ///
   /// [by] verilirse yetkisi ve talebi görme hakkı burada da kontrol edilir;
   /// asıl denetim Firestore güvenlik kurallarındadır.
@@ -275,7 +212,9 @@ class OperationsStore extends ChangeNotifier {
       to: OperationStatus.assigned,
       type: TicketActivityType.assigned,
       departmentId: departmentId,
-      team: name,
+      // Aynı birime yeniden atama kayıt ve bildirim üretmez.
+      check: (ticket) =>
+          ticket.assignedTeam == name ? 'Talep zaten $name biriminde.' : null,
       notice: (ticket) => (
         kind: NotificationKind.fieldTeam,
         title: 'Saha ekibi atandı',
@@ -334,8 +273,8 @@ class OperationsStore extends ChangeNotifier {
       kind: NotificationKind.requestStatus,
       title: 'Bildiriminiz çözüldü',
       body:
-          '${ticket.title} (${ticket.address}) tamamlandı. Yapılan çalışmayı '
-          'bildirimin ayrıntısında görebilirsiniz.',
+          '${ticket.title} (${ticket.address}) tamamlandı. Yapılan '
+          'çalışmayı bildirimin ayrıntısında görebilirsiniz.',
     ),
   );
 
@@ -352,6 +291,8 @@ class OperationsStore extends ChangeNotifier {
     );
   }
 
+  /// [check], yetki ve durum uygunken işlemi engelleyen bir neden varsa onu
+  /// döner.
   Future<String?> _advance(
     String id, {
     required AppUser? by,
@@ -360,9 +301,9 @@ class OperationsStore extends ChangeNotifier {
     required OperationStatus to,
     required TicketActivityType type,
     String? departmentId,
-    String team = '',
     String note = '',
     Uint8List? afterPhoto,
+    String? Function(OperationTicket ticket)? check,
     ({NotificationKind kind, String title, String body}) Function(
       OperationTicket ticket,
     )?
@@ -376,72 +317,24 @@ class OperationsStore extends ChangeNotifier {
     if (!from.contains(ticket.status)) {
       return 'Talebin durumu değişti; güncel durumu kontrol edin.';
     }
-    if (ticket.kind == OperationKind.funeral) {
-      _advanceFuneral(ticket, to: to, type: type, team: team, note: note);
-      return null;
-    }
+    if (check?.call(ticket) case final reason?) return reason;
+    final transition = ReportTransition(
+      reportId: id,
+      from: from,
+      to: to,
+      type: type,
+      actorId: by?.id ?? '',
+      departmentId: departmentId,
+      note: note,
+      resolutionNote: to == OperationStatus.completed ? ticket.staffNote : null,
+      afterPhoto: afterPhoto,
+      notice: notice?.call(ticket),
+    );
     try {
-      await ReportRepository.instance.apply(
-        ReportTransition(
-          reportId: id,
-          from: from,
-          to: to,
-          type: type,
-          actorId: by?.id ?? '',
-          departmentId: departmentId,
-          note: note,
-          resolutionNote: to == OperationStatus.completed
-              ? ticket.staffNote
-              : null,
-          afterPhoto: afterPhoto,
-          notice: notice?.call(ticket),
-        ),
-      );
+      await ReportRepository.instance.apply(transition);
       return null;
     } on AppFailure catch (failure) {
       return failure.message;
     }
-  }
-
-  void _advanceFuneral(
-    OperationTicket ticket, {
-    required OperationStatus to,
-    required TicketActivityType type,
-    required String team,
-    required String note,
-  }) {
-    final state = _funeralProgress.putIfAbsent(ticket.id, _FuneralProgress.new);
-    state.status = to;
-    if (type == TicketActivityType.assigned) state.team = team;
-    if (type == TicketActivityType.submitted) state.staffNote = note;
-    if (type == TicketActivityType.returned) state.managerNote = note;
-    _funeralActivities.add(
-      OperationActivity(
-        ticketId: ticket.id,
-        label: type == TicketActivityType.assigned
-            ? _assignedLabel(team)
-            : _labelOf(
-                TicketActivity(
-                  id: '',
-                  ticketId: ticket.id,
-                  type: type,
-                  departmentId: '',
-                  actorId: '',
-                  createdAt: DateTime.now(),
-                ),
-              ),
-        time: DateTime.now(),
-        isSample: ticket.isSample,
-      ),
-    );
-    _refresh();
-  }
-
-  /// Testlerde oturumda tutulan cenaze sürecini başa döndürür.
-  @visibleForTesting
-  void reset() {
-    _funeralProgress.clear();
-    _funeralActivities.clear();
-    _refresh();
   }
 }

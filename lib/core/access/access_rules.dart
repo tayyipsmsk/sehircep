@@ -17,12 +17,9 @@ String responsibleDepartment(OperationTicket ticket) {
   return suggestedDepartment(ticket);
 }
 
-/// Yönetici atama ekranında önerilen birim. Bildirimlerde kategorinin bağlı
-/// olduğu birimdir (`report_categories`).
-String suggestedDepartment(OperationTicket ticket) =>
-    ticket.kind == OperationKind.funeral
-    ? 'Cenaze Hizmetleri'
-    : ticket.department;
+/// Yönetici atama ekranında önerilen birim: kategorinin bağlı olduğu birim
+/// (`report_categories`).
+String suggestedDepartment(OperationTicket ticket) => ticket.department;
 
 /// Kullanıcının bir talebi görüp göremeyeceği. Görünürlük rol adına göre değil,
 /// rolün sahip olduğu görüntüleme yetkisine göre belirlenir.

@@ -322,13 +322,15 @@ class StaffInfoBadge extends StatelessWidget {
             crossAxisAlignment: CrossAxisAlignment.start,
             mainAxisSize: MainAxisSize.min,
             children: [
+              // "Elektrik ve Aydınlatma" gibi uzun adlar ikinci satıra iner.
               Text(
                 title,
-                maxLines: 1,
+                maxLines: 2,
                 overflow: TextOverflow.ellipsis,
                 style: const TextStyle(
                   color: AppBrand.ink,
                   fontSize: 12.5,
+                  height: 1.2,
                   fontWeight: FontWeight.w800,
                 ),
               ),

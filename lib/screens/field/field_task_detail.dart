@@ -218,10 +218,8 @@ class _FieldTaskDetailState extends State<FieldTaskDetail> {
                     title: 'Görev Bilgileri',
                     children: operationDetailLines(ticket),
                   ),
-                  if (ticket.kind == OperationKind.infrastructure) ...[
-                    const SizedBox(height: 12),
-                    OperationMediaSection(ticket: ticket),
-                  ],
+                  const SizedBox(height: 12),
+                  OperationMediaSection(ticket: ticket),
                   const SizedBox(height: 12),
                   OperationSection(
                     title: 'Süreç',
@@ -282,23 +280,17 @@ class _FieldTaskDetailState extends State<FieldTaskDetail> {
                             ),
                           ),
                         ),
-                        if (ticket.kind == OperationKind.infrastructure) ...[
-                          const SizedBox(height: 10),
-                          _WorkPhoto(
-                            photo: _photo,
-                            onAdd: _busy ? null : _addPhoto,
-                            onRemove: _busy
-                                ? null
-                                : () => setState(() => _photo = null),
-                          ),
-                        ],
+                        const SizedBox(height: 10),
+                        _WorkPhoto(
+                          photo: _photo,
+                          onAdd: _busy ? null : _addPhoto,
+                          onRemove: _busy
+                              ? null
+                              : () => setState(() => _photo = null),
+                        ),
                         const SizedBox(height: 14),
                       ],
                     ),
-                  ],
-                  if (ticket.kind == OperationKind.funeral) ...[
-                    const SizedBox(height: 14),
-                    const SampleNote(funeralSessionNote),
                   ],
                 ],
               ),

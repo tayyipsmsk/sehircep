@@ -10,3 +10,15 @@ String searchKey(String text) {
   }
   return buffer.toString().trim();
 }
+
+/// `graves` belgelerindeki `searchKeys` alanının en uzun öneki
+/// (`tool/firebase/city_data.mjs` ile aynı).
+const longestSearchPrefix = 15;
+
+/// Addaki her sözcüğün iki harften başlayan önekleri: "meh" yazınca "Mehmet"
+/// bulunur.
+List<String> searchPrefixes(String name) => {
+  for (final word in searchKey(name).split(RegExp(r'\s+')))
+    for (var end = 2; end <= word.length && end <= longestSearchPrefix; end++)
+      word.substring(0, end),
+}.toList();

@@ -9,11 +9,12 @@ import {
   initializeTestEnvironment,
 } from '@firebase/rules-unit-testing';
 import {
-  Bytes, GeoPoint, collection, deleteDoc, doc, getDoc, getDocs, increment, orderBy, query,
+  Bytes, GeoPoint, collection, deleteDoc, doc, getDoc, getDocs, increment, limit, orderBy, query,
   serverTimestamp, setDoc, updateDoc, where, writeBatch,
 } from 'firebase/firestore';
 
 import { reportCategories, rolePermissions } from './base_data.mjs';
+import { cemeteries, graves } from './city_data.mjs';
 
 let env;
 
@@ -65,6 +66,11 @@ beforeEach(async () => {
     await setDoc(doc(db, 'users/can'), user('Can B.', 'can@eposta.com', 'citizen'));
     await setDoc(doc(db, 'users/pasif'), user('Pasif V.', 'pasif@eposta.com', 'citizen', { active: false }));
     await setDoc(doc(db, 'departments/elektrik-aydinlatma'), { name: 'Elektrik ve Aydınlatma', order: 2, createdAt: new Date(0) });
+    for (const [name, places] of [['cemeteries', cemeteries], ['graves', graves]]) {
+      for (const { id, latitude, longitude, ...place } of places) {
+        await setDoc(doc(db, `${name}/${id}`), { ...place, location: new GeoPoint(latitude, longitude) });
+      }
+    }
     for (const [role, permissions] of Object.entries(rolePermissions)) {
       await setDoc(doc(db, `roles/${role}`), { permissions, updatedAt: new Date(0) });
     }
@@ -459,5 +465,220 @@ describe('report_categories koleksiyonu', () => {
     await assertSucceeds(getDocs(collection(signedIn('ayse'), 'report_categories')));
     await assertFails(getDocs(collection(env.unauthenticatedContext().firestore(), 'report_categories')));
     await assertFails(updateDoc(doc(signedIn('admin'), 'report_categories/aydinlatma'), { name: 'Lamba' }));
+  });
+});
+
+// --- Vefat ilanları ve mezar yerleri ------------------------------------------
+
+const noticePath = 'death_notices/ilan-1';
+const gravePath = 'graves/ilan-1';
+const day = 24 * 60 * 60 * 1000;
+const daysLater = (days) => new Date(Date.now() + days * day);
+
+const karsiyaka = cemeteries.find((item) => item.id === 'karsiyaka');
+const cemeteryPoint = new GeoPoint(karsiyaka.latitude, karsiyaka.longitude);
+const graveSpot = new GeoPoint(karsiyaka.latitude + 0.002, karsiyaka.longitude - 0.001);
+const program = (ceremonyAt = daysLater(1), extra = {}) => ({
+  ceremonyAt, listedAt: ceremonyAt, prayer: 'Öğle', mosque: 'Merkez Camii', cemeteryId: 'karsiyaka',
+  cemetery: karsiyaka.name, cemeteryLocation: cemeteryPoint, ...extra,
+});
+
+// Programı henüz belli olmayan ilan; [extra] ile program eklenir.
+const notice = (ownerId, extra = {}) => ({
+  ownerId, name: 'Hasan Örnek', ceremonyAt: null, prayer: '', mosque: '', cemeteryId: null, cemetery: '',
+  cemeteryLocation: null, condolence: '', graveLocation: null, listedAt: serverTimestamp(),
+  createdAt: serverTimestamp(), updatedAt: serverTimestamp(), ...extra,
+});
+const publish = (uid, extra = {}) => setDoc(doc(signedIn(uid), noticePath), notice(uid, extra));
+
+// Kurallar dışında, Ayşe'nin üç gün önce yayımladığı ilan.
+const existingNotice = (extra = {}, grave = null) => env.withSecurityRulesDisabled(async (context) => {
+  const db = context.firestore();
+  const createdAt = daysLater(-3);
+  await setDoc(doc(db, noticePath), notice('ayse', { createdAt, updatedAt: createdAt, listedAt: createdAt, ...extra }));
+  if (grave) await setDoc(doc(db, gravePath), grave);
+  else await deleteDoc(doc(db, gravePath));
+});
+const editNotice = (uid, data) => updateDoc(doc(signedIn(uid), noticePath), { updatedAt: serverTimestamp(), ...data });
+
+const graveRecord = (burialDate, extra = {}) => ({
+  name: 'Hasan Örnek', cemeteryId: 'karsiyaka', cemetery: karsiyaka.name, location: graveSpot, burialDate,
+  searchKeys: ['ha', 'has', 'hasa', 'hasan'], ...extra,
+});
+function markGrave(uid, burialDate, { update = {}, grave = {}, withGrave = true } = {}) {
+  const db = signedIn(uid);
+  const batch = writeBatch(db);
+  batch.update(doc(db, noticePath), { graveLocation: graveSpot, updatedAt: serverTimestamp(), ...update });
+  if (withGrave) batch.set(doc(db, gravePath), graveRecord(burialDate, grave));
+  return batch.commit();
+}
+function removeNotice(uid, paths = [noticePath, gravePath]) {
+  const db = signedIn(uid);
+  const batch = writeBatch(db);
+  for (const path of paths) batch.delete(doc(db, path));
+  return batch.commit();
+}
+
+describe('death_notices koleksiyonu', () => {
+  const list = (db, ...rest) => getDocs(query(collection(db, 'death_notices'), where('listedAt', '>=', new Date(0)), orderBy('listedAt', 'desc'), ...rest));
+
+  test('vatandaşın bildirimi onay beklemeden herkese açık ilan olur', async () => {
+    await assertSucceeds(publish('ayse', { ...program(), condolence: 'Lale Sokak No: 12' }));
+    const guest = env.unauthenticatedContext().firestore();
+    await assertSucceeds(getDoc(doc(guest, noticePath)));
+    await assertSucceeds(list(guest, limit(100)));
+    await assertFails(list(guest));
+  });
+
+  test('program belli değilken de vefat bildirilir', async () => {
+    await assertSucceeds(publish('ayse'));
+  });
+
+  test('vatandaş kendi bildirimlerini listeler', async () => {
+    await existingNotice();
+    await assertSucceeds(getDocs(query(collection(signedIn('ayse'), 'death_notices'), where('ownerId', '==', 'ayse'), limit(100))));
+  });
+
+  test('misafir, personel, pasif hesap ve başkası adına bildirim kabul edilmez', async () => {
+    await assertFails(setDoc(doc(env.unauthenticatedContext().firestore(), noticePath), notice('misafir')));
+    for (const uid of ['admin', 'zeynep', 'emre', 'selin', 'pasif']) await assertFails(publish(uid));
+    await assertFails(publish('ayse', { ownerId: 'can' }));
+  });
+
+  test('ilana kişisel bilgi ya da hazır mezar yeri eklenemez', async () => {
+    await assertFails(publish('ayse', { phone: '0555 123 45 67' }));
+    await assertFails(publish('ayse', { relationship: 'Çocuğu' }));
+    await assertFails(publish('ayse', { name: '' }));
+    await assertFails(publish('ayse', { condolence: 'x'.repeat(201) }));
+    await assertFails(publish('ayse', { ...program(), graveLocation: graveSpot }));
+  });
+
+  test('program eksik ya da uydurma olamaz', async () => {
+    const broken = [
+      { ceremonyAt: daysLater(1) },
+      { mosque: 'Merkez Camii' },
+      { listedAt: daysLater(20) },
+      program(daysLater(1), { prayer: 'Gece' }),
+      program(daysLater(1), { mosque: '' }),
+      program(daysLater(1), { cemetery: 'Başka Mezarlık' }),
+      program(daysLater(1), { cemeteryId: 'olmayan' }),
+      program(daysLater(1), { cemeteryLocation: new GeoPoint(41, 29) }),
+      program(daysLater(1), { listedAt: daysLater(5) }),
+      program(daysLater(40)),
+      program(daysLater(-2)),
+    ];
+    for (const extra of broken) await assertFails(publish('ayse', extra));
+  });
+
+  test('programı sonradan yalnızca bildiren vatandaş ekler ve değiştirir', async () => {
+    await existingNotice();
+    for (const uid of ['can', 'admin', 'zeynep', 'selin']) await assertFails(editNotice(uid, program()));
+    await assertSucceeds(editNotice('ayse', { ...program(), condolence: 'Gül Caddesi No: 4' }));
+    await assertSucceeds(editNotice('ayse', program(daysLater(2), { prayer: 'İkindi' })));
+    await assertFails(editNotice('ayse', program(daysLater(2), { cemetery: 'Başka Mezarlık' })));
+  });
+
+  test('geçen günün programı eklenebilir, bildirimden önceki gün eklenemez', async () => {
+    await existingNotice();
+    await assertSucceeds(editNotice('ayse', program(daysLater(-1))));
+    await assertFails(editNotice('ayse', program(daysLater(-5))));
+  });
+
+  test('adı, sahibi ve bildirim tarihi değiştirilemez', async () => {
+    await existingNotice(program());
+    await assertFails(editNotice('ayse', { name: 'Başka Kişi' }));
+    await assertFails(editNotice('ayse', { ownerId: 'can' }));
+    await assertFails(editNotice('ayse', { createdAt: serverTimestamp() }));
+    await assertFails(editNotice('ayse', { listedAt: daysLater(20) }));
+  });
+
+  test('ilanı bildiren vatandaş ve Sistem Yöneticisi kaldırır', async () => {
+    for (const uid of ['ayse', 'admin']) {
+      await existingNotice(program());
+      for (const other of ['can', 'zeynep', 'emre', 'selin', 'pasif']) await assertFails(removeNotice(other, [noticePath]));
+      await assertFails(deleteDoc(doc(env.unauthenticatedContext().firestore(), noticePath)));
+      await assertSucceeds(removeNotice(uid, [noticePath]));
+    }
+  });
+});
+
+describe('mezar yerinin kaydedilmesi', () => {
+  const buried = daysLater(-1);
+
+  test('bildiren vatandaş mezarı haritada işaretler, kayıt herkesçe aranır', async () => {
+    await existingNotice(program(buried));
+    for (const uid of ['can', 'admin', 'zeynep', 'emre']) await assertFails(markGrave(uid, buried));
+    await assertSucceeds(markGrave('ayse', buried));
+    await assertSucceeds(getDoc(doc(env.unauthenticatedContext().firestore(), gravePath)));
+  });
+
+  test('yanlış işaretlenen yer düzeltilir', async () => {
+    await existingNotice({ ...program(buried), graveLocation: cemeteryPoint }, graveRecord(buried, { location: cemeteryPoint }));
+    await assertFails(markGrave('can', buried));
+    await assertSucceeds(markGrave('ayse', buried));
+  });
+
+  test('programsız ya da cenaze günü gelmeden kaydedilemez', async () => {
+    await existingNotice();
+    await assertFails(markGrave('ayse', buried));
+    await existingNotice(program(daysLater(3)));
+    await assertFails(markGrave('ayse', daysLater(3)));
+  });
+
+  test('mezarlığın dışındaki bir yer kabul edilmez', async () => {
+    await existingNotice(program(buried));
+    const far = new GeoPoint(karsiyaka.latitude + 0.05, karsiyaka.longitude);
+    await assertFails(markGrave('ayse', buried, { update: { graveLocation: far }, grave: { location: far } }));
+  });
+
+  test('ilan ile mezar kaydı birlikte ve aynı bilgilerle yazılır', async () => {
+    await existingNotice(program(buried));
+    await assertFails(markGrave('ayse', buried, { withGrave: false }));
+    await assertFails(setDoc(doc(signedIn('ayse'), gravePath), graveRecord(buried)));
+    await assertFails(setDoc(doc(signedIn('ayse'), 'graves/yeni-kayit'), graveRecord(buried)));
+    await assertFails(markGrave('ayse', buried, { grave: { name: 'Başka Kişi' } }));
+    await assertFails(markGrave('ayse', buried, { grave: { location: cemeteryPoint } }));
+    await assertFails(markGrave('ayse', buried, { grave: { burialDate: daysLater(-9) } }));
+    await assertFails(markGrave('ayse', buried, { grave: { phone: '0555 123 45 67' } }));
+    await assertFails(markGrave('ayse', buried, { grave: { searchKeys: [] } }));
+    await assertFails(markGrave('ayse', buried, { update: { mosque: 'Başka Cami' } }));
+  });
+
+  test('mezar yeri kaydedilince program değişmez, ilan mezar kaydıyla kaldırılır', async () => {
+    await existingNotice({ ...program(buried), graveLocation: graveSpot }, graveRecord(buried));
+    await assertFails(editNotice('ayse', program(daysLater(1))));
+    await assertFails(editNotice('ayse', { ...program(daysLater(1)), graveLocation: null }));
+    await assertFails(removeNotice('ayse', [noticePath]));
+    await assertFails(removeNotice('ayse', [gravePath]));
+    await assertFails(removeNotice('can'));
+    await assertSucceeds(removeNotice('ayse'));
+  });
+
+  test('Sistem Yöneticisi ilanı mezar kaydıyla birlikte kaldırır, birini tek başına kaldıramaz', async () => {
+    await existingNotice({ ...program(buried), graveLocation: graveSpot }, graveRecord(buried));
+    await assertFails(removeNotice('admin', [noticePath]));
+    await assertFails(removeNotice('admin', [gravePath]));
+    for (const uid of ['zeynep', 'emre', 'selin']) await assertFails(removeNotice(uid));
+    await assertSucceeds(removeNotice('admin'));
+  });
+});
+
+describe('cemeteries ve graves koleksiyonları', () => {
+  const search = (db, key, ...rest) => getDocs(query(collection(db, 'graves'), where('searchKeys', 'array-contains', key), ...rest));
+
+  test('misafir mezarlıkları okur ve mezar arar, tüm kayıtları indiremez', async () => {
+    const guest = env.unauthenticatedContext().firestore();
+    await assertSucceeds(getDocs(collection(guest, 'cemeteries')));
+    await assertSucceeds(search(guest, 'mehmet', limit(50)));
+    await assertFails(search(guest, 'mehmet'));
+    await assertFails(getDocs(collection(guest, 'graves')));
+  });
+
+  test('mezarlıklar ve hazır mezar kayıtları uygulamadan değiştirilemez', async () => {
+    for (const uid of ['admin', 'zeynep', 'ayse']) {
+      await assertFails(updateDoc(doc(signedIn(uid), 'cemeteries/karsiyaka'), { name: 'x' }));
+      await assertFails(updateDoc(doc(signedIn(uid), 'graves/ornek-mezar-01'), { name: 'x' }));
+      await assertFails(deleteDoc(doc(signedIn(uid), 'graves/ornek-mezar-01')));
+    }
   });
 });

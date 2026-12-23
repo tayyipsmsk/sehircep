@@ -11,7 +11,6 @@ import 'support/fake_backend.dart';
 
 void main() {
   setUp(() {
-    OperationsStore.instance.reset();
     AccessControl.instance.reset();
     OrganizationStore.instance.reset();
   });
@@ -339,37 +338,6 @@ void main() {
     expect(find.text('Görev, kategori veya adres ara'), findsOneWidget);
   });
 
-  testWidgets('Atanan cenaze görevi hizmetleri ve iletişimi gösterir', (
-    tester,
-  ) async {
-    expect(
-      await OperationsStore.instance.assign(
-        'demo-funeral-1',
-        'Cenaze Hizmetleri',
-      ),
-      isNull,
-    );
-    await launch(
-      tester,
-      user: const AppUser(
-        id: 'test-funeral',
-        name: 'Kemal B.',
-        email: 'cenaze@test.local',
-        role: UserRole.fieldTeam,
-        department: 'Cenaze Hizmetleri',
-      ),
-    );
-    expect(inFocus('Cenaze ve defin hizmeti'), findsOneWidget);
-    await tester.tap(find.text('Görevlerim'));
-    await tester.pumpAndSettle();
-    await tester.tap(find.text('Cenaze ve defin hizmeti'));
-    await tester.pumpAndSettle();
-    await scrollTo(tester, find.text('Talep edilen hizmetler'));
-    expect(find.textContaining('Cenaze nakil aracı'), findsOneWidget);
-    await scrollTo(tester, find.text('Başvuran'));
-    expect(find.text('Örnek başvuran'), findsOneWidget);
-  });
-
   testWidgets('Hesabım sekmesi saha yetkilerini gösterir ve çıkış yapar', (
     tester,
   ) async {
@@ -395,10 +363,14 @@ void main() {
   testWidgets(
     'Son işlemler normal ekranda kendi alanında, kısada sayfayla kayar',
     (tester) async {
-      expect(
-        await OperationsStore.instance.start('demo-infrastructure-1'),
-        isNull,
-      );
+      // Her talep listede bir kez yer aldığından beş ayrı görev gerekir.
+      final store = OperationsStore.instance;
+      expect(await store.start('demo-infrastructure-1'), isNull);
+      for (final ticket in store.tickets) {
+        if (ticket.status == OperationStatus.received) {
+          expect(await store.assign(ticket.id, ticket.department), isNull);
+        }
+      }
       await launch(tester, user: allTeams);
       final feed = find.byKey(const ValueKey('field-recent'));
       expect(tester.widget<ListView>(feed).semanticChildCount, 5);

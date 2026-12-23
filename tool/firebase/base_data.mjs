@@ -10,13 +10,12 @@ export const departments = [
   { id: 'su-kanalizasyon', name: 'Su ve Kanalizasyon' },
   { id: 'park-bahceler', name: 'Park ve Bahçeler' },
   { id: 'veteriner-isleri', name: 'Veteriner İşleri' },
-  { id: 'cenaze-hizmetleri', name: 'Cenaze Hizmetleri' },
 ].map((department, index) => ({ ...department, order: index + 1 }));
 
 export const rolePermissions = {
   systemAdmin: [
     'viewAllTickets', 'assignTickets', 'reviewTickets', 'viewStatistics',
-    'manageUsers', 'manageRoles', 'manageDepartments',
+    'manageUsers', 'manageRoles', 'manageDepartments', 'manageNotices',
   ],
   unitManager: ['viewDepartmentTickets', 'assignTickets', 'reviewTickets', 'viewStatistics'],
   fieldTeam: ['viewTeamTasks', 'workOnTasks'],

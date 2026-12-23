@@ -88,15 +88,13 @@ class _FieldHome extends StatelessWidget {
   Widget build(BuildContext context) {
     final store = OperationsStore.instance;
     final byId = {for (final t in tasks) t.id: t};
-    final history = store.activities
-        .where((a) => byId.containsKey(a.ticketId))
-        .toList();
-    final recent = history.take(5).toList();
+    final recent = store.recentActivities(tasks);
     // Önce en son üzerinde çalışılan görev; yoksa başlanmayı bekleyen görev.
     final inProgress = [
-      for (final a in history)
-        if (byId[a.ticketId]!.status == OperationStatus.inProgress)
-          byId[a.ticketId]!,
+      for (final a in store.activities)
+        if (byId[a.ticketId] case final task?
+            when task.status == OperationStatus.inProgress)
+          task,
       ...tasks.where((t) => t.status == OperationStatus.inProgress),
     ];
     final next =

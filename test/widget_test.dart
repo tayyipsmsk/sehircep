@@ -202,9 +202,9 @@ void main() {
     await tester.pumpAndSettle();
     expect(find.text('Konteyner temizliği'), findsOneWidget);
     expect(find.text('Sönmüş lamba'), findsNothing);
-    await tester.tap(find.text('Cenaze Talepleri'));
+    await tester.tap(find.text('Vefat Bildirimleri'));
     await tester.pumpAndSettle();
-    expect(find.text('Henüz cenaze talebiniz yok'), findsOneWidget);
+    expect(find.text('Henüz vefat bildiriminiz yok'), findsOneWidget);
   });
 
   testWidgets('İşlemlerim haritadaki ortak detay ekranlarını kullanır', (

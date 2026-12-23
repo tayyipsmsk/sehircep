@@ -7,7 +7,6 @@ import 'package:sehircep/screens/transport/transport_screen.dart';
 import 'package:sehircep/screens/citizen/infrastructure_report.dart';
 import 'package:sehircep/screens/profile/profile_screen.dart';
 import 'package:sehircep/providers/citizen_feed_store.dart';
-import 'package:sehircep/providers/funeral_requests_store.dart';
 import 'package:sehircep/screens/funeral/funeral_services.dart';
 import 'package:sehircep/screens/citizen/my_requests_screen.dart';
 import 'package:sehircep/screens/citizen/notifications_screen.dart';
@@ -72,14 +71,9 @@ class _CitizenHomeScreenState extends State<CitizenHomeScreen> {
     );
   }
 
-  void _openFuneralServices({bool showAnnouncements = false}) {
+  void _openFuneralServices() {
     Navigator.of(context).push(
-      MaterialPageRoute<void>(
-        builder: (_) => FuneralServicesScreen(
-          onSubmit: addFuneralRequest,
-          showAnnouncements: showAnnouncements,
-        ),
-      ),
+      MaterialPageRoute<void>(builder: (_) => const FuneralServicesScreen()),
     );
   }
 

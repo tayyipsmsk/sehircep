@@ -1,8 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:sehircep/core/demo_accounts.dart';
-import 'package:sehircep/models/funeral_request.dart';
-import 'package:sehircep/providers/funeral_requests_store.dart';
 import 'package:sehircep/providers/operations_store.dart';
 import 'package:sehircep/providers/session_store.dart';
 import 'package:sehircep/providers/transit_card_store.dart';
@@ -31,31 +29,11 @@ Future<void> _addRequestsOf(String email) async {
     ),
     ownerId: _idOf(email),
   );
-  addFuneralRequest(
-    FuneralRequest(
-      id: 'CEN-CIKIS',
-      ownerId: _idOf(email),
-      deceasedName: 'Deneme kişi',
-      relationship: 'Kardeşi',
-      locationType: 'Hastane',
-      locationAddress: 'Deneme hastane',
-      services: const ['Cenaze nakil aracı'],
-      applicantName: 'Deneme başvuran',
-      phone: '00000000000',
-      notes: '',
-      tentAddress: '',
-      tentDetails: '',
-      createdAt: DateTime.now(),
-    ),
-  );
+  FakeBackend.notices.seed('Deneme kişi', ownerId: _idOf(email));
 }
 
 void main() {
-  setUp(OperationsStore.instance.reset);
-  tearDown(() {
-    SessionStore.instance.signOut();
-    clearFuneralRequests();
-  });
+  tearDown(SessionStore.instance.signOut);
 
   testWidgets('Vatandaş çıkış yapınca talepleri personel tarafında kalır', (
     tester,
@@ -71,21 +49,16 @@ void main() {
     expect(SessionStore.instance.isGuest, isTrue);
 
     // Çıkışta canlı izleme kapanır; giriş yapan personel talepleri görür.
-    expect(
-      OperationsStore.instance.tickets.where(
-        (ticket) => ticket.kind == OperationKind.infrastructure,
-      ),
-      isEmpty,
-    );
+    expect(OperationsStore.instance.tickets, isEmpty);
     await SessionStore.instance.signInWithEmail(
       email: 'admin@demo.com',
       password: demoAccountPassword,
     );
     await tester.pump();
-    final addresses = OperationsStore.instance.tickets
-        .where((ticket) => !ticket.isSample)
-        .map((ticket) => ticket.address);
-    expect(addresses, containsAll(['Deneme sokak 5', 'Deneme hastane']));
+    expect(
+      OperationsStore.instance.tickets.map((ticket) => ticket.address),
+      contains('Deneme sokak 5'),
+    );
   });
 
   testWidgets('İşlemlerim yalnızca talebin sahibine görünür', (tester) async {
@@ -102,7 +75,7 @@ void main() {
     }
 
     Future<void> openFuneralTab() async {
-      await tester.tap(find.text('Cenaze Talepleri'));
+      await tester.tap(find.text('Vefat Bildirimleri'));
       await tester.pumpAndSettle();
     }
 
@@ -111,7 +84,7 @@ void main() {
     await openRequests();
     expect(find.text('Aydınlatma bildirimi'), findsNothing);
     await openFuneralTab();
-    expect(find.text('Henüz cenaze talebiniz yok'), findsOneWidget);
+    expect(find.text('Henüz vefat bildiriminiz yok'), findsOneWidget);
 
     // Ayşe aynı hesapla dönünce talepleri yerindedir.
     _signIn(_ayse);

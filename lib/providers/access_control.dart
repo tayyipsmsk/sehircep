@@ -11,6 +11,7 @@ const _defaultPermissions = <UserRole, Set<Permission>>{
     Permission.manageUsers,
     Permission.manageRoles,
     Permission.manageDepartments,
+    Permission.manageNotices,
   },
   UserRole.unitManager: {
     Permission.viewDepartmentTickets,

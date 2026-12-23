@@ -17,7 +17,6 @@ import 'support/fake_backend.dart';
 
 void main() {
   setUp(() {
-    OperationsStore.instance.reset();
     AccessControl.instance.reset();
     OrganizationStore.instance.reset();
   });

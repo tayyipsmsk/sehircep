@@ -294,7 +294,6 @@ class FieldTaskCard extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final funeral = ticket.kind == OperationKind.funeral;
     return OperationCard(
       onTap: onTap,
       child: Row(
@@ -306,25 +305,15 @@ class FieldTaskCard extends StatelessWidget {
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                Row(
-                  children: [
-                    Flexible(
-                      child: Text(
-                        funeral ? 'Cenaze & Defin' : ticket.category,
-                        maxLines: 1,
-                        overflow: TextOverflow.ellipsis,
-                        style: const TextStyle(
-                          color: AppBrand.muted,
-                          fontSize: 12,
-                          fontWeight: FontWeight.w700,
-                        ),
-                      ),
-                    ),
-                    if (ticket.isSample) ...[
-                      const SizedBox(width: 6),
-                      const OperationSampleTag(),
-                    ],
-                  ],
+                Text(
+                  ticket.category,
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                  style: const TextStyle(
+                    color: AppBrand.muted,
+                    fontSize: 12,
+                    fontWeight: FontWeight.w700,
+                  ),
                 ),
                 const SizedBox(height: 3),
                 Text(

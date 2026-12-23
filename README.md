@@ -28,7 +28,7 @@ Bu proje, bitirme projesi kapsamında **Flutter** ve **Firebase** kullanılarak 
 
 - İstek, şikâyet ve arıza bildirimi (fotoğraf + konum + destekleme)
 - Saha görev yönetimi (atama, durum takibi, kalite kontrol)
-- Cenaze ve defin hizmet talepleri
+- Vefat bildirimi, cenaze programı, vefat ilanları ve mezar yeri sorgulama
 - Ulaşım, durak bilgileri ve ulaşım kartı
 - Duyurular, kesintiler ve bildirimler
 - Nöbetçi eczane ve acil toplanma alanları

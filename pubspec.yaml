@@ -56,6 +56,9 @@ dependencies:
   latlong2: ^0.10.1
   url_launcher: ^6.3.3
 
+  # Vefat ilanını telefondaki uygulamalarla paylaşma.
+  share_plus: ^13.3.1
+
 dev_dependencies:
   flutter_test:
     sdk: flutter

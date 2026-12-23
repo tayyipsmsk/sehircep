@@ -8,10 +8,13 @@ import 'package:sehircep/screens/admin/admin_widgets.dart';
 import 'package:sehircep/screens/admin/department_management_screen.dart';
 import 'package:sehircep/screens/admin/role_management_screen.dart';
 import 'package:sehircep/screens/admin/user_management_screen.dart';
+import 'package:sehircep/screens/funeral/death_notices_screen.dart';
+import 'package:sehircep/screens/funeral/notice_card.dart';
 import 'package:sehircep/widgets/app_surfaces.dart';
 
-/// Kullanıcılar, roller ve birimler bölümlerine giriş. Sistem Yöneticisi
-/// panelinde "Yönetim" sekmesidir; her bölüm ilgili yetki varsa görünür.
+/// Kullanıcılar, roller, birimler ve vefat ilanları bölümlerine giriş. Sistem
+/// Yöneticisi panelinde "Yönetim" sekmesidir; her bölüm ilgili yetki varsa
+/// görünür.
 class AdminManagementView extends StatelessWidget {
   const AdminManagementView({super.key, required this.user, this.title});
 
@@ -65,6 +68,14 @@ class AdminManagementView extends StatelessWidget {
             subtitle: '${org.departments.length} birim · $open açık talep',
             onTap: () => _push(context, DepartmentManagementScreen(user: user)),
           ),
+        if (user.can(Permission.manageNotices))
+          AdminCard(
+            key: const ValueKey('admin-notices'),
+            icon: Icons.feed_outlined,
+            title: noticesTitle,
+            subtitle: 'Yanlış ya da uygunsuz ilanı kaldırma',
+            onTap: () => _push(context, const DeathNoticesScreen(manage: true)),
+          ),
       ];
       if (sections.isEmpty) return const NoPermissionView();
       return Center(
@@ -86,8 +97,8 @@ class AdminManagementView extends StatelessWidget {
                 const SizedBox(height: 2),
               ],
               const AdminIntro(
-                'Kullanıcıları, rollerin yetkilerini ve belediye birimlerini '
-                'tek yerden yönetin.',
+                'Kullanıcıları, rollerin yetkilerini, belediye birimlerini ve '
+                'vefat ilanlarını tek yerden yönetin.',
               ),
               const SizedBox(height: 14),
               for (final section in sections) ...[
