@@ -69,11 +69,14 @@ void main() {
 
   int total() => OperationsStore.instance.tickets.length;
 
-  void finishSampleTask() {
+  Future<void> finishSampleTask() async {
     final store = OperationsStore.instance;
-    expect(store.start('demo-infrastructure-1'), isTrue);
-    expect(store.submitForApproval('demo-infrastructure-1', 'Bitti'), isTrue);
-    expect(store.approve('demo-infrastructure-1'), isTrue);
+    expect(await store.start('demo-infrastructure-1'), isNull);
+    expect(
+      await store.submitForApproval('demo-infrastructure-1', 'Bitti'),
+      isNull,
+    );
+    expect(await store.approve('demo-infrastructure-1'), isNull);
   }
 
   testWidgets('Gözlemci selamlanır, unvanı ve belediye geneli görünür', (
@@ -119,7 +122,7 @@ void main() {
     tester,
   ) async {
     await launch(tester);
-    finishSampleTask();
+    await finishSampleTask();
     await tester.pumpAndSettle();
     expect(valueIn('observer-completed', '1'), findsOneWidget);
     expect(valueIn('observer-open', '${total() - 1}'), findsOneWidget);

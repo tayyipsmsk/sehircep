@@ -5,6 +5,9 @@ import 'package:sehircep/core/theme/app_brand.dart';
 import 'package:sehircep/providers/operations_store.dart';
 import 'package:sehircep/providers/organization_store.dart';
 import 'package:sehircep/screens/field/field_team_panel.dart';
+import 'package:sehircep/services/photo_service.dart';
+
+import 'support/fake_backend.dart';
 
 void main() {
   setUp(() {
@@ -92,51 +95,24 @@ void main() {
     expect(find.text('Yönetici Onayına Gönder'), findsOneWidget);
   });
 
-  testWidgets(
-    'Saha örnekleri görevlerine bağlıdır ve yeni işlemin önüne geçmez',
-    (tester) async {
-      final store = OperationsStore.instance;
-      const ids = ['demo-drain', 'demo-pavement', 'demo-park'];
-      final examples = store.fieldActivities
-          .where((e) => ids.contains(e.ticketId))
-          .toList();
-      expect(examples.map((e) => e.ticketId), orderedEquals(ids));
-      expect(examples.every((e) => e.isSample), isTrue);
-      expect(store.activities.where((e) => ids.contains(e.ticketId)), isEmpty);
-      await launch(tester, user: allTeams);
-      final feed = find.byKey(const ValueKey('field-recent'));
-      for (final example in examples) {
-        final label = find.descendant(
-          of: feed,
-          matching: find.text(example.label),
-        );
-        await tester.scrollUntilVisible(
-          label,
-          100,
-          scrollable: find.descendant(
-            of: feed,
-            matching: find.byType(Scrollable),
-          ),
-        );
-        await tester.tap(label);
-        await tester.pumpAndSettle();
-        expect(find.text('Görev Detayı'), findsOneWidget);
-        expect(
-          find.text(store.ticketById(example.ticketId)!.title),
-          findsOneWidget,
-        );
-        await tester.pageBack();
-        await tester.pumpAndSettle();
-      }
-      expect(store.start('demo-infrastructure-1'), isTrue);
-      expect(store.fieldActivities.first.label, 'Saha çalışması başlatıldı');
-      store.reset();
-      expect(
-        store.fieldActivities.where((e) => ids.contains(e.ticketId)),
-        hasLength(3),
-      );
-    },
-  );
+  testWidgets('Son işlemler görevlerine bağlıdır ve yenisi en üste gelir', (
+    tester,
+  ) async {
+    final store = OperationsStore.instance;
+    await launch(tester, user: allTeams);
+    final feed = find.byKey(const ValueKey('field-recent'));
+    Finder inFeed(String text) =>
+        find.descendant(of: feed, matching: find.text(text));
+    await tester.tap(inFeed('Saha çalışması başlatıldı').first);
+    await tester.pumpAndSettle();
+    expect(find.text('Görev Detayı'), findsOneWidget);
+    expect(find.text('Yağmur ızgarası temizliği'), findsOneWidget);
+    await tester.pageBack();
+    await tester.pumpAndSettle();
+    expect(await store.start('demo-infrastructure-1'), isNull);
+    expect(store.activities.first.ticketId, 'demo-infrastructure-1');
+    expect(store.activities.first.label, 'Saha çalışması başlatıldı');
+  });
 
   testWidgets('Sıradaki görev başlatılır ve not ile yönetici onayına gider', (
     tester,
@@ -185,21 +161,71 @@ void main() {
     expect(inFocus('Bekleyen göreviniz yok'), findsOneWidget);
   });
 
+  testWidgets('Çalışma sonrası fotoğraf eklenip notla birlikte gönderilir', (
+    tester,
+  ) async {
+    await launch(tester);
+    await tester.tap(find.text('Göreve Devam Et'));
+    await tester.pumpAndSettle();
+    final add = find.byKey(const ValueKey('field-add-photo'));
+    await scrollTo(tester, add);
+    await tester.tap(add);
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Fotoğraf çek'));
+    await tester.pumpAndSettle();
+    expect(FakeBackend.photoPicker.picked, [PhotoSource.camera]);
+    expect(find.text('Çalışma sonrası fotoğraf eklendi'), findsOneWidget);
+    final note = find.byKey(const ValueKey('field-work-note'));
+    await tester.ensureVisible(note);
+    await tester.enterText(note, 'Taşlar yenilendi.');
+    await tester.tap(find.text('Yönetici Onayına Gönder'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Gönder'));
+    await tester.pumpAndSettle();
+    expect(statusOf('demo-pavement'), OperationStatus.awaitingApproval);
+    expect(FakeBackend.reports.byId('demo-pavement').hasAfterPhoto, isTrue);
+    await tester.fling(
+      find.byType(Scrollable).first,
+      const Offset(0, 900),
+      3000,
+    );
+    await tester.pumpAndSettle();
+    await scrollTo(tester, find.text('Sonrası'));
+    expect(find.text('Öncesi'), findsOneWidget);
+  });
+
+  testWidgets('Bağlantı hatasında panel uyarı ve tekrar deneme gösterir', (
+    tester,
+  ) async {
+    FakeBackend.reports.streamFailure = const AppFailure('İnternet yok.');
+    OperationsStore.instance.connect(fen());
+    await launch(tester);
+    expect(find.text('İnternet yok.'), findsOneWidget);
+    FakeBackend.reports.streamFailure = null;
+    await tester.tap(find.text('Tekrar dene'));
+    await tester.pumpAndSettle();
+    expect(find.text('İnternet yok.'), findsNothing);
+    expect(inFocus('Kaldırım onarımı'), findsOneWidget);
+  });
+
   testWidgets('Geri gönderilen görevde yöneticinin notu öne çıkar', (
     tester,
   ) async {
     final store = OperationsStore.instance;
-    expect(store.start('demo-infrastructure-1'), isTrue);
+    expect(await store.start('demo-infrastructure-1'), isNull);
     expect(
-      store.submitForApproval('demo-infrastructure-1', 'Lamba değiştirildi.'),
-      isTrue,
+      await store.submitForApproval(
+        'demo-infrastructure-1',
+        'Lamba değiştirildi.',
+      ),
+      isNull,
     );
     expect(
-      store.returnForWork(
+      await store.returnForWork(
         'demo-infrastructure-1',
         'Direk numarasını da yazın.',
       ),
-      isTrue,
+      isNull,
     );
     await launch(tester, user: elektrik());
     expect(inFocus('Sıradaki göreviniz'), findsOneWidget);
@@ -242,10 +268,13 @@ void main() {
     expect(find.text('Onay Bekleyen Görevler'), findsOneWidget);
     expect(find.text('Bu grupta görev yok'), findsOneWidget);
     expect(find.byType(ChoiceChip), findsNothing);
-    expect(store.submitForApproval('demo-pavement', 'Onarım yapıldı.'), isTrue);
+    expect(
+      await store.submitForApproval('demo-pavement', 'Onarım yapıldı.'),
+      isNull,
+    );
     await tester.pumpAndSettle();
     expect(find.text('Kaldırım onarımı'), findsOneWidget);
-    expect(store.approve('demo-pavement'), isTrue);
+    expect(await store.approve('demo-pavement'), isNull);
     await tester.pumpAndSettle();
     expect(find.text('Bu grupta görev yok'), findsOneWidget);
     await tester.pageBack();
@@ -314,8 +343,11 @@ void main() {
     tester,
   ) async {
     expect(
-      OperationsStore.instance.assign('demo-funeral-1', 'Cenaze Hizmetleri'),
-      isTrue,
+      await OperationsStore.instance.assign(
+        'demo-funeral-1',
+        'Cenaze Hizmetleri',
+      ),
+      isNull,
     );
     await launch(
       tester,
@@ -363,7 +395,10 @@ void main() {
   testWidgets(
     'Son işlemler normal ekranda kendi alanında, kısada sayfayla kayar',
     (tester) async {
-      expect(OperationsStore.instance.start('demo-infrastructure-1'), isTrue);
+      expect(
+        await OperationsStore.instance.start('demo-infrastructure-1'),
+        isNull,
+      );
       await launch(tester, user: allTeams);
       final feed = find.byKey(const ValueKey('field-recent'));
       expect(tester.widget<ListView>(feed).semanticChildCount, 5);

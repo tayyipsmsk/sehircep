@@ -26,6 +26,10 @@
 	<string>$(MACOSX_DEPLOYMENT_TARGET)</string>
 	<key>NSHumanReadableCopyright</key>
 	<string>$(PRODUCT_COPYRIGHT)</string>
+	<key>NSLocationUsageDescription</key>
+	<string>Bildirdiğiniz sorunun yerini belirlemek ve haritayı çevrenizde açmak için konumunuz kullanılır.</string>
+	<key>NSLocationWhenInUseUsageDescription</key>
+	<string>Bildirdiğiniz sorunun yerini belirlemek ve haritayı çevrenizde açmak için konumunuz kullanılır.</string>
 	<key>NSMainNibFile</key>
 	<string>MainMenu</string>
 	<key>NSPrincipalClass</key>

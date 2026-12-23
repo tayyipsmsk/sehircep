@@ -19,16 +19,26 @@ enum NotificationKind {
   bool get relatesToRequest => this != announcement;
 }
 
+/// `notifications` belgesi; yalnızca bildirimin sahibi okur.
+@immutable
 class AppNotification {
   const AppNotification({
+    this.id = '',
     required this.kind,
     required this.title,
     required this.body,
     required this.createdAt,
+    this.reportId,
+    this.read = false,
   });
 
+  final String id;
   final NotificationKind kind;
   final String title;
   final String body;
   final DateTime createdAt;
+
+  /// Bildirimin ilgili olduğu arıza kaydı.
+  final String? reportId;
+  final bool read;
 }

@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:latlong2/latlong.dart';
 
 /// Uygulamanın marka bilgileri tek yerde tutulur. İl bazlı özelleştirmede
 /// (renk, ad, slogan, logo) yalnızca bu dosyanın değerleri değişecektir.
@@ -9,6 +10,10 @@ abstract final class AppBrand {
   /// Uygulamayı kullanan ilin adı; hava durumu gibi yerel bilgilerde görünür.
   /// İl teması eklendiğinde gerçek il adıyla değiştirilecek.
   static const cityName = 'Şehriniz';
+
+  /// Konum izni verilmediğinde haritanın açıldığı nokta. İl ayarlarıyla
+  /// birlikte uygulamayı kullanan ilin merkezi yazılacak.
+  static const mapCenter = LatLng(39.9208, 32.8541);
 
   /// Ana marka rengi: butonlar, seçili alanlar, vurgular.
   static const primary = Color(0xFF0C6E73);

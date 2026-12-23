@@ -1,6 +1,9 @@
 <manifest xmlns:android="http://schemas.android.com/apk/res/android">
-    <!-- Firebase (giriş ve veritabanı) için internet erişimi. -->
+    <!-- Firebase (giriş ve veritabanı) ile harita için internet erişimi. -->
     <uses-permission android:name="android.permission.INTERNET"/>
+    <!-- Arıza bildiriminde sorunun yeri; yalnızca uygulama açıkken kullanılır. -->
+    <uses-permission android:name="android.permission.ACCESS_COARSE_LOCATION"/>
+    <uses-permission android:name="android.permission.ACCESS_FINE_LOCATION"/>
     <application
         android:label="ŞehirCep"
         android:name="${applicationName}"

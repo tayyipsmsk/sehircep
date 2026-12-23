@@ -214,6 +214,21 @@ void main() {
     for (final (id, name) in departments) {
       expect(departmentSlug(name), id, reason: name);
     }
+    // Testlerdeki kategoriler de sunucuya yazılanlarla aynı kalsın.
+    final categories = [
+      for (final m in RegExp(
+        r"\{ id: '([^']+)', name: '([^']+)', description: '([^']+)', "
+        r"departmentId: '([^']+)' \}",
+      ).allMatches(source))
+        (m.group(1)!, m.group(2)!, m.group(3)!, m.group(4)!),
+    ];
+    expect(categories, [
+      for (final c in FakeReportRepository.categories)
+        (c.id, c.name, c.description, c.departmentId),
+    ]);
+    for (final (_, _, _, departmentId) in categories) {
+      expect(departments.map((d) => d.$1), contains(departmentId));
+    }
     for (final role in UserRole.values) {
       final match = RegExp('${role.name}: \\[([^\\]]*)\\]').firstMatch(source);
       expect(match, isNotNull, reason: role.name);

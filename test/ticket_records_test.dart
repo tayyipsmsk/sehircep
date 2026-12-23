@@ -2,12 +2,15 @@ import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:sehircep/core/access/access_rules.dart';
 import 'package:sehircep/providers/funeral_requests_store.dart';
-import 'package:sehircep/providers/infrastructure_requests_store.dart';
 import 'package:sehircep/providers/operations_store.dart';
 import 'package:sehircep/providers/organization_store.dart';
+import 'package:sehircep/repositories/report_repository.dart';
 import 'package:sehircep/screens/funeral/funeral_services.dart';
 import 'package:sehircep/screens/manager/manager_records_page.dart';
 import 'package:sehircep/screens/manager/manager_ticket_detail.dart';
+import 'package:sehircep/widgets/city_map.dart';
+
+import 'support/fake_backend.dart';
 
 /// Tüm personel panellerinin ortak kullandığı talep listesi ve talep detayı.
 /// Atama ve onay yetkisi olan Sistem Yöneticisiyle denenir.
@@ -95,10 +98,10 @@ void main() {
     tester,
   ) async {
     final store = OperationsStore.instance;
-    expect(store.start('demo-infrastructure-1'), isTrue);
+    expect(await store.start('demo-infrastructure-1'), isNull);
     expect(
-      store.submitForApproval('demo-infrastructure-1', 'Örnek ekip notu'),
-      isTrue,
+      await store.submitForApproval('demo-infrastructure-1', 'Örnek ekip notu'),
+      isNull,
     );
     await showDetail(tester, 'demo-infrastructure-1');
     await scrollTo(tester, find.text('Örnek ekip notu'));
@@ -147,9 +150,9 @@ void main() {
     final store = OperationsStore.instance;
     await showRecords(tester, status: OperationStatus.inProgress);
     expect(find.text('3 talep'), findsOneWidget);
-    expect(store.start('demo-infrastructure-1'), isTrue);
-    expect(store.assign('demo-funeral-1', 'Cenaze Hizmetleri'), isTrue);
-    expect(store.start('demo-funeral-1'), isTrue);
+    expect(await store.start('demo-infrastructure-1'), isNull);
+    expect(await store.assign('demo-funeral-1', 'Cenaze Hizmetleri'), isNull);
+    expect(await store.start('demo-funeral-1'), isNull);
     await tester.pumpAndSettle();
     expect(find.text('5 talep'), findsOneWidget);
     expect(find.text('Kırık kaldırım taşı'), findsNothing);
@@ -159,8 +162,8 @@ void main() {
     expect(find.text('1 talep'), findsOneWidget);
     expect(find.text('Cenaze ve defin hizmeti'), findsOneWidget);
     expect(
-      store.submitForApproval('demo-funeral-1', 'Çalışma tamamlandı'),
-      isTrue,
+      await store.submitForApproval('demo-funeral-1', 'Çalışma tamamlandı'),
+      isNull,
     );
     await tester.pumpAndSettle();
     expect(find.text('0 talep'), findsOneWidget);
@@ -180,16 +183,16 @@ void main() {
   testWidgets('Vatandaş arıza ayrıntısındaki kaydedilen alanlar görünür', (
     tester,
   ) async {
-    addTearDown(clearInfrastructureRequests);
-    addInfrastructureRequest(
-      InfrastructureRequest(
-        ownerId: 'citizen-vatandas@demo.com',
-        category: 'Yol & Kaldırım',
+    await FakeBackend.reports.create(
+      ReportDraft(
+        categoryId: 'yol-kaldirim',
         address: 'Deneme adresi 17',
+        location: FakeLocationService.phone,
+        photo: testPhoto,
         note: 'Deneme arıza açıklaması',
         previousReportTitle: 'Deneme önceki bildirim',
-        createdAt: DateTime.now(),
       ),
+      ownerId: 'u-citizen',
     );
     await showDetail(tester, newestId());
     expect(find.text('Yol & Kaldırım bildirimi'), findsOneWidget);
@@ -197,12 +200,16 @@ void main() {
     for (final value in [
       'Deneme arıza açıklaması',
       'Deneme önceki bildirim',
-      'Bu kayıtta fotoğraf verisi tutulmuyor.',
-      'Bu kayıtta koordinat verisi tutulmuyor.',
+      'Bildirim fotoğrafı',
+      'Yol Tarifi',
     ]) {
       await scrollTo(tester, find.text(value));
       expect(find.text(value), findsOneWidget, reason: '$value eksik');
     }
+    expect(find.byType(MapPreview), findsOneWidget);
+    await tester.tap(find.text('Yol Tarifi'));
+    await tester.pumpAndSettle();
+    expect(FakeBackend.directions.opened, [FakeLocationService.phone]);
   });
 
   testWidgets('Vatandaş cenaze talebinin form alanları ayrıntıda görünür', (

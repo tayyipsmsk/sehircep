@@ -1,6 +1,7 @@
 import 'package:flutter/foundation.dart';
+import 'package:latlong2/latlong.dart';
 
-/// Bu durumlar yalnızca gösterim içindir; gerçek bir belediye servisine bağlı değildir.
+/// Personelin takip ettiği talep türleri.
 enum OperationKind { infrastructure, funeral }
 
 enum OperationStatus {
@@ -11,7 +12,7 @@ enum OperationStatus {
   completed,
 }
 
-/// Bir oturumda kaydedilen gerçek veya açıkça işaretlenmiş örnek işlem.
+/// Panellerdeki "Son İşlemler" listesinin bir satırı.
 @immutable
 class OperationActivity {
   const OperationActivity({
@@ -27,7 +28,7 @@ class OperationActivity {
   final bool isSample;
 }
 
-/// Vatandaş ekranlarında bulunan alanları değiştirmeden oluşturulan işlem görünümü.
+/// Vatandaşın bildirim ya da talebinin personel ekranlarındaki görünümü.
 @immutable
 class OperationTicket {
   const OperationTicket({
@@ -52,6 +53,10 @@ class OperationTicket {
     required this.deceasedName,
     required this.relationship,
     required this.previousReportTitle,
+    this.department = '',
+    this.location,
+    this.hasPhoto = false,
+    this.hasAfterPhoto = false,
   });
 
   final String id;
@@ -75,4 +80,12 @@ class OperationTicket {
   final String deceasedName;
   final String relationship;
   final String? previousReportTitle;
+
+  /// Kategorinin bağlı olduğu ya da talebin atandığı birimin adı.
+  final String department;
+
+  /// Bildirimin haritadaki yeri; cenaze taleplerinde yoktur.
+  final LatLng? location;
+  final bool hasPhoto;
+  final bool hasAfterPhoto;
 }

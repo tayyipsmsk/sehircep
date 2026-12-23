@@ -1,10 +1,14 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
-import 'package:sehircep/providers/infrastructure_requests_store.dart';
+import 'package:sehircep/repositories/report_repository.dart';
 import 'package:sehircep/providers/session_store.dart';
 import 'package:sehircep/screens/citizen/infrastructure_report.dart';
 import 'package:sehircep/screens/citizen/my_requests_screen.dart';
 import 'package:sehircep/screens/profile/profile_screen.dart';
+import 'package:sehircep/services/location_service.dart';
+import 'package:sehircep/services/photo_service.dart';
+
+import 'support/fake_backend.dart';
 
 void main() {
   setUp(
@@ -13,10 +17,23 @@ void main() {
       name: 'Mehmet Kaya',
     ),
   );
-  tearDown(() {
-    SessionStore.instance.signOut();
-    clearInfrastructureRequests();
-  });
+  tearDown(SessionStore.instance.signOut);
+
+  Report ownReport({
+    OperationStatus status = OperationStatus.received,
+    String title = 'Yol & Kaldırım bildirimi',
+  }) => Report(
+    id: 'kendi',
+    ownerId: 'citizen-mehmet@ornek.com',
+    categoryId: 'yol-kaldirim',
+    category: 'Yol & Kaldırım',
+    title: title,
+    address: 'Deneme sokak 5',
+    location: const LatLng(39.93, 32.86),
+    departmentId: 'fen-isleri',
+    createdAt: DateTime(2026, 12, 20),
+    status: status,
+  );
 
   void useTallPhone(WidgetTester tester) {
     tester.view.physicalSize = const Size(390, 844);
@@ -31,8 +48,9 @@ void main() {
     await tester.pumpWidget(
       const MaterialApp(home: InfrastructureReportScreen()),
     );
-    await tester.tap(find.text('Örnek Fotoğraf Ekle'));
-    await tester.pump();
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Fotoğraf Çek'));
+    await tester.pumpAndSettle();
     expect(find.text('Fotoğraf eklendi'), findsOneWidget);
     await tester.tap(find.text('Devam Et'));
     await tester.pumpAndSettle();
@@ -59,9 +77,172 @@ void main() {
   ) async {
     useTallPhone(tester);
     await tester.pumpWidget(const MaterialApp(home: MyRequestsScreen()));
+    await tester.pumpAndSettle();
+    expect(find.text('Henüz bildiriminiz yok'), findsOneWidget);
+    FakeBackend.reports.seed(
+      ownReport(status: OperationStatus.completed, title: 'Çözülen bildirim'),
+    );
+    await tester.pumpAndSettle();
+    expect(find.text('Çözülen bildirim'), findsOneWidget);
     await tester.tap(find.widgetWithText(ChoiceChip, 'Açık'));
     await tester.pumpAndSettle();
     expect(find.text('Bu durumda bildiriminiz yok'), findsOneWidget);
+  });
+
+  testWidgets('Bildirimin durumu personel ilerlettikçe değişir', (
+    tester,
+  ) async {
+    useTallPhone(tester);
+    FakeBackend.reports.seed(ownReport());
+    await tester.pumpWidget(const MaterialApp(home: MyRequestsScreen()));
+    await tester.pumpAndSettle();
+    expect(find.text('Alındı'), findsOneWidget);
+    await FakeBackend.reports.apply(
+      const ReportTransition(
+        reportId: 'kendi',
+        from: {OperationStatus.received},
+        to: OperationStatus.assigned,
+        type: TicketActivityType.assigned,
+        actorId: 'u-unit-fen',
+        departmentId: 'fen-isleri',
+      ),
+    );
+    await tester.pumpAndSettle();
+    expect(find.text('Saha ekibine atandı'), findsOneWidget);
+  });
+
+  testWidgets('Bildirimler okunamazsa hata ve tekrar deneme gösterilir', (
+    tester,
+  ) async {
+    FakeBackend.reports.streamFailure = const AppFailure('İnternet yok.');
+    await tester.pumpWidget(const MaterialApp(home: MyRequestsScreen()));
+    await tester.pumpAndSettle();
+    expect(find.text('Bilgiler yüklenemedi'), findsOneWidget);
+    expect(find.text('İnternet yok.'), findsOneWidget);
+    FakeBackend.reports.streamFailure = null;
+    await tester.tap(find.text('Tekrar dene'));
+    await tester.pumpAndSettle();
+    expect(find.text('Henüz bildiriminiz yok'), findsOneWidget);
+  });
+
+  testWidgets('Konum izni yoksa yer haritadan seçilir', (tester) async {
+    useTallPhone(tester);
+    FakeBackend.location.failure = const LocationFailure(
+      'Konum izni kapalı.',
+      needsSettings: true,
+    );
+    await tester.pumpWidget(
+      const MaterialApp(home: InfrastructureReportScreen()),
+    );
+    await tester.pumpAndSettle();
+    expect(find.text('Konum seçilmedi'), findsOneWidget);
+    expect(find.text('Konum izni kapalı.'), findsOneWidget);
+    await tester.tap(find.text('Ayarları Aç'));
+    await tester.pump();
+    expect(FakeBackend.location.settingsOpened, 1);
+
+    await tester.tap(find.text('Fotoğraf Çek'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Devam Et'));
+    await tester.pump();
+    expect(find.text('Sorunun yerini haritadan seçin.'), findsOneWidget);
+
+    await tester.tap(find.text('Haritadan Seç'));
+    await tester.pumpAndSettle();
+    expect(find.text('Atatürk Caddesi No: 28, Çankaya'), findsOneWidget);
+    await tester.tap(find.text('Bu Konumu Kullan'));
+    await tester.pumpAndSettle();
+    expect(find.text('Sorunun yeri'), findsOneWidget);
+    expect(find.text('Atatürk Caddesi No: 28, Çankaya'), findsOneWidget);
+  });
+
+  testWidgets('Fotoğraf alınamazsa nedeni yazılır, form açık kalır', (
+    tester,
+  ) async {
+    useTallPhone(tester);
+    FakeBackend.photoPicker.failure = const AppFailure('Kamera izni kapalı.');
+    await tester.pumpWidget(
+      const MaterialApp(home: InfrastructureReportScreen()),
+    );
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Fotoğraf Çek'));
+    await tester.pumpAndSettle();
+    expect(find.text('Kamera izni kapalı.'), findsOneWidget);
+    FakeBackend.photoPicker.failure = null;
+    await tester.tap(find.text('Galeriden Seç'));
+    await tester.pumpAndSettle();
+    expect(find.text('Fotoğraf eklendi'), findsOneWidget);
+    expect(FakeBackend.photoPicker.picked, [
+      PhotoSource.camera,
+      PhotoSource.gallery,
+    ]);
+  });
+
+  testWidgets('Gönderilemeyen bildirim formda kalır ve yeniden gönderilir', (
+    tester,
+  ) async {
+    useTallPhone(tester);
+    await tester.pumpWidget(
+      const MaterialApp(home: InfrastructureReportScreen()),
+    );
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Fotoğraf Çek'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Devam Et'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Aydınlatma'));
+    await tester.tap(find.text('Devam Et'));
+    await tester.pumpAndSettle();
+    final before = FakeBackend.reports.reports.length;
+    FakeBackend.reports.failNext = const AppFailure('İnternet yok.');
+    await tester.tap(find.text('Bildirimi Gönder'));
+    await tester.pumpAndSettle();
+    expect(find.text('İnternet yok.'), findsOneWidget);
+    expect(FakeBackend.reports.reports, hasLength(before));
+    await tester.tap(find.text('Bildirimi Gönder'));
+    await tester.pumpAndSettle();
+    expect(find.text('Bildiriminiz alındı'), findsOneWidget);
+    expect(FakeBackend.reports.reports, hasLength(before + 1));
+  });
+
+  testWidgets('Yakındaki bildirim desteklenince yeni kayıt açılmaz', (
+    tester,
+  ) async {
+    useTallPhone(tester);
+    final near = FakeBackend.reports.byId('demo-infrastructure-2');
+    FakeBackend.location.point = near.location;
+    await tester.pumpWidget(
+      MaterialApp(
+        home: Builder(
+          builder: (context) => Scaffold(
+            body: TextButton(
+              onPressed: () => Navigator.of(context).push(
+                MaterialPageRoute<void>(
+                  builder: (_) => const InfrastructureReportScreen(),
+                ),
+              ),
+              child: const Text('Aç'),
+            ),
+          ),
+        ),
+      ),
+    );
+    await tester.tap(find.text('Aç'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Fotoğraf Çek'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Devam Et'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Yol & Kaldırım'));
+    await tester.tap(find.text('Devam Et'));
+    await tester.pumpAndSettle();
+    expect(find.text('9 kişi destekliyor'), findsOneWidget);
+    final before = FakeBackend.reports.reports.length;
+    await tester.tap(find.text('Mevcut Bildirimi Destekle'));
+    await tester.pumpAndSettle();
+    expect(find.text('Mevcut bildirimi desteklediniz.'), findsOneWidget);
+    expect(FakeBackend.reports.reports, hasLength(before));
+    expect(FakeBackend.reports.byId(near.id).supportCount, 10);
   });
 
   testWidgets('İşlemlerim profil düğmesi giriş yapan kişiyi açar', (
@@ -69,6 +250,7 @@ void main() {
   ) async {
     useTallPhone(tester);
     await tester.pumpWidget(const MaterialApp(home: MyRequestsScreen()));
+    await tester.pumpAndSettle();
     await tester.tap(find.text('Profil'));
     await tester.pumpAndSettle();
     final profile = tester.widget<ProfileScreen>(find.byType(ProfileScreen));

@@ -43,6 +43,9 @@ String longDate(DateTime time) =>
 /// Gün ve ay, ör. "18 Aralık".
 String shortDate(DateTime time) => '${time.day} ${_months[time.month - 1]}';
 
+/// Yılıyla birlikte, ör. "18 Aralık 2026".
+String fullDate(DateTime time) => '${shortDate(time)} ${time.year}';
+
 bool _sameDay(DateTime a, DateTime b) =>
     a.year == b.year && a.month == b.month && a.day == b.day;
 

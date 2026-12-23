@@ -32,11 +32,11 @@ void main() {
       expect(elektrik.map((t) => t.id), contains('demo-infrastructure-1'));
     });
 
-    test('Saha Ekibi yalnızca kendi ekibine atanan görevleri görür', () {
+    test('Saha Ekibi yalnızca kendi ekibine atanan görevleri görür', () async {
       final fen = store.ticketsFor(user('usta@demo.com'));
       expect(fen.every((t) => t.assignedTeam == 'Fen İşleri'), isTrue);
       expect(fen.map((t) => t.id), isNot(contains('demo-infrastructure-2')));
-      expect(store.assign('demo-infrastructure-2', 'Fen İşleri'), isTrue);
+      expect(await store.assign('demo-infrastructure-2', 'Fen İşleri'), isNull);
       expect(
         store.ticketsFor(user('usta@demo.com')).map((t) => t.id),
         contains('demo-infrastructure-2'),
@@ -49,31 +49,31 @@ void main() {
   });
 
   group('İşlem bazında yetki', () {
-    test('Gözlemci atama ve onay yapamaz', () {
+    test('Gözlemci atama ve onay yapamaz', () async {
       final observer = user('gozlemci@demo.com');
       expect(
-        store.assign('demo-infrastructure-2', 'Fen İşleri', by: observer),
-        isFalse,
+        await store.assign('demo-infrastructure-2', 'Fen İşleri', by: observer),
+        isNotNull,
       );
     });
 
-    test('Birim Yöneticisi başka birimin talebinde işlem yapamaz', () {
+    test('Birim Yöneticisi başka birimin talebinde işlem yapamaz', () async {
       final fen = user('yonetici@demo.com');
       expect(
-        store.assign('demo-infrastructure-1', 'Fen İşleri', by: fen),
-        isFalse,
+        await store.assign('demo-infrastructure-1', 'Fen İşleri', by: fen),
+        isNotNull,
       );
       expect(
-        store.assign('demo-infrastructure-2', 'Fen İşleri', by: fen),
-        isTrue,
+        await store.assign('demo-infrastructure-2', 'Fen İşleri', by: fen),
+        isNull,
       );
     });
 
-    test('Saha Ekibi başka ekibin görevini başlatamaz', () {
+    test('Saha Ekibi başka ekibin görevini başlatamaz', () async {
       final fen = user('usta@demo.com');
       final elektrik = user('elektrik.usta@demo.com');
-      expect(store.start('demo-infrastructure-1', by: fen), isFalse);
-      expect(store.start('demo-infrastructure-1', by: elektrik), isTrue);
+      expect(await store.start('demo-infrastructure-1', by: fen), isNotNull);
+      expect(await store.start('demo-infrastructure-1', by: elektrik), isNull);
     });
 
     test('Pasif kullanıcı hiçbir işlem yapamaz', () async {
@@ -82,8 +82,8 @@ void main() {
       final passive = user('yonetici@demo.com');
       expect(store.ticketsFor(passive), isEmpty);
       expect(
-        store.assign('demo-infrastructure-2', 'Fen İşleri', by: passive),
-        isFalse,
+        await store.assign('demo-infrastructure-2', 'Fen İşleri', by: passive),
+        isNotNull,
       );
     });
   });
@@ -91,7 +91,7 @@ void main() {
   group('Merkezi rol yönetimi', () {
     test(
       'Rolden kaldırılan yetki o roldeki kullanıcılara anında uygulanır',
-      () {
+      () async {
         final fen = user('yonetici@demo.com');
         access.setPermission(
           UserRole.unitManager,
@@ -100,8 +100,8 @@ void main() {
         );
         expect(fen.can(Permission.assignTickets), isFalse);
         expect(
-          store.assign('demo-infrastructure-2', 'Fen İşleri', by: fen),
-          isFalse,
+          await store.assign('demo-infrastructure-2', 'Fen İşleri', by: fen),
+          isNotNull,
         );
       },
     );

@@ -1,7 +1,7 @@
-// Başlangıç verisini yazar: birimler (`departments`), rol yetkileri (`roles`)
-// ve demo hesaplar (Authentication + `users`). Tekrar çalıştırılabilir:
-// var olan birim ve rol belgelerine dokunulmaz (yöneticinin değişiklikleri
-// korunur); demo hesabın şifresi, adı, rolü ve birimi demo değerlerine döner,
+// Başlangıç verisini yazar: birimler (`departments`), rol yetkileri (`roles`),
+// arıza kategorileri (`report_categories`) ve demo hesaplar (Authentication +
+// `users`). Tekrar çalıştırılabilir: var olan birim, rol ve kategori
+// belgelerine dokunulmaz (yöneticinin değişiklikleri korunur); demo hesabın şifresi, adı, rolü ve birimi demo değerlerine döner,
 // telefon, mahalle ve bildirim tercihleri korunur.
 //
 // Yerel öykünücüde:
@@ -12,7 +12,7 @@ import { initializeApp, applicationDefault } from 'firebase-admin/app';
 import { getAuth } from 'firebase-admin/auth';
 import { getFirestore, FieldValue } from 'firebase-admin/firestore';
 
-import { departments, rolePermissions } from './base_data.mjs';
+import { departments, reportCategories, rolePermissions } from './base_data.mjs';
 import { demoPassword, demoUsers } from './demo_users.mjs';
 
 const projectId = 'sehircep-app';
@@ -40,6 +40,10 @@ for (const { id, name, order } of departments) {
 for (const [role, permissions] of Object.entries(rolePermissions)) {
   const added = await createIfMissing(`roles/${role}`, { permissions, updatedAt: FieldValue.serverTimestamp() });
   console.log(`${added ? '✓' : '·'} rol ${role}`);
+}
+for (const { id, ...category } of reportCategories) {
+  const added = await createIfMissing(`report_categories/${id}`, category);
+  console.log(`${added ? '✓' : '·'} kategori ${category.name}`);
 }
 
 for (const user of demoUsers) {

@@ -1,14 +1,17 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:sehircep/core/demo_accounts.dart';
 import 'package:sehircep/models/funeral_request.dart';
 import 'package:sehircep/providers/funeral_requests_store.dart';
-import 'package:sehircep/providers/infrastructure_requests_store.dart';
 import 'package:sehircep/providers/operations_store.dart';
 import 'package:sehircep/providers/session_store.dart';
 import 'package:sehircep/providers/transit_card_store.dart';
+import 'package:sehircep/repositories/report_repository.dart';
 import 'package:sehircep/screens/auth/login_screen.dart';
 import 'package:sehircep/screens/citizen/citizen_home.dart';
 import 'package:sehircep/screens/citizen/my_requests_screen.dart';
+
+import 'support/fake_backend.dart';
 
 const _ayse = 'vatandas@demo.com';
 const _mehmet = 'mehmet@ornek.com';
@@ -17,15 +20,16 @@ String _idOf(String email) => 'citizen-$email';
 
 void _signIn(String email) => SessionStore.instance.signInCitizen(email: email);
 
-void _addRequestsOf(String email) {
-  addInfrastructureRequest(
-    InfrastructureRequest(
-      ownerId: _idOf(email),
-      category: 'Aydınlatma',
+Future<void> _addRequestsOf(String email) async {
+  await FakeBackend.reports.create(
+    ReportDraft(
+      categoryId: 'aydinlatma',
       address: 'Deneme sokak 5',
+      location: FakeLocationService.phone,
+      photo: testPhoto,
       note: 'Lamba yanmıyor',
-      createdAt: DateTime.now(),
     ),
+    ownerId: _idOf(email),
   );
   addFuneralRequest(
     FuneralRequest(
@@ -50,7 +54,6 @@ void main() {
   setUp(OperationsStore.instance.reset);
   tearDown(() {
     SessionStore.instance.signOut();
-    clearInfrastructureRequests();
     clearFuneralRequests();
   });
 
@@ -58,7 +61,7 @@ void main() {
     tester,
   ) async {
     _signIn(_ayse);
-    _addRequestsOf(_ayse);
+    await _addRequestsOf(_ayse);
     await tester.pumpWidget(const MaterialApp(home: CitizenHomeScreen()));
     await tester.tap(find.byTooltip('Menüyü aç'));
     await tester.pumpAndSettle();
@@ -67,6 +70,18 @@ void main() {
     expect(find.byType(LoginScreen), findsOneWidget);
     expect(SessionStore.instance.isGuest, isTrue);
 
+    // Çıkışta canlı izleme kapanır; giriş yapan personel talepleri görür.
+    expect(
+      OperationsStore.instance.tickets.where(
+        (ticket) => ticket.kind == OperationKind.infrastructure,
+      ),
+      isEmpty,
+    );
+    await SessionStore.instance.signInWithEmail(
+      email: 'admin@demo.com',
+      password: demoAccountPassword,
+    );
+    await tester.pump();
     final addresses = OperationsStore.instance.tickets
         .where((ticket) => !ticket.isSample)
         .map((ticket) => ticket.address);
@@ -78,11 +93,12 @@ void main() {
     tester.view.devicePixelRatio = 1;
     addTearDown(tester.view.reset);
     _signIn(_ayse);
-    _addRequestsOf(_ayse);
+    await _addRequestsOf(_ayse);
 
     Future<void> openRequests() async {
       await tester.pumpWidget(const SizedBox());
       await tester.pumpWidget(const MaterialApp(home: MyRequestsScreen()));
+      await tester.pumpAndSettle();
     }
 
     Future<void> openFuneralTab() async {

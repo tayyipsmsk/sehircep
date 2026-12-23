@@ -3,6 +3,8 @@ import 'dart:async';
 import 'package:flutter/foundation.dart';
 
 import 'package:sehircep/core/access/access_rules.dart';
+import 'package:sehircep/providers/citizen_feed_store.dart';
+import 'package:sehircep/providers/operations_store.dart';
 import 'package:sehircep/providers/organization_store.dart';
 import 'package:sehircep/providers/profile_store.dart';
 import 'package:sehircep/repositories/user_repository.dart';
@@ -79,7 +81,8 @@ class SessionStore extends ChangeNotifier {
 
   /// Birimleri, rol yetkilerini ve kullanıcı belgesini okuyup oturumu açar.
   /// Belgesi olmayan ya da pasif hesap içeri alınmaz. Sistem Yöneticisi için
-  /// yönetim ekranlarındaki kullanıcı listesi de okunur.
+  /// yönetim ekranlarındaki kullanıcı listesi de okunur; personelin görebildiği
+  /// talepler ile vatandaşın bildirimleri canlı izlenmeye başlar.
   Future<AppUser> _openSession(String uid) async {
     final organization = OrganizationStore.instance;
     final UserProfile? profile;
@@ -115,6 +118,8 @@ class SessionStore extends ChangeNotifier {
     }
     ProfileStore.instance.load(uid, profile.details);
     signIn(profile.user);
+    OperationsStore.instance.connect(profile.user);
+    CitizenFeedStore.instance.connect(profile.user);
     return profile.user;
   }
 
@@ -138,16 +143,18 @@ class SessionStore extends ChangeNotifier {
 
   /// Testlerde Firebase'e gitmeden vatandaş oturumu açar.
   @visibleForTesting
-  void signInCitizen({required String email, String? name}) => signIn(
-    AppUser(
+  void signInCitizen({required String email, String? name}) {
+    final user = AppUser(
       id: 'citizen-$email',
       name: (name == null || name.trim().isEmpty)
           ? _nameFromEmail(email)
           : name.trim(),
       email: email,
       role: UserRole.citizen,
-    ),
-  );
+    );
+    signIn(user);
+    CitizenFeedStore.instance.connect(user);
+  }
 
   static String _nameFromEmail(String email) {
     final local = email.split('@').first;
@@ -163,6 +170,9 @@ class SessionStore extends ChangeNotifier {
     _user = null;
     notifyListeners();
     if (wasSignedIn) {
+      // Canlı izlemeler oturumdan önce kapanır; yetki hatası oluşmaz.
+      OperationsStore.instance.disconnect();
+      CitizenFeedStore.instance.disconnect();
       OrganizationStore.instance.clearUsers();
       unawaited(AuthService.instance.signOut());
     }

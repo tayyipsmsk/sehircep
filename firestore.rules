@@ -25,6 +25,28 @@ service cloud.firestore {
         && me().active == true;
     }
 
+    // Oturumu açık ve hesabı aktif kullanıcının rolünde bu yetki var mı?
+    function can(permission) {
+      return signedIn()
+        && me().active == true
+        && permission in get(/databases/$(database)/documents/roles/$(me().role)).data.permissions;
+    }
+
+    // Personelin görebildiği talepler: tüm talepler ya da kendi birimininkiler.
+    function staffSees(departmentId) {
+      return can('viewAllTickets')
+        || (me().departmentId == departmentId
+          && (can('viewDepartmentTickets') || can('viewTeamTasks')));
+    }
+
+    function validText(value, min, max) {
+      return value is string && value.size() >= min && value.size() <= max;
+    }
+
+    function hasExactly(data, fields) {
+      return data.keys().hasOnly(fields) && data.keys().hasAll(fields);
+    }
+
     function validName(data) {
       return data.name is string && data.name.size() > 1 && data.name.size() <= 80;
     }
@@ -128,6 +150,273 @@ service cloud.firestore {
         && request.resource.data.permissions is list
         && request.resource.data.permissions.hasOnly(permissionNames())
         && request.resource.data.updatedAt == request.time;
+      allow delete: if false;
+    }
+
+    // Arıza kategorileri ve bağlı oldukları birimler. Şehir içeriği olduğundan
+    // uygulamadan değiştirilemez, konsoldan yönetilir.
+    match /report_categories/{categoryId} {
+      allow read: if signedIn();
+      allow write: if false;
+    }
+
+    // Arıza bildirimleri. Harita herkese açıktır; bu yüzden belgede ad, telefon
+    // ya da personelin iç notu bulunmaz (alan listesi bunu da garanti eder).
+    match /reports/{reportId} {
+      function activityPath(data) {
+        return /databases/$(database)/documents/ticket_activities/$(data.lastActivityId);
+      }
+
+      // Her durum değişikliği, aynı işlemde yazılan yeni bir kayıtla açıklanır:
+      // kimin, hangi birim için, ne yaptığı.
+      function recordedAs(type) {
+        let data = request.resource.data;
+        let activity = getAfter(activityPath(data)).data;
+        return !exists(activityPath(data))
+          && activity.ticketId == reportId
+          && activity.type == type
+          && activity.departmentId == data.departmentId
+          && activity.actorId == request.auth.uid;
+      }
+
+      function validNewReport() {
+        let data = request.resource.data;
+        let category = get(/databases/$(database)/documents/report_categories/$(data.categoryId)).data;
+        return hasExactly(data, ['ownerId', 'categoryId', 'category', 'title',
+              'address', 'location', 'note', 'status', 'departmentId',
+              'supportCount', 'likeCount', 'hasPhoto', 'hasAfterPhoto',
+              'resolutionNote', 'previousReportTitle', 'lastActivityId',
+              'createdAt', 'updatedAt', 'completedAt'])
+          && data.ownerId == request.auth.uid
+          && data.category == category.name
+          && data.title == category.name + ' bildirimi'
+          && data.departmentId == category.departmentId
+          && validText(data.address, 3, 200)
+          && data.location is latlng
+          && validText(data.note, 0, 1000)
+          && data.status == 'received'
+          && data.supportCount == 0
+          && data.likeCount == 0
+          && data.hasPhoto == true
+          && data.hasAfterPhoto == false
+          && data.resolutionNote == ''
+          && (data.previousReportTitle == null || validText(data.previousReportTitle, 1, 120))
+          && data.createdAt == request.time
+          && data.updatedAt == request.time
+          && data.completedAt == null
+          && existsAfter(/databases/$(database)/documents/report_photos/$(reportId + '_before'));
+      }
+
+      // Durum yalnızca izin verilen adımlarla ilerler; [fields] dışındaki
+      // alanlar değişemez.
+      function moves(from, to, fields) {
+        return resource.data.status in from
+          && request.resource.data.status == to
+          && request.resource.data.updatedAt == request.time
+          && request.resource.data.diff(resource.data).affectedKeys()
+               .hasOnly(['status', 'lastActivityId', 'updatedAt'].concat(fields));
+      }
+
+      function validAssignment() {
+        return moves(['received', 'assigned', 'inProgress', 'awaitingApproval'],
+              'assigned', ['departmentId'])
+          && can('assignTickets')
+          && exists(/databases/$(database)/documents/departments/$(request.resource.data.departmentId))
+          && recordedAs('assigned');
+      }
+
+      function validStart() {
+        return moves(['assigned'], 'inProgress', [])
+          && can('workOnTasks')
+          && recordedAs('started');
+      }
+
+      function validSubmission() {
+        return moves(['inProgress'], 'awaitingApproval', ['hasAfterPhoto'])
+          && can('workOnTasks')
+          && (request.resource.data.hasAfterPhoto == resource.data.hasAfterPhoto
+            || (request.resource.data.hasAfterPhoto == true
+              && existsAfter(/databases/$(database)/documents/report_photos/$(reportId + '_after'))))
+          && recordedAs('submitted');
+      }
+
+      function validApproval() {
+        return moves(['awaitingApproval'], 'completed', ['completedAt', 'resolutionNote'])
+          && can('reviewTickets')
+          && request.resource.data.completedAt == request.time
+          && validText(request.resource.data.resolutionNote, 0, 1000)
+          && recordedAs('approved');
+      }
+
+      function validReturn() {
+        return moves(['awaitingApproval'], 'assigned', [])
+          && can('reviewTickets')
+          && recordedAs('returned');
+      }
+
+      // Destek ve beğeni sayacı, yalnızca kişinin kendi tepki belgesi aynı
+      // işlemde eklenince bir artar, silinince bir azalır.
+      function counts(kind, field) {
+        let support = /databases/$(database)/documents/report_supports/$(reportId + '_' + request.auth.uid + '_' + kind);
+        return request.resource.data.diff(resource.data).affectedKeys().hasOnly([field])
+          && exists(support) != existsAfter(support)
+          && request.resource.data[field] == resource.data[field] + (existsAfter(support) ? 1 : -1);
+      }
+
+      // Yalnızca istenen adımın denetimi çalışır; hepsi birden denenirse
+      // kuralların istek başına ifade sınırı dolar.
+      function validStep() {
+        let status = request.resource.data.status;
+        return status == 'inProgress' ? validStart()
+          : status == 'awaitingApproval' ? validSubmission()
+          : status == 'completed' ? validApproval()
+          : getAfter(activityPath(request.resource.data)).data.type == 'returned'
+            ? validReturn()
+            : validAssignment();
+      }
+
+      function validReaction() {
+        return request.resource.data.supportCount != resource.data.supportCount
+          ? counts('support', 'supportCount')
+          : counts('like', 'likeCount');
+      }
+
+      allow read: if true;
+      allow create: if can('createRequests')
+        && validNewReport()
+        && recordedAs('received');
+      allow update: if request.resource.data.lastActivityId != resource.data.lastActivityId
+        ? staffSees(resource.data.departmentId) && validStep()
+        : can('supportReports') && validReaction();
+      allow delete: if false;
+    }
+
+    // Fotoğraflar, bildirimle aynı işlemde yazılır. Bildirim fotoğrafı bir
+    // daha değişmez; çalışma fotoğrafı, geri gönderilen iş yeniden
+    // tamamlanınca yenilenebilir.
+    match /report_photos/{photoId} {
+      function validPhoto() {
+        let data = request.resource.data;
+        return hasExactly(data, ['reportId', 'kind', 'contentType', 'data',
+              'uploadedBy', 'createdAt'])
+          && photoId == data.reportId + '_' + data.kind
+          && data.contentType == 'image/jpeg'
+          && data.data is bytes
+          && data.data.size() <= 700 * 1024
+          && data.uploadedBy == request.auth.uid
+          && data.createdAt == request.time;
+      }
+
+      function reportPath() {
+        return /databases/$(database)/documents/reports/$(request.resource.data.reportId);
+      }
+
+      function forNewReport() {
+        return request.resource.data.kind == 'before'
+          && !exists(reportPath())
+          && getAfter(reportPath()).data.ownerId == request.auth.uid;
+      }
+
+      function forFinishedWork() {
+        return request.resource.data.kind == 'after'
+          && get(reportPath()).data.status == 'inProgress'
+          && getAfter(reportPath()).data.status == 'awaitingApproval';
+      }
+
+      allow get: if true;
+      allow list: if false;
+      allow create: if signedIn() && validPhoto() && (forNewReport() || forFinishedWork());
+      allow update: if signedIn() && validPhoto() && forFinishedWork();
+      allow delete: if false;
+    }
+
+    // Destek ve beğeniler. Belge kimliği kişiyi içerdiğinden herkes her
+    // tepkiyi bir kez verebilir; başkasının tepkisi görülemez.
+    match /report_supports/{supportId} {
+      function counterOf(kind) {
+        return kind == 'like' ? 'likeCount' : 'supportCount';
+      }
+
+      function counterMoves(reportId, kind, by) {
+        let report = /databases/$(database)/documents/reports/$(reportId);
+        return getAfter(report).data[counterOf(kind)] == get(report).data[counterOf(kind)] + by;
+      }
+
+      // Açık bildirim desteklenir, çözülen bildirim beğenilir; kişi kendi
+      // açık bildirimini destekleyemez.
+      function reactionAllowed(data) {
+        let report = get(/databases/$(database)/documents/reports/$(data.reportId)).data;
+        return data.kind == 'like'
+          ? report.status == 'completed'
+          : data.kind == 'support'
+            && report.status != 'completed'
+            && report.ownerId != request.auth.uid;
+      }
+
+      allow get: if signedIn()
+        && supportId.matches('.*_' + request.auth.uid + '_(support|like)');
+      allow list: if signedIn() && resource.data.userId == request.auth.uid;
+      allow create: if can('supportReports')
+        && hasExactly(request.resource.data, ['reportId', 'userId', 'kind', 'createdAt'])
+        && request.resource.data.userId == request.auth.uid
+        && supportId == request.resource.data.reportId + '_' + request.auth.uid
+             + '_' + request.resource.data.kind
+        && request.resource.data.createdAt == request.time
+        && reactionAllowed(request.resource.data)
+        && counterMoves(request.resource.data.reportId, request.resource.data.kind, 1);
+      allow update: if false;
+      allow delete: if signedIn()
+        && resource.data.userId == request.auth.uid
+        && counterMoves(resource.data.reportId, resource.data.kind, -1);
+    }
+
+    // İşlem geçmişi: kim, ne zaman, ne yaptı. Değiştirilemez ve silinemez.
+    // Kayıt, ancak bildirimin son işlemi olarak aynı anda yazılabilir; yetki
+    // denetimi `reports` kuralındadır. Notları yalnızca personel görür.
+    match /ticket_activities/{activityId} {
+      allow read: if staffSees(resource.data.departmentId);
+      allow create: if signedIn()
+        && hasExactly(request.resource.data, ['ticketId', 'type', 'departmentId',
+             'actorId', 'note', 'createdAt'])
+        && request.resource.data.type in ['received', 'assigned', 'started',
+             'submitted', 'approved', 'returned']
+        && request.resource.data.actorId == request.auth.uid
+        && request.resource.data.createdAt == request.time
+        && validText(request.resource.data.note,
+             request.resource.data.type in ['submitted', 'returned'] ? 1 : 0, 1000)
+        && getAfter(/databases/$(database)/documents/reports/$(request.resource.data.ticketId))
+             .data.lastActivityId == activityId;
+      allow update, delete: if false;
+    }
+
+    // Vatandaşa giden bildirimler. Personelin işlem kaydıyla aynı kimliği
+    // taşır ve yalnızca bildirimin sahibine yazılabilir.
+    match /notifications/{notificationId} {
+      function announcesOwnAction() {
+        let data = request.resource.data;
+        let path = /databases/$(database)/documents/ticket_activities/$(notificationId);
+        let activity = getAfter(path).data;
+        return !exists(path)
+          && activity.actorId == request.auth.uid
+          && activity.ticketId == data.reportId
+          && activity.type in ['assigned', 'started', 'approved']
+          && get(/databases/$(database)/documents/reports/$(data.reportId)).data.ownerId == data.userId;
+      }
+
+      allow read: if signedIn() && resource.data.userId == request.auth.uid;
+      allow create: if signedIn()
+        && hasExactly(request.resource.data, ['userId', 'kind', 'title', 'body',
+             'reportId', 'read', 'createdAt'])
+        && request.resource.data.kind in ['requestStatus', 'fieldTeam']
+        && validText(request.resource.data.title, 1, 80)
+        && validText(request.resource.data.body, 1, 500)
+        && request.resource.data.read == false
+        && request.resource.data.createdAt == request.time
+        && announcesOwnAction();
+      allow update: if signedIn()
+        && resource.data.userId == request.auth.uid
+        && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['read'])
+        && request.resource.data.read == true;
       allow delete: if false;
     }
   }

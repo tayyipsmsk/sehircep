@@ -5,6 +5,7 @@
 // gestures. You can also use WidgetTester to find child widgets in the widget
 // tree, read text, and verify that the values of widget properties are correct.
 
+import 'package:flutter_map/flutter_map.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:flutter/material.dart';
 
@@ -17,9 +18,56 @@ import 'package:sehircep/screens/citizen/infrastructure_report.dart';
 import 'package:sehircep/screens/citizen/citizen_map.dart';
 import 'package:sehircep/screens/citizen/map_report_detail.dart';
 import 'package:sehircep/screens/profile/profile_screen.dart';
-import 'package:sehircep/providers/infrastructure_requests_store.dart';
 import 'package:sehircep/providers/profile_store.dart';
 import 'package:sehircep/providers/session_store.dart';
+import 'package:sehircep/repositories/report_repository.dart';
+
+import 'support/fake_backend.dart';
+
+/// Oturumdaki vatandaşın biri incelenen, biri çözülen iki bildirimi.
+void _seedOwnReports() {
+  for (final (id, title, status) in [
+    ('kendi-1', 'Sönmüş lamba', OperationStatus.inProgress),
+    ('kendi-2', 'Konteyner temizliği', OperationStatus.completed),
+  ]) {
+    FakeBackend.reports.seed(
+      Report(
+        id: id,
+        ownerId: 'citizen-vatandas@demo.com',
+        categoryId: 'aydinlatma',
+        category: 'Aydınlatma',
+        title: title,
+        address: 'Atatürk Caddesi',
+        location: const LatLng(39.93, 32.86),
+        departmentId: 'elektrik-aydinlatma',
+        createdAt: DateTime(2026, 12, 20),
+        status: status,
+      ),
+    );
+  }
+}
+
+final _resolvedReport = Report(
+  id: 'cozulen',
+  ownerId: 'baska-vatandas',
+  categoryId: 'su-kanal',
+  category: 'Su & Kanal',
+  title: 'Su arızası giderildi',
+  address: 'Güneş Sokak',
+  location: const LatLng(39.918, 32.8541),
+  departmentId: 'su-kanalizasyon',
+  createdAt: DateTime(2026, 1, 1, 4),
+  status: OperationStatus.completed,
+  likeCount: 7,
+  resolutionNote: 'Boru değiştirildi.',
+  completedAt: DateTime(2026, 1, 3),
+);
+
+/// Bildirim formunda fotoğraf ekleyip sonraki adıma geçer.
+Future<void> _addPhoto(WidgetTester tester) async {
+  await tester.tap(find.text('Fotoğraf Çek'));
+  await tester.pumpAndSettle();
+}
 
 void main() {
   // Bu dosyadaki akışlar giriş yapmış bir vatandaşla çalışır.
@@ -144,14 +192,16 @@ void main() {
     tester.view.devicePixelRatio = 1;
     addTearDown(tester.view.resetPhysicalSize);
     addTearDown(tester.view.resetDevicePixelRatio);
+    _seedOwnReports();
     await tester.pumpWidget(const MaterialApp(home: MyRequestsScreen()));
-    expect(find.text('Sokak lambası çalışmıyor'), findsOneWidget);
+    await tester.pumpAndSettle();
+    expect(find.text('Sönmüş lamba'), findsOneWidget);
     await tester.ensureVisible(find.widgetWithText(ChoiceChip, 'Çözüldü'));
     await tester.pumpAndSettle();
     await tester.tap(find.widgetWithText(ChoiceChip, 'Çözüldü'));
     await tester.pumpAndSettle();
     expect(find.text('Konteyner temizliği'), findsOneWidget);
-    expect(find.text('Sokak lambası çalışmıyor'), findsNothing);
+    expect(find.text('Sönmüş lamba'), findsNothing);
     await tester.tap(find.text('Cenaze Talepleri'));
     await tester.pumpAndSettle();
     expect(find.text('Henüz cenaze talebiniz yok'), findsOneWidget);
@@ -160,8 +210,10 @@ void main() {
   testWidgets('İşlemlerim haritadaki ortak detay ekranlarını kullanır', (
     tester,
   ) async {
+    _seedOwnReports();
     await tester.pumpWidget(const MaterialApp(home: MyRequestsScreen()));
-    await tester.tap(find.text('Sokak lambası çalışmıyor'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Sönmüş lamba'));
     await tester.pumpAndSettle();
     expect(find.byType(MapReportDetailScreen), findsOneWidget);
     expect(find.text('Bildirim Detayı'), findsOneWidget);
@@ -303,13 +355,14 @@ void main() {
     addTearDown(tester.view.resetPhysicalSize);
     addTearDown(tester.view.resetDevicePixelRatio);
     await tester.pumpWidget(const MaterialApp(home: CitizenMapScreen()));
-    expect(find.text('Açık (12)'), findsOneWidget);
-    expect(find.text('İnceleniyor (5)'), findsOneWidget);
-    expect(find.text('Çözüldü (8)'), findsOneWidget);
-    await tester.tap(find.text('Açık (12)'));
+    await tester.pumpAndSettle();
+    expect(find.text('Açık (1)'), findsOneWidget);
+    expect(find.text('İnceleniyor (4)'), findsOneWidget);
+    expect(find.text('Çözüldü (0)'), findsOneWidget);
+    await tester.tap(find.text('Açık (1)'));
     await tester.pump();
     expect(find.bySemanticsLabel('Açık: Kırık kaldırım taşı'), findsNothing);
-    await tester.tap(find.text('Açık (12)'));
+    await tester.tap(find.text('Açık (1)'));
     await tester.pump();
     await tester.tap(find.bySemanticsLabel('Açık: Kırık kaldırım taşı'));
     await tester.pump();
@@ -326,7 +379,9 @@ void main() {
     tester.view.devicePixelRatio = 1;
     addTearDown(tester.view.resetPhysicalSize);
     addTearDown(tester.view.resetDevicePixelRatio);
+    FakeBackend.reports.seed(_resolvedReport);
     await tester.pumpWidget(const MaterialApp(home: CitizenMapScreen()));
+    await tester.pumpAndSettle();
     await tester.tap(find.bySemanticsLabel('Açık: Kırık kaldırım taşı'));
     await tester.pump();
     await tester.tap(find.text('Detaylar'));
@@ -341,7 +396,7 @@ void main() {
     expect(find.text('10 destekçi'), findsOneWidget);
     await tester.tap(find.byTooltip('Kartı kapat'));
     await tester.pump();
-    await tester.tap(find.bySemanticsLabel('Çözüldü: Sokak lambası onarıldı'));
+    await tester.tap(find.bySemanticsLabel('Çözüldü: Su arızası giderildi'));
     await tester.pump();
     await tester.tap(find.text('Çözümü Gör'));
     await tester.pumpAndSettle();
@@ -350,19 +405,115 @@ void main() {
     expect(find.text('Sonrası'), findsOneWidget);
   });
 
-  testWidgets('Altyapı bildirimi demo akışında benzer kayıt ve özet açılır', (
+  testWidgets('Harita bildirimleri okuyamazsa hata gösterir ve yeniden dener', (
+    tester,
+  ) async {
+    FakeBackend.reports.streamFailure = const AppFailure('İnternet yok.');
+    await tester.pumpWidget(const MaterialApp(home: CitizenMapScreen()));
+    await tester.pumpAndSettle();
+    expect(find.text('İnternet yok.'), findsOneWidget);
+    expect(find.text('Açık (0)'), findsOneWidget);
+    FakeBackend.reports.streamFailure = null;
+    await tester.tap(find.text('Tekrar dene'));
+    await tester.pumpAndSettle();
+    expect(find.text('İnternet yok.'), findsNothing);
+    expect(find.text('Açık (1)'), findsOneWidget);
+  });
+
+  testWidgets('Harita, kullanıcı kaydırana kadar tüm bildirimleri gösterir', (
+    tester,
+  ) async {
+    Report far(String id, double latitude) => Report(
+      id: id,
+      ownerId: 'baska-vatandas',
+      categoryId: 'aydinlatma',
+      category: 'Aydınlatma',
+      title: id,
+      address: 'Uzak Sokak',
+      location: LatLng(latitude, 32.8541),
+      departmentId: 'elektrik-aydinlatma',
+      createdAt: DateTime(2026),
+    );
+    LatLngBounds shown() => tester
+        .widget<FlutterMap>(find.byType(FlutterMap))
+        .mapController!
+        .camera
+        .visibleBounds;
+
+    await tester.pumpWidget(const MaterialApp(home: CitizenMapScreen()));
+    await tester.pumpAndSettle();
+    expect(shown().contains(const LatLng(40.1, 32.8541)), isFalse);
+
+    // Bildirimlerin kalanı sonradan gelirse harita onları da kapsar.
+    FakeBackend.reports.seed(far('uzak', 40.1));
+    await tester.pumpAndSettle();
+    expect(shown().contains(const LatLng(40.1, 32.8541)), isTrue);
+
+    await tester.drag(find.byType(FlutterMap), const Offset(120, 60));
+    await tester.pumpAndSettle();
+    final moved = shown();
+    FakeBackend.reports.seed(far('daha-uzak', 41));
+    await tester.pumpAndSettle();
+    expect(shown(), moved);
+  });
+
+  testWidgets('Haritada arama sonuçları süzer, yol tarifi konumla açılır', (
+    tester,
+  ) async {
+    tester.view.physicalSize = const Size(390, 844);
+    tester.view.devicePixelRatio = 1;
+    addTearDown(tester.view.reset);
+    await tester.pumpWidget(const MaterialApp(home: CitizenMapScreen()));
+    await tester.pumpAndSettle();
+    await tester.enterText(find.byType(TextField), 'KALDIRIM TASI');
+    await tester.testTextInput.receiveAction(TextInputAction.search);
+    await tester.pumpAndSettle();
+    expect(find.bySemanticsLabel(RegExp('^İnceleniyor:')), findsNothing);
+    await tester.tap(find.bySemanticsLabel('Açık: Kırık kaldırım taşı'));
+    await tester.pump();
+    await tester.tap(find.text('Yol Tarifi'));
+    await tester.pumpAndSettle();
+    expect(FakeBackend.directions.opened, [
+      FakeBackend.reports.byId('demo-infrastructure-2').location,
+    ]);
+    await tester.enterText(find.byType(TextField), 'olmayan yer');
+    await tester.testTextInput.receiveAction(TextInputAction.search);
+    await tester.pumpAndSettle();
+    expect(find.text('Aramanıza uyan bildirim bulunamadı.'), findsOneWidget);
+  });
+
+  testWidgets('Destek kaydedilemezse sayı değişmez ve nedeni yazılır', (
+    tester,
+  ) async {
+    await tester.pumpWidget(
+      const MaterialApp(
+        home: MapReportDetailScreen(reportId: 'demo-infrastructure-2'),
+      ),
+    );
+    await tester.pumpAndSettle();
+    FakeBackend.reports.failNext = const AppFailure('İnternet yok.');
+    await tester.tap(find.text('Destekle (9)'));
+    await tester.pumpAndSettle();
+    expect(find.text('İnternet yok.'), findsOneWidget);
+    expect(find.text('Destekle (9)'), findsOneWidget);
+  });
+
+  testWidgets('Yakındaki benzer kayıt uyarısından sonra bildirim gönderilir', (
     tester,
   ) async {
     tester.view.physicalSize = const Size(360, 780);
     tester.view.devicePixelRatio = 1;
     addTearDown(tester.view.resetPhysicalSize);
     addTearDown(tester.view.resetDevicePixelRatio);
-    addTearDown(clearInfrastructureRequests);
+    // Telefon, hazır "Kırık kaldırım taşı" bildiriminin birkaç metre yanında.
+    FakeBackend.location.point = FakeBackend.reports
+        .byId('demo-infrastructure-2')
+        .location;
     await tester.pumpWidget(
       const MaterialApp(home: InfrastructureReportScreen()),
     );
-    await tester.tap(find.text('Örnek Fotoğraf Ekle'));
     await tester.pumpAndSettle();
+    await _addPhoto(tester);
     await tester.scrollUntilVisible(
       find.text('Devam Et'),
       250,
@@ -398,7 +549,11 @@ void main() {
     await tester.tap(find.text('Bildirimi Gönder'));
     await tester.pumpAndSettle();
     expect(find.text('Bildiriminiz alındı'), findsOneWidget);
-    expect(infrastructureRequests.value.length, 1);
+    final sent = FakeBackend.reports.reports.last;
+    expect(sent.ownerId, 'citizen-vatandas@demo.com');
+    expect(sent.departmentId, 'fen-isleri');
+    expect(sent.location, FakeBackend.location.point);
+    expect(FakeBackend.reports.photos.saved, isNotEmpty);
     await tester.tap(find.text('Tamam'));
     await tester.pumpAndSettle();
     await tester.pumpWidget(const MaterialApp(home: MyRequestsScreen()));
@@ -407,29 +562,22 @@ void main() {
     await tester.tap(find.text('Yol & Kaldırım bildirimi'));
     await tester.pumpAndSettle();
     expect(find.text('Alındı'), findsOneWidget);
-    expect(find.text('Atatürk Cad. No: 28'), findsOneWidget);
+    expect(find.text('Atatürk Caddesi No: 28, Çankaya'), findsOneWidget);
+    // Kişi kendi açık bildirimini destekleyemez.
+    expect(find.textContaining('Destekle'), findsNothing);
+    await tester.scrollUntilVisible(find.text('Bildirim Alındı'), 200);
     expect(find.text('Bildirim Alındı'), findsOneWidget);
-    expect(find.text('Destekle'), findsNothing);
   });
 
   testWidgets('Devam eden sorun önceki bildirim bilgileriyle açılır', (
     tester,
   ) async {
+    FakeBackend.reports.seed(_resolvedReport);
     await tester.pumpWidget(
-      MaterialApp(
-        home: MapReportDetailScreen(
-          title: 'Su arızası giderildi',
-          address: 'Güneş Sokak',
-          category: 'Su & Kanal',
-          status: 'Çözüldü',
-          isResolved: true,
-          count: 7,
-          selected: false,
-          onToggle: () {},
-          onDirections: () {},
-        ),
-      ),
+      const MaterialApp(home: MapReportDetailScreen(reportId: 'cozulen')),
     );
+    await tester.pumpAndSettle();
+    expect(find.text('Beğen (7)'), findsOneWidget);
     await tester.tap(find.text('Sorun devam ediyorsa bildir'));
     await tester.pumpAndSettle();
     expect(find.text('Önceki çözülmüş bildirim'), findsOneWidget);
@@ -437,8 +585,7 @@ void main() {
     expect(find.text('Güneş Sokak'), findsNWidgets(2));
     expect(find.text('Sorun devam ediyor.'), findsOneWidget);
     expect(find.text('Adım 1 / 2'), findsOneWidget);
-    await tester.tap(find.text('Örnek Fotoğraf Ekle'));
-    await tester.pumpAndSettle();
+    await _addPhoto(tester);
     await tester.scrollUntilVisible(
       find.text('Devam Et'),
       250,
@@ -460,12 +607,10 @@ void main() {
     tester.view.devicePixelRatio = 1;
     addTearDown(tester.view.resetPhysicalSize);
     addTearDown(tester.view.resetDevicePixelRatio);
-    addTearDown(clearInfrastructureRequests);
     await tester.pumpWidget(const MaterialApp(home: CitizenHomeScreen()));
     await tester.tap(find.byIcon(Icons.add_rounded));
     await tester.pumpAndSettle();
-    await tester.tap(find.text('Örnek Fotoğraf Ekle'));
-    await tester.pumpAndSettle();
+    await _addPhoto(tester);
     await tester.scrollUntilVisible(
       find.text('Devam Et'),
       250,

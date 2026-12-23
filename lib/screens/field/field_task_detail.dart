@@ -1,3 +1,4 @@
+import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 
 import 'package:sehircep/core/access/access_rules.dart';
@@ -5,8 +6,10 @@ import 'package:sehircep/core/theme/app_brand.dart';
 import 'package:sehircep/providers/operations_store.dart';
 import 'package:sehircep/screens/field/field_task_list.dart';
 import 'package:sehircep/screens/staff/operation_widgets.dart';
+import 'package:sehircep/services/photo_service.dart';
 import 'package:sehircep/widgets/app_surfaces.dart';
 import 'package:sehircep/widgets/empty_state_view.dart';
+import 'package:sehircep/widgets/photo_source_sheet.dart';
 
 /// Saha görevlisinin görev ayrıntısı. Görevi başlatma ve yönetici onayına
 /// gönderme düğmeleri ekranın altında sabit durur.
@@ -23,9 +26,17 @@ class FieldTaskDetail extends StatefulWidget {
 class _FieldTaskDetailState extends State<FieldTaskDetail> {
   final _store = OperationsStore.instance;
   final _note = TextEditingController();
+  final _scroll = ScrollController();
+
+  /// Çalışma bittikten sonra çekilen, isteğe bağlı fotoğraf.
+  Uint8List? _photo;
+
+  /// İşlem kaydedilirken düğme kapalıdır.
+  bool _busy = false;
 
   @override
   void dispose() {
+    _scroll.dispose();
     _note.dispose();
     super.dispose();
   }
@@ -36,12 +47,30 @@ class _FieldTaskDetailState extends State<FieldTaskDetail> {
       ..showSnackBar(SnackBar(content: Text(message)));
   }
 
-  void _start(OperationTicket ticket) {
-    _notify(
-      _store.start(ticket.id, by: widget.user)
-          ? 'Görev başlatıldı. Kolay gelsin!'
-          : 'Görev durumu değişti; işlem kaydedilemedi.',
-    );
+  Future<bool> _run(
+    Future<String?> Function() action, {
+    required String success,
+  }) async {
+    setState(() => _busy = true);
+    final error = await action();
+    if (!mounted) return false;
+    setState(() => _busy = false);
+    _notify(error ?? success);
+    return error == null;
+  }
+
+  Future<void> _start(OperationTicket ticket) => _run(
+    () => _store.start(ticket.id, by: widget.user),
+    success: 'Görev başlatıldı. Kolay gelsin!',
+  );
+
+  Future<void> _addPhoto() async {
+    try {
+      final photo = await pickPhotoWithSheet(context);
+      if (photo != null && mounted) setState(() => _photo = photo);
+    } on AppFailure catch (failure) {
+      if (mounted) _notify(failure.message);
+    }
   }
 
   Future<void> _submit(OperationTicket ticket) async {
@@ -59,17 +88,11 @@ class _FieldTaskDetailState extends State<FieldTaskDetail> {
           'Yönetici Onayına Gönder',
           style: TextStyle(color: AppBrand.ink, fontWeight: FontWeight.w800),
         ),
-        content: const Column(
-          mainAxisSize: MainAxisSize.min,
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            Text(
-              'Çalışma notunuz birim yöneticisine iletilecek. Yönetici onaylayınca görev tamamlanmış sayılır.',
-              style: TextStyle(color: AppBrand.muted, height: 1.4),
-            ),
-            SizedBox(height: 14),
-            SampleNote('Bu işlem şimdilik yalnızca bu oturumda saklanır.'),
-          ],
+        content: const Text(
+          'Çalışma notunuz birim yöneticisine iletilecek. Yönetici onaylayınca '
+          'görev tamamlanmış sayılır; notunuz ve fotoğrafınız vatandaşa '
+          'gösterilir.',
+          style: TextStyle(color: AppBrand.muted, height: 1.4),
         ),
         actions: [
           TextButton(
@@ -85,13 +108,20 @@ class _FieldTaskDetailState extends State<FieldTaskDetail> {
       ),
     );
     if (!mounted || confirmed != true) return;
-    final sent = _store.submitForApproval(ticket.id, text, by: widget.user);
-    if (sent) _note.clear();
-    _notify(
-      sent
-          ? 'Görev yönetici onayına gönderildi.'
-          : 'Görev durumu değişti; işlem kaydedilemedi.',
+    final sent = await _run(
+      () => _store.submitForApproval(
+        ticket.id,
+        text,
+        by: widget.user,
+        afterPhoto: _photo,
+      ),
+      success: 'Görev yönetici onayına gönderildi.',
     );
+    if (!sent) return;
+    _note.clear();
+    setState(() => _photo = null);
+    // Sayfanın başında görevin yeni durumu görünsün.
+    _scroll.jumpTo(0);
   }
 
   @override
@@ -126,12 +156,14 @@ class _FieldTaskDetailState extends State<FieldTaskDetail> {
           OperationActionButton.filled(
             icon: Icons.play_arrow_rounded,
             label: 'Görevi Başlat',
+            busy: _busy,
             onPressed: () => _start(ticket),
           ),
         if (canWork && ticket.status == OperationStatus.inProgress)
           OperationActionButton.filled(
             icon: Icons.send_outlined,
             label: 'Yönetici Onayına Gönder',
+            busy: _busy,
             onPressed: () => _submit(ticket),
           ),
       ];
@@ -163,6 +195,7 @@ class _FieldTaskDetailState extends State<FieldTaskDetail> {
             child: ConstrainedBox(
               constraints: const BoxConstraints(maxWidth: 720),
               child: ListView(
+                controller: _scroll,
                 padding: const EdgeInsets.fromLTRB(18, 4, 18, 24),
                 children: [
                   OperationTicketHeader(ticket: ticket),
@@ -185,6 +218,10 @@ class _FieldTaskDetailState extends State<FieldTaskDetail> {
                     title: 'Görev Bilgileri',
                     children: operationDetailLines(ticket),
                   ),
+                  if (ticket.kind == OperationKind.infrastructure) ...[
+                    const SizedBox(height: 12),
+                    OperationMediaSection(ticket: ticket),
+                  ],
                   const SizedBox(height: 12),
                   OperationSection(
                     title: 'Süreç',
@@ -245,14 +282,24 @@ class _FieldTaskDetailState extends State<FieldTaskDetail> {
                             ),
                           ),
                         ),
+                        if (ticket.kind == OperationKind.infrastructure) ...[
+                          const SizedBox(height: 10),
+                          _WorkPhoto(
+                            photo: _photo,
+                            onAdd: _busy ? null : _addPhoto,
+                            onRemove: _busy
+                                ? null
+                                : () => setState(() => _photo = null),
+                          ),
+                        ],
                         const SizedBox(height: 14),
                       ],
                     ),
                   ],
-                  const SizedBox(height: 14),
-                  const SampleNote(
-                    'Yol tarifi, fotoğraf ve gerçek ekip bağlantısı henüz etkin değil; görev durumları yalnızca bu oturumda saklanır.',
-                  ),
+                  if (ticket.kind == OperationKind.funeral) ...[
+                    const SizedBox(height: 14),
+                    const SampleNote(funeralSessionNote),
+                  ],
                 ],
               ),
             ),
@@ -264,4 +311,60 @@ class _FieldTaskDetailState extends State<FieldTaskDetail> {
       );
     },
   );
+}
+
+/// Çalışma sonrası fotoğrafı: ekleme düğmesi ya da küçük önizleme.
+class _WorkPhoto extends StatelessWidget {
+  const _WorkPhoto({
+    required this.photo,
+    required this.onAdd,
+    required this.onRemove,
+  });
+
+  final Uint8List? photo;
+  final VoidCallback? onAdd;
+  final VoidCallback? onRemove;
+
+  @override
+  Widget build(BuildContext context) {
+    final photo = this.photo;
+    if (photo == null) {
+      return SizedBox(
+        width: double.infinity,
+        child: OutlinedButton.icon(
+          key: const ValueKey('field-add-photo'),
+          onPressed: onAdd,
+          style: OutlinedButton.styleFrom(
+            minimumSize: const Size.fromHeight(46),
+            foregroundColor: AppBrand.primaryDark,
+            side: const BorderSide(color: AppBrand.cardBorder),
+          ),
+          icon: const Icon(Icons.add_a_photo_outlined, size: 19),
+          label: const FittedBox(
+            child: Text('Çalışma sonrası fotoğraf ekle (isteğe bağlı)'),
+          ),
+        ),
+      );
+    }
+    return Row(
+      children: [
+        ClipRRect(
+          borderRadius: BorderRadius.circular(12),
+          child: Image.memory(photo, width: 84, height: 84, fit: BoxFit.cover),
+        ),
+        const SizedBox(width: 12),
+        const Expanded(
+          child: Text(
+            'Çalışma sonrası fotoğraf eklendi',
+            style: TextStyle(color: AppBrand.ink, fontWeight: FontWeight.w700),
+          ),
+        ),
+        IconButton(
+          tooltip: 'Fotoğrafı kaldır',
+          onPressed: onRemove,
+          icon: const Icon(Icons.delete_outline_rounded),
+        ),
+      ],
+    );
+  }
 }

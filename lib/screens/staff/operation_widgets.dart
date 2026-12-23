@@ -2,11 +2,15 @@ import 'package:flutter/material.dart';
 
 import 'package:sehircep/core/date_texts.dart';
 import 'package:sehircep/core/theme/app_brand.dart';
+import 'package:sehircep/models/report.dart' show ReportPhotoKind;
 import 'package:sehircep/providers/operations_store.dart';
 import 'package:sehircep/widgets/app_surfaces.dart';
+import 'package:sehircep/widgets/city_map.dart';
+import 'package:sehircep/widgets/report_photo_view.dart';
 
 /// Personel panellerinin talep ve görev ekranlarında ortak kullanılan
-/// parçalar: durum adı ve rengi, kartlar, detay bölümleri, işlem düğmeleri.
+/// parçalar: durum adı ve rengi, kartlar, detay bölümleri, fotoğraf ve
+/// harita, işlem düğmeleri.
 
 /// Talep durumunun kullanıcıya gösterilen adı.
 String operationStatusLabel(OperationStatus status) => switch (status) {
@@ -34,7 +38,7 @@ IconData operationIcon(OperationTicket ticket) {
   return switch (ticket.category) {
     'Aydınlatma' => Icons.lightbulb_outline_rounded,
     'Çöp & Temizlik' => Icons.delete_outline_rounded,
-    'Su & Kanal' || 'Su & Kanalizasyon' => Icons.water_drop_outlined,
+    'Su & Kanal' => Icons.water_drop_outlined,
     'Park & Bahçe' => Icons.park_outlined,
     'Sokak Hayvanı' => Icons.pets_outlined,
     _ => Icons.construction_outlined,
@@ -283,18 +287,6 @@ List<Widget> operationDetailLines(OperationTicket ticket) {
         label: 'Önceki bildirim',
         value: ticket.previousReportTitle!,
       ),
-    if (!funeral) ...[
-      const OperationInfoLine(
-        icon: Icons.photo_outlined,
-        label: 'Fotoğraf',
-        value: 'Bu kayıtta fotoğraf verisi tutulmuyor.',
-      ),
-      const OperationInfoLine(
-        icon: Icons.my_location_outlined,
-        label: 'Koordinat',
-        value: 'Bu kayıtta koordinat verisi tutulmuyor.',
-      ),
-    ],
     if (ticket.services.isNotEmpty)
       OperationInfoLine(
         icon: Icons.checklist_rounded,
@@ -344,6 +336,63 @@ List<Widget> operationDetailLines(OperationTicket ticket) {
         value: ticket.contactPhone,
       ),
   ];
+}
+
+/// Bildirimin fotoğrafları ve haritadaki yeri; saha ekibi buradan yol
+/// tarifi alır.
+class OperationMediaSection extends StatelessWidget {
+  const OperationMediaSection({super.key, required this.ticket});
+
+  final OperationTicket ticket;
+
+  @override
+  Widget build(BuildContext context) {
+    final location = ticket.location;
+    Widget photo(ReportPhotoKind kind, String label) => ReportPhotoView(
+      reportId: ticket.id,
+      kind: kind,
+      available: kind == ReportPhotoKind.before
+          ? ticket.hasPhoto
+          : ticket.hasAfterPhoto,
+      label: label,
+      status: ticket.status,
+      height: ticket.hasAfterPhoto ? 150 : 180,
+    );
+    return OperationSection(
+      title: 'Fotoğraf ve Konum',
+      children: [
+        if (ticket.hasAfterPhoto)
+          Row(
+            children: [
+              Expanded(child: photo(ReportPhotoKind.before, 'Öncesi')),
+              const SizedBox(width: 10),
+              Expanded(child: photo(ReportPhotoKind.after, 'Sonrası')),
+            ],
+          )
+        else
+          photo(ReportPhotoKind.before, 'Bildirim fotoğrafı'),
+        if (location != null) ...[
+          const SizedBox(height: 10),
+          MapPreview(point: location, height: 140),
+          const SizedBox(height: 10),
+          SizedBox(
+            width: double.infinity,
+            child: OutlinedButton.icon(
+              onPressed: () => openDirections(context, location),
+              style: OutlinedButton.styleFrom(
+                minimumSize: const Size.fromHeight(44),
+                foregroundColor: AppBrand.primaryDark,
+                side: const BorderSide(color: AppBrand.cardBorder),
+              ),
+              icon: const Icon(Icons.directions_outlined, size: 19),
+              label: const Text('Yol Tarifi'),
+            ),
+          ),
+        ],
+        const SizedBox(height: 12),
+      ],
+    );
+  }
 }
 
 /// Detay ekranlarının üstündeki başlık kartı: ikon, başlık, kategori, durum.
@@ -696,6 +745,10 @@ class OperationActionBar extends StatelessWidget {
   );
 }
 
+/// Cenaze talepleri Firestore'a taşınana kadar gösterilen açıklama.
+const funeralSessionNote =
+    'Cenaze talebindeki değişiklikler şimdilik yalnızca bu oturumda saklanır.';
+
 /// Alt işlem çubuğundaki dolu veya çerçeveli düğme.
 class OperationActionButton extends StatelessWidget {
   const OperationActionButton.filled({
@@ -703,6 +756,7 @@ class OperationActionButton extends StatelessWidget {
     required this.icon,
     required this.label,
     required this.onPressed,
+    this.busy = false,
   }) : outlined = false;
 
   const OperationActionButton.outlined({
@@ -710,6 +764,7 @@ class OperationActionButton extends StatelessWidget {
     required this.icon,
     required this.label,
     required this.onPressed,
+    this.busy = false,
   }) : outlined = true;
 
   final IconData icon;
@@ -717,8 +772,18 @@ class OperationActionButton extends StatelessWidget {
   final VoidCallback onPressed;
   final bool outlined;
 
+  /// İşlem kaydedilirken düğme kapanır ve gösterge döner.
+  final bool busy;
+
   @override
   Widget build(BuildContext context) {
+    final onPressed = busy ? null : this.onPressed;
+    final icon = busy
+        ? const SizedBox.square(
+            dimension: 18,
+            child: CircularProgressIndicator(strokeWidth: 2.4),
+          )
+        : Icon(this.icon);
     final shape = RoundedRectangleBorder(
       borderRadius: BorderRadius.circular(18),
     );
@@ -734,7 +799,7 @@ class OperationActionButton extends StatelessWidget {
               side: const BorderSide(color: AppBrand.cardBorder),
               textStyle: text,
             ),
-            icon: Icon(icon),
+            icon: icon,
             label: Text(label),
           )
         : FilledButton.icon(
@@ -745,7 +810,7 @@ class OperationActionButton extends StatelessWidget {
               backgroundColor: AppBrand.primary,
               textStyle: text,
             ),
-            icon: Icon(icon),
+            icon: icon,
             label: Text(label),
           );
   }

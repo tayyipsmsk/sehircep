@@ -4,6 +4,7 @@ import 'package:sehircep/core/demo_accounts.dart';
 import 'package:sehircep/models/app_user.dart';
 import 'package:sehircep/providers/access_control.dart';
 import 'package:sehircep/repositories/organization_repository.dart';
+import 'package:sehircep/repositories/report_repository.dart';
 import 'package:sehircep/services/auth_service.dart';
 
 /// Başlangıç verisindeki birimler (`tool/firebase` ile aynı sırada).
@@ -212,7 +213,8 @@ class OrganizationStore extends ChangeNotifier {
     return null;
   }
 
-  /// Bağlı kullanıcısı veya talebi olan birim silinemez (veri bütünlüğü).
+  /// Bağlı kullanıcısı, talebi veya bildirim kategorisi olan birim silinemez
+  /// (veri bütünlüğü).
   Future<String?> removeDepartment(
     String name, {
     required bool hasTickets,
@@ -224,6 +226,10 @@ class OrganizationStore extends ChangeNotifier {
     }
     if (hasTickets) return 'Bu birime ait talepler var; birim silinemez.';
     try {
+      final categories = await ReportRepository.instance.fetchCategories();
+      if (categories.any((category) => category.departmentId == id)) {
+        return 'Arıza bildirimi kategorileri bu birime bağlı; birim silinemez.';
+      }
       await _repository.removeDepartment(id);
     } on AppFailure catch (failure) {
       return failure.message;

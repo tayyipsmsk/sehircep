@@ -2,23 +2,40 @@ import 'package:sehircep/core/demo_accounts.dart';
 import 'package:sehircep/models/app_user.dart';
 import 'package:sehircep/models/profile_details.dart';
 import 'package:sehircep/providers/access_control.dart';
+import 'package:sehircep/providers/operations_store.dart';
 import 'package:sehircep/providers/organization_store.dart';
+import 'package:sehircep/repositories/notification_repository.dart';
 import 'package:sehircep/repositories/organization_repository.dart';
+import 'package:sehircep/repositories/report_photo_repository.dart';
+import 'package:sehircep/repositories/report_repository.dart';
 import 'package:sehircep/repositories/user_repository.dart';
 import 'package:sehircep/services/auth_service.dart';
+import 'package:sehircep/services/directions_service.dart';
+import 'package:sehircep/services/location_service.dart';
+import 'package:sehircep/services/photo_service.dart';
+import 'package:sehircep/widgets/city_map.dart';
 
-/// Testlerde Firebase yerine kullanılan, bellekte çalışan giriş servisi,
-/// kullanıcı deposu ve birim/rol deposu. Demo hesaplar canlı projedekiyle
-/// aynı kimlik ve ortak demo şifresiyle hazırdır.
+import 'fake_reports.dart';
+
+export 'fake_reports.dart';
+
+/// Testlerde Firebase ve telefonun kamera, konum gibi özellikleri yerine
+/// kullanılan, bellekte çalışan servis ve depolar. Demo hesaplar canlı
+/// projedekiyle aynı kimlik ve ortak demo şifresiyle hazırdır.
 class FakeBackend {
   FakeBackend._();
 
   static final auth = FakeAuthService();
   static final users = FakeUserRepository();
   static final organization = FakeOrganizationRepository();
+  static final reports = FakeReportRepository();
+  static final location = FakeLocationService();
+  static final photoPicker = FakePhotoService();
+  static final directions = FakeDirectionsService();
 
-  /// Her testten önce çağrılır: kullanıcılar, birimler, yetkiler ve hesaplar
-  /// başlangıç hâline döner.
+  /// Her testten önce çağrılır: kullanıcılar, birimler, yetkiler, hesaplar ve
+  /// bildirimler başlangıç hâline döner. Personel ekranları giriş yapılmadan
+  /// da denenebilsin diye talepler Sistem Yöneticisi yetkisiyle izlenir.
   static void install() {
     AccessControl.instance.reset();
     OrganizationStore.instance.reset();
@@ -28,6 +45,21 @@ class FakeBackend {
     AuthService.instance = auth;
     UserRepository.instance = users;
     OrganizationRepository.instance = organization;
+
+    reports.reset();
+    location.reset();
+    photoPicker.reset();
+    directions.reset();
+    ReportRepository.instance = reports;
+    ReportPhotoRepository.instance = reports.photos;
+    NotificationRepository.instance = reports.notifications;
+    LocationService.instance = location;
+    PhotoService.instance = photoPicker;
+    DirectionsService.instance = directions;
+    CityMap.tilesEnabled = false;
+    OperationsStore.instance.connect(
+      demoAccounts.firstWhere((u) => u.role == UserRole.systemAdmin),
+    );
   }
 }
 

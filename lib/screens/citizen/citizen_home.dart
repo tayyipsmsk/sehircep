@@ -6,6 +6,7 @@ import 'package:sehircep/screens/citizen/city_stories.dart';
 import 'package:sehircep/screens/transport/transport_screen.dart';
 import 'package:sehircep/screens/citizen/infrastructure_report.dart';
 import 'package:sehircep/screens/profile/profile_screen.dart';
+import 'package:sehircep/providers/citizen_feed_store.dart';
 import 'package:sehircep/providers/funeral_requests_store.dart';
 import 'package:sehircep/screens/funeral/funeral_services.dart';
 import 'package:sehircep/screens/citizen/my_requests_screen.dart';
@@ -201,10 +202,25 @@ class _CitizenHomeScreenState extends State<CitizenHomeScreen> {
                               ),
                             ),
                           ),
-                          IconButton(
-                            tooltip: 'Bildirimler',
-                            onPressed: _openNotifications,
-                            icon: const Icon(Icons.notifications_none_rounded),
+                          ListenableBuilder(
+                            listenable: CitizenFeedStore.instance,
+                            builder: (context, _) {
+                              final unread =
+                                  CitizenFeedStore.instance.unreadCount;
+                              return IconButton(
+                                tooltip: unread == 0
+                                    ? 'Bildirimler'
+                                    : 'Bildirimler, $unread okunmamış',
+                                onPressed: _openNotifications,
+                                icon: Badge.count(
+                                  count: unread,
+                                  isLabelVisible: unread > 0,
+                                  child: const Icon(
+                                    Icons.notifications_none_rounded,
+                                  ),
+                                ),
+                              );
+                            },
                           ),
                           IconButton(
                             tooltip: 'Profil',

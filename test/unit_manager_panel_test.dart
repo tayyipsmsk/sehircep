@@ -72,8 +72,11 @@ void main() {
     await tester.pageBack();
     await tester.pumpAndSettle();
     expect(
-      OperationsStore.instance.assign('demo-infrastructure-2', 'Fen İşleri'),
-      isTrue,
+      await OperationsStore.instance.assign(
+        'demo-infrastructure-2',
+        'Fen İşleri',
+      ),
+      isNull,
     );
     await tester.pumpAndSettle();
     expect(find.text('Bekleyen işiniz yok'), findsOneWidget);

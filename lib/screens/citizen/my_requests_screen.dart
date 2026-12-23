@@ -3,8 +3,9 @@ import 'package:flutter/material.dart';
 import 'package:sehircep/core/date_texts.dart';
 import 'package:sehircep/core/theme/app_brand.dart';
 import 'package:sehircep/providers/funeral_requests_store.dart';
-import 'package:sehircep/providers/infrastructure_requests_store.dart';
+import 'package:sehircep/providers/live_data.dart';
 import 'package:sehircep/providers/session_store.dart';
+import 'package:sehircep/repositories/report_repository.dart';
 import 'package:sehircep/screens/citizen/citizen_home.dart';
 import 'package:sehircep/screens/citizen/citizen_map.dart';
 import 'package:sehircep/screens/citizen/infrastructure_report.dart';
@@ -12,13 +13,16 @@ import 'package:sehircep/screens/citizen/map_report_detail.dart';
 import 'package:sehircep/screens/funeral/funeral_request_detail.dart';
 import 'package:sehircep/screens/profile/profile_screen.dart';
 import 'package:sehircep/widgets/empty_state_view.dart';
+import 'package:sehircep/widgets/report_category_icon.dart';
 import 'package:sehircep/widgets/report_status_chip.dart';
+import 'package:sehircep/widgets/state_views.dart';
 
 const _teal = AppBrand.primaryDark;
 
-/// Vatandaşın oluşturduğu bildirimlerin durumu.
+/// Cenaze taleplerinin durumu; süreç takibi Cenaze adımında bağlanacak.
 const _receivedStatus = 'Alındı';
 
+/// Vatandaşın kendi arıza bildirimleri ve cenaze talepleri.
 class MyRequestsScreen extends StatefulWidget {
   const MyRequestsScreen({super.key, this.initialTab = 0});
 
@@ -30,52 +34,23 @@ class MyRequestsScreen extends StatefulWidget {
 }
 
 class _MyRequestsScreenState extends State<MyRequestsScreen> {
-  String _filter = 'Tümü';
-  final _sampleSelections = <String>{};
+  /// `null`: tüm durumlar.
+  ReportStage? _filter;
+  LiveData<List<Report>>? _reports;
 
-  static const _filters = ['Tümü', 'Açık', 'İnceleniyor', 'Çözüldü'];
+  @override
+  void initState() {
+    super.initState();
+    if (SessionStore.instance.user?.id case final userId?) {
+      _reports = LiveData(() => ReportRepository.instance.watchOwned(userId));
+    }
+  }
 
-  static const _samples = [
-    (
-      icon: Icons.lightbulb_outline_rounded,
-      title: 'Sokak lambası çalışmıyor',
-      address: 'Atatürk Caddesi',
-      date: '12 Ekim',
-      status: 'İnceleniyor',
-      group: 'İnceleniyor',
-      category: 'Aydınlatma',
-    ),
-    (
-      icon: Icons.pets_outlined,
-      title: 'Yaralı hayvan bildirimi',
-      address: 'Güven Mahallesi',
-      date: '10 Ekim',
-      status: 'Saha ekibine atandı',
-      group: 'İnceleniyor',
-      category: 'Sokak Hayvanı',
-    ),
-    (
-      icon: Icons.cleaning_services_outlined,
-      title: 'Konteyner temizliği',
-      address: 'Cumhuriyet Mahallesi',
-      date: '4 Ekim',
-      status: 'Çözüldü',
-      group: 'Çözüldü',
-      category: 'Çöp & Temizlik',
-    ),
-  ];
-
-  static const _categoryIcons = {
-    'Yol & Kaldırım': Icons.construction_outlined,
-    'Aydınlatma': Icons.lightbulb_outline_rounded,
-    'Çöp & Temizlik': Icons.delete_outline_rounded,
-    'Su & Kanal': Icons.water_drop_outlined,
-    'Park & Bahçe': Icons.park_outlined,
-    'Sokak Hayvanı': Icons.pets_outlined,
-  };
-
-  String _date(DateTime date) =>
-      '${date.day.toString().padLeft(2, '0')}.${date.month.toString().padLeft(2, '0')}.${date.year}';
+  @override
+  void dispose() {
+    _reports?.dispose();
+    super.dispose();
+  }
 
   void _push(Widget page) =>
       Navigator.of(context).push(MaterialPageRoute<void>(builder: (_) => page));
@@ -139,108 +114,13 @@ class _MyRequestsScreenState extends State<MyRequestsScreen> {
         ),
         body: TabBarView(
           children: [
-            ValueListenableBuilder<List<InfrastructureRequest>>(
-              valueListenable: infrastructureRequests,
-              builder: (context, all, _) {
-                // Yalnızca oturumdaki vatandaşın kendi bildirimleri; yeni
-                // bildirimler "Açık" durumundaki kayıtlarla listelenir.
-                final requests = _ownedBy(all, (r) => r.ownerId);
-                final own = _filter == 'Tümü' || _filter == 'Açık'
-                    ? requests
-                    : const <InfrastructureRequest>[];
-                final samples = _samples
-                    .where((item) => _filter == 'Tümü' || item.group == _filter)
-                    .toList();
-                return ListView(
-                  padding: const EdgeInsets.fromLTRB(20, 4, 20, 24),
-                  children: [
-                    SingleChildScrollView(
-                      scrollDirection: Axis.horizontal,
-                      child: Row(
-                        children: [
-                          for (final filter in _filters)
-                            Padding(
-                              padding: const EdgeInsets.only(right: 8),
-                              child: ChoiceChip(
-                                label: Text(filter),
-                                selected: _filter == filter,
-                                showCheckmark: false,
-                                onSelected: (_) =>
-                                    setState(() => _filter = filter),
-                                selectedColor: _teal,
-                                backgroundColor: AppBrand.card,
-                                side: BorderSide(
-                                  color: _filter == filter
-                                      ? _teal
-                                      : AppBrand.cardBorder,
-                                ),
-                                labelStyle: TextStyle(
-                                  color: _filter == filter
-                                      ? Colors.white
-                                      : AppBrand.ink,
-                                  fontSize: 13,
-                                  fontWeight: FontWeight.w600,
-                                ),
-                                shape: const StadiumBorder(),
-                              ),
-                            ),
-                        ],
-                      ),
-                    ),
-                    const SizedBox(height: 14),
-                    for (final request in own)
-                      _RequestListItem(
-                        icon:
-                            _categoryIcons[request.category] ??
-                            Icons.report_problem_outlined,
-                        title: '${request.category} bildirimi',
-                        subtitle:
-                            '${request.address} · ${shortDate(request.createdAt)}',
-                        status: _receivedStatus,
-                        onTap: () => _push(
-                          MapReportDetailScreen(
-                            title: '${request.category} bildirimi',
-                            address: request.address,
-                            category: request.category,
-                            status: _receivedStatus,
-                            isResolved: false,
-                            count: null,
-                            selected: false,
-                            onToggle: () {},
-                            onDirections: () {},
-                            isDraft: true,
-                            note: request.note,
-                            dateLabel: _date(request.createdAt),
-                            previousReportTitle: request.previousReportTitle,
-                          ),
-                        ),
-                      ),
-                    for (final item in samples)
-                      _RequestListItem(
-                        icon: item.icon,
-                        title: item.title,
-                        subtitle: '${item.address} · ${item.date}',
-                        status: item.status,
-                        onTap: () => _openDetail(
-                          item.title,
-                          item.status,
-                          item.address,
-                          item.date,
-                          item.category,
-                        ),
-                      ),
-                    if (own.isEmpty && samples.isEmpty)
-                      const EmptyStateView(
-                        icon: Icons.inbox_outlined,
-                        title: 'Bu durumda bildiriminiz yok',
-                        message:
-                            'Farklı bir durum seçebilir ya da yeni bir arıza '
-                            'bildirebilirsiniz.',
-                      ),
-                  ],
-                );
-              },
-            ),
+            if (_reports case final reports?)
+              ListenableBuilder(
+                listenable: reports,
+                builder: (context, _) => _buildReports(reports),
+              )
+            else
+              const SizedBox.shrink(),
             ValueListenableBuilder(
               valueListenable: funeralRequests,
               builder: (context, all, _) {
@@ -371,32 +251,80 @@ class _MyRequestsScreenState extends State<MyRequestsScreen> {
     );
   }
 
-  void _openDetail(
-    String title,
-    String status,
-    String address,
-    String date,
-    String category,
-  ) {
-    _push(
-      MapReportDetailScreen(
-        title: title,
-        status: status,
-        address: address,
-        category: category,
-        dateLabel: date,
-        isResolved: status == 'Çözüldü',
-        count: null,
-        selected: _sampleSelections.contains(title),
-        onToggle: () => setState(() {
-          if (!_sampleSelections.add(title)) {
-            _sampleSelections.remove(title);
-          }
-        }),
-        onDirections: () => ScaffoldMessenger.of(context).showSnackBar(
-          const SnackBar(content: Text('Yol tarifi henüz bağlantılı değil.')),
+  Widget _buildReports(LiveData<List<Report>> reports) {
+    final all = reports.value;
+    if (all == null) {
+      return Center(
+        child: SingleChildScrollView(
+          child: reports.error == null
+              ? const LoadingView(message: 'Bildirimleriniz yükleniyor…')
+              : ErrorRetryView(message: reports.error!, onRetry: reports.retry),
         ),
-      ),
+      );
+    }
+    final shown = [
+      for (final report in all)
+        if (_filter == null || report.stage == _filter) report,
+    ];
+    return ListView(
+      padding: const EdgeInsets.fromLTRB(20, 4, 20, 24),
+      children: [
+        SingleChildScrollView(
+          scrollDirection: Axis.horizontal,
+          child: Row(
+            children: [
+              for (final filter in [null, ...ReportStage.values])
+                Padding(
+                  padding: const EdgeInsets.only(right: 8),
+                  child: ChoiceChip(
+                    label: Text(filter?.label ?? 'Tümü'),
+                    selected: _filter == filter,
+                    showCheckmark: false,
+                    onSelected: (_) => setState(() => _filter = filter),
+                    selectedColor: _teal,
+                    backgroundColor: AppBrand.card,
+                    side: BorderSide(
+                      color: _filter == filter ? _teal : AppBrand.cardBorder,
+                    ),
+                    labelStyle: TextStyle(
+                      color: _filter == filter ? Colors.white : AppBrand.ink,
+                      fontSize: 13,
+                      fontWeight: FontWeight.w600,
+                    ),
+                    shape: const StadiumBorder(),
+                  ),
+                ),
+            ],
+          ),
+        ),
+        const SizedBox(height: 14),
+        if (reports.error case final message?)
+          ErrorBanner(message: message, onRetry: reports.retry),
+        for (final report in shown)
+          _RequestListItem(
+            icon: reportCategoryIcon(report.categoryId),
+            title: report.title,
+            subtitle: '${report.address} · ${shortDate(report.createdAt)}',
+            status: report.statusLabel(own: true),
+            onTap: () => _push(
+              MapReportDetailScreen(reportId: report.id, initial: report),
+            ),
+          ),
+        if (all.isEmpty)
+          const EmptyStateView(
+            icon: Icons.inbox_outlined,
+            title: 'Henüz bildiriminiz yok',
+            message:
+                'Çevrenizdeki bir sorunu aşağıdaki Arıza Bildir düğmesiyle '
+                'belediyeye iletebilirsiniz.',
+          )
+        else if (shown.isEmpty)
+          const EmptyStateView(
+            icon: Icons.inbox_outlined,
+            title: 'Bu durumda bildiriminiz yok',
+            message: 'Farklı bir durum seçebilirsiniz.',
+          ),
+      ],
     );
   }
 }

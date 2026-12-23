@@ -3,6 +3,7 @@ import 'package:flutter/material.dart';
 import 'package:sehircep/core/access/access_rules.dart';
 import 'package:sehircep/core/date_texts.dart';
 import 'package:sehircep/core/theme/app_brand.dart';
+import 'package:sehircep/providers/operations_store.dart';
 import 'package:sehircep/providers/session_store.dart' show initialsOf;
 import 'package:sehircep/screens/admin/admin_widgets.dart'
     show roleColor, roleIcon;
@@ -11,6 +12,7 @@ import 'package:sehircep/screens/profile/profile_support_screens.dart'
 import 'package:sehircep/screens/profile/profile_widgets.dart';
 import 'package:sehircep/widgets/app_surfaces.dart';
 import 'package:sehircep/widgets/smart_city_logo.dart';
+import 'package:sehircep/widgets/state_views.dart';
 
 /// Personel panellerinin (Birim Yöneticisi, Saha Ekibi, Sistem Yöneticisi,
 /// Gözlemci) ortak iskeleti. Vatandaş ana sayfasıyla aynı marka çubuğunu,
@@ -66,6 +68,7 @@ class _StaffShellState extends State<StaffShell> {
             user: widget.user,
             onAccount: () => _select(widget.tabs.length - 1),
           ),
+          const _TicketFeedStatus(),
           Expanded(
             child: IndexedStack(
               index: _index,
@@ -95,6 +98,32 @@ class _StaffShellState extends State<StaffShell> {
       ),
     ),
   );
+}
+
+/// Talepler ilk kez yüklenirken ince bir çubuk, okunamazsa tekrar deneme
+/// şeridi gösterir; her panelde aynıdır.
+class _TicketFeedStatus extends StatelessWidget {
+  const _TicketFeedStatus();
+
+  @override
+  Widget build(BuildContext context) {
+    final store = OperationsStore.instance;
+    return ListenableBuilder(
+      listenable: store,
+      builder: (context, _) {
+        if (store.error case final message?) {
+          return ErrorBanner(message: message, onRetry: store.retry);
+        }
+        if (!store.loading) return const SizedBox.shrink();
+        return const LinearProgressIndicator(
+          minHeight: 3,
+          color: AppBrand.primary,
+          backgroundColor: AppBrand.softTint,
+          semanticsLabel: 'Talepler yükleniyor',
+        );
+      },
+    );
+  }
 }
 
 class _StaffTopBar extends StatelessWidget {

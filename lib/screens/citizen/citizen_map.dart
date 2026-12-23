@@ -1,287 +1,30 @@
 import 'package:flutter/material.dart';
 
+import 'package:sehircep/core/auth_gate.dart';
+import 'package:sehircep/core/search_text.dart';
+import 'package:sehircep/core/theme/app_brand.dart';
+import 'package:sehircep/providers/citizen_feed_store.dart';
+import 'package:sehircep/providers/live_data.dart';
+import 'package:sehircep/providers/session_store.dart';
+import 'package:sehircep/repositories/report_repository.dart';
 import 'package:sehircep/screens/citizen/citizen_home.dart'
     show CitizenHomeScreen;
 import 'package:sehircep/screens/citizen/infrastructure_report.dart'
     show InfrastructureReportScreen;
 import 'package:sehircep/screens/citizen/map_report_detail.dart';
-import 'package:sehircep/screens/profile/profile_screen.dart';
 import 'package:sehircep/screens/citizen/my_requests_screen.dart';
-import 'package:sehircep/core/auth_gate.dart';
-import 'package:sehircep/core/theme/app_brand.dart';
-import 'package:sehircep/providers/session_store.dart';
+import 'package:sehircep/screens/profile/profile_screen.dart';
+import 'package:sehircep/services/location_service.dart';
+import 'package:sehircep/widgets/city_map.dart';
 import 'package:sehircep/widgets/report_status_chip.dart';
+import 'package:sehircep/widgets/state_views.dart';
 
 const _teal = AppBrand.primaryDark;
 
-enum _ReportStatus {
-  open('Açık'),
-  inProgress('İnceleniyor'),
-  resolved('Çözüldü');
+Color _stageColor(ReportStage stage) => reportStatusColor(stage.label);
 
-  const _ReportStatus(this.label);
-  final String label;
-  Color get color => reportStatusColor(label);
-}
-
-class _MapReport {
-  const _MapReport({
-    required this.id,
-    required this.status,
-    required this.title,
-    required this.address,
-    required this.x,
-    required this.y,
-    required this.count,
-    this.category,
-  });
-
-  final int id;
-  final _ReportStatus status;
-  final String title;
-  final String address;
-  final double x;
-  final double y;
-  final int count;
-  final String? category;
-}
-
-const _reports = <_MapReport>[
-  _MapReport(
-    id: 1,
-    status: _ReportStatus.open,
-    title: 'Kırık kaldırım taşı',
-    address: 'Atatürk Cad. No: 28',
-    x: .19,
-    y: .18,
-    count: 9,
-  ),
-  _MapReport(
-    id: 2,
-    status: _ReportStatus.open,
-    title: 'Yol çukuru',
-    address: 'Cumhuriyet Mahallesi',
-    x: .08,
-    y: .35,
-    count: 4,
-  ),
-  _MapReport(
-    id: 3,
-    status: _ReportStatus.open,
-    title: 'Kırık kaldırım',
-    address: 'İnönü Caddesi',
-    x: .25,
-    y: .59,
-    count: 3,
-  ),
-  _MapReport(
-    id: 4,
-    status: _ReportStatus.open,
-    title: 'Taşan konteyner',
-    address: 'Çınar Sokak',
-    x: .52,
-    y: .65,
-    count: 6,
-  ),
-  _MapReport(
-    id: 5,
-    status: _ReportStatus.open,
-    title: 'Kırık bank',
-    address: 'Güven Parkı',
-    x: .86,
-    y: .73,
-    count: 2,
-  ),
-  _MapReport(
-    id: 6,
-    status: _ReportStatus.open,
-    title: 'Yol çukuru',
-    address: 'Bahçe Caddesi',
-    x: .44,
-    y: .30,
-    count: 5,
-  ),
-  _MapReport(
-    id: 7,
-    status: _ReportStatus.open,
-    title: 'Kaldırım sorunu',
-    address: 'Merkez Mahallesi',
-    x: .38,
-    y: .77,
-    count: 2,
-  ),
-  _MapReport(
-    id: 8,
-    status: _ReportStatus.open,
-    title: 'Çöp konteyneri sorunu',
-    address: 'Güneş Sokak',
-    x: .73,
-    y: .22,
-    count: 3,
-  ),
-  _MapReport(
-    id: 9,
-    status: _ReportStatus.open,
-    title: 'Aydınlatma arızası',
-    address: 'Papatya Sokak',
-    x: .90,
-    y: .44,
-    count: 1,
-  ),
-  _MapReport(
-    id: 10,
-    status: _ReportStatus.open,
-    title: 'Trafik levhası devrildi',
-    address: 'Kavak Caddesi',
-    x: .63,
-    y: .41,
-    count: 6,
-  ),
-  _MapReport(
-    id: 11,
-    status: _ReportStatus.open,
-    title: 'Açık rögar kapağı',
-    address: 'Yıldız Sokak',
-    x: .12,
-    y: .82,
-    count: 3,
-  ),
-  _MapReport(
-    id: 12,
-    status: _ReportStatus.open,
-    title: 'Kırık oyun grubu',
-    address: 'Merkez Park',
-    x: .77,
-    y: .85,
-    count: 4,
-  ),
-  _MapReport(
-    id: 13,
-    status: _ReportStatus.inProgress,
-    title: 'Sokak lambası çalışmıyor',
-    address: 'Atatürk Cad. No: 28',
-    x: .59,
-    y: .16,
-    count: 14,
-  ),
-  _MapReport(
-    id: 14,
-    status: _ReportStatus.inProgress,
-    title: 'Su borusu arızası',
-    address: 'Merkez Mahallesi',
-    x: .68,
-    y: .30,
-    count: 8,
-  ),
-  _MapReport(
-    id: 15,
-    status: _ReportStatus.inProgress,
-    title: 'Bozuk kaldırım',
-    address: 'İnönü Caddesi',
-    x: .67,
-    y: .55,
-    count: 5,
-  ),
-  _MapReport(
-    id: 16,
-    status: _ReportStatus.inProgress,
-    title: 'Aydınlatma arızası',
-    address: 'Güven Mahallesi',
-    x: .35,
-    y: .71,
-    count: 6,
-  ),
-  _MapReport(
-    id: 17,
-    status: _ReportStatus.inProgress,
-    title: 'Park bakım talebi',
-    address: 'Çınar Parkı',
-    x: .62,
-    y: .76,
-    count: 4,
-  ),
-  _MapReport(
-    id: 18,
-    category: 'Aydınlatma',
-    status: _ReportStatus.resolved,
-    title: 'Sokak lambası onarıldı',
-    address: 'Atatürk Cad. No: 28',
-    x: .82,
-    y: .13,
-    count: 24,
-  ),
-  _MapReport(
-    id: 19,
-    category: 'Yol & Kaldırım',
-    status: _ReportStatus.resolved,
-    title: 'Kaldırım onarıldı',
-    address: 'Cumhuriyet Caddesi',
-    x: .84,
-    y: .28,
-    count: 12,
-  ),
-  _MapReport(
-    id: 20,
-    category: 'Çöp & Temizlik',
-    status: _ReportStatus.resolved,
-    title: 'Çöp alanı temizlendi',
-    address: 'Güven Mahallesi',
-    x: .49,
-    y: .38,
-    count: 8,
-  ),
-  _MapReport(
-    id: 21,
-    category: 'Park & Bahçe',
-    status: _ReportStatus.resolved,
-    title: 'Park bankı onarıldı',
-    address: 'Merkez Park',
-    x: .39,
-    y: .47,
-    count: 10,
-  ),
-  _MapReport(
-    id: 22,
-    category: 'Su & Kanal',
-    status: _ReportStatus.resolved,
-    title: 'Su arızası giderildi',
-    address: 'Güneş Sokak',
-    x: .70,
-    y: .62,
-    count: 7,
-  ),
-  _MapReport(
-    id: 23,
-    category: 'Su & Kanal',
-    status: _ReportStatus.resolved,
-    title: 'Rögar kapağı onarıldı',
-    address: 'Çınar Sokak',
-    x: .30,
-    y: .87,
-    count: 6,
-  ),
-  _MapReport(
-    id: 24,
-    category: 'Aydınlatma',
-    status: _ReportStatus.resolved,
-    title: 'Aydınlatma yenilendi',
-    address: 'Bahçe Caddesi',
-    x: .57,
-    y: .86,
-    count: 11,
-  ),
-  _MapReport(
-    id: 25,
-    category: 'Yol & Kaldırım',
-    status: _ReportStatus.resolved,
-    title: 'Yol onarıldı',
-    address: 'Yıldız Sokak',
-    x: .91,
-    y: .55,
-    count: 5,
-  ),
-];
-
+/// Şehirdeki arıza bildirimleri, gerçek harita üzerinde. Herkese açıktır;
+/// destek ve beğeni için giriş gerekir.
 class CitizenMapScreen extends StatefulWidget {
   const CitizenMapScreen({super.key});
 
@@ -290,22 +33,107 @@ class CitizenMapScreen extends StatefulWidget {
 }
 
 class _CitizenMapScreenState extends State<CitizenMapScreen> {
-  final _enabled = _ReportStatus.values.toSet();
+  final _enabled = ReportStage.values.toSet();
   final _searchController = TextEditingController();
-  final _supported = <int>{};
-  final _liked = <int>{};
-  _MapReport? _selected;
+  final _map = MapController();
+  late final _reports = LiveData(ReportRepository.instance.watchAll);
+  late final _changes = Listenable.merge([_reports, CitizenFeedStore.instance]);
+  String? _selectedId;
   String _search = '';
+
+  LatLng? _userPoint;
+  bool _locating = false;
+  bool _mapReady = false;
+
+  /// Kullanıcı haritayı kendisi konumlandırdı; artık kendiliğinden kaymaz.
+  bool _positioned = false;
+
+  @override
+  void initState() {
+    super.initState();
+    _reports.addListener(_positionMap);
+    _findUser();
+  }
 
   @override
   void dispose() {
+    _reports.dispose();
+    _map.dispose();
     _searchController.dispose();
     super.dispose();
   }
 
-  void _message(String message) =>
-      ScaffoldMessenger.of(context)
-          .showSnackBar(SnackBar(content: Text(message)));
+  /// Konum izni önceden verildiyse harita kullanıcının çevresinde açılır.
+  Future<void> _findUser() async {
+    setState(() => _locating = true);
+    final point = await LocationService.instance.currentIfAllowed();
+    if (!mounted) return;
+    setState(() {
+      _userPoint = point;
+      _locating = false;
+    });
+    _positionMap();
+  }
+
+  /// Haritayı kullanıcının çevresine, konumu yoksa tüm bildirimlere getirir.
+  ///
+  /// Firestore önce telefonda kayıtlı birkaç bildirimi, sonra tamamını
+  /// verebildiği için kullanıcı haritaya dokunana kadar yinelenir.
+  void _positionMap() {
+    if (_positioned || !_mapReady || _locating) return;
+    if (_userPoint case final point?) {
+      _positioned = true;
+      _map.move(point, 15);
+    } else if (_reports.value case final reports?) {
+      _showAll(reports);
+    }
+  }
+
+  void _showAll(List<Report> reports) {
+    if (reports.isEmpty) return;
+    _map.fitCamera(
+      CameraFit.coordinates(
+        coordinates: [for (final report in reports) report.location],
+        padding: const EdgeInsets.fromLTRB(44, 64, 44, 44),
+        maxZoom: 16,
+      ),
+    );
+  }
+
+  /// Seçilen iğneyi, alttan açılan kartın örtmeyeceği yere kaydırır.
+  void _select(Report report) {
+    _positioned = true;
+    setState(() => _selectedId = report.id);
+    const cardHeight = 230.0;
+    final camera = _map.camera;
+    final bottom = camera.nonRotatedSize.height - cardHeight;
+    if (camera.latLngToScreenOffset(report.location).dy > bottom) {
+      _map.move(
+        report.location,
+        camera.zoom,
+        offset: const Offset(0, -cardHeight / 2),
+      );
+    }
+  }
+
+  Future<void> _goToUser() async {
+    setState(() => _locating = true);
+    try {
+      final point = await LocationService.instance.current();
+      if (!mounted) return;
+      setState(() => _userPoint = point);
+      _positioned = true;
+      _map.move(point, 16);
+    } on AppFailure catch (failure) {
+      if (mounted) _message(failure.message);
+    } finally {
+      if (mounted) setState(() => _locating = false);
+    }
+  }
+
+  void _message(String message) => ScaffoldMessenger.of(context)
+    ..hideCurrentSnackBar()
+    ..showSnackBar(SnackBar(content: Text(message)));
 
   void _openPage(Widget page) =>
       Navigator.of(context).push(MaterialPageRoute<void>(builder: (_) => page));
@@ -320,309 +148,292 @@ class _CitizenMapScreenState extends State<CitizenMapScreen> {
     }
   }
 
-  @override
-  Widget build(BuildContext context) {
-    final visible = _reports.where((report) {
-      final query = _search.trim().toLowerCase();
-      return _enabled.contains(report.status) &&
-          (query.isEmpty ||
-              '${report.title} ${report.address}'.toLowerCase().contains(
-                query,
-              ));
-    }).toList();
+  void _toggleReaction(Report report) => requireSignIn(
+    context,
+    reason: SignInReason.support,
+    action: () async {
+      final error = await CitizenFeedStore.instance.toggleReaction(report);
+      if (error != null && mounted) _message(error);
+    },
+  );
 
-    return Scaffold(
-      backgroundColor: AppBrand.background,
-      body: SafeArea(
-        child: Column(
+  List<Report> _visible(List<Report> all) {
+    final query = searchKey(_search);
+    return [
+      for (final report in all)
+        if (_enabled.contains(report.stage) &&
+            (query.isEmpty ||
+                searchKey(
+                  '${report.title} ${report.address} ${report.category}',
+                ).contains(query)))
+          report,
+    ];
+  }
+
+  @override
+  Widget build(BuildContext context) => Scaffold(
+    backgroundColor: AppBrand.background,
+    body: SafeArea(
+      child: ListenableBuilder(
+        listenable: _changes,
+        builder: (context, _) {
+          final all = _reports.value ?? const <Report>[];
+          final visible = _visible(all);
+          return Column(
+            children: [
+              _buildHeader(all),
+              if (_reports.loading)
+                const LinearProgressIndicator(
+                  minHeight: 3,
+                  color: AppBrand.primary,
+                  backgroundColor: AppBrand.softTint,
+                  semanticsLabel: 'Bildirimler yükleniyor',
+                ),
+              if (_reports.error case final message?)
+                ErrorBanner(message: message, onRetry: _reports.retry),
+              Expanded(child: _buildMap(visible)),
+              _MapNavigationBar(
+                onHome: _goHome,
+                onReport: () => requireSignIn(
+                  context,
+                  reason: SignInReason.report,
+                  action: () => _openPage(const InfrastructureReportScreen()),
+                ),
+                onRequests: () => requireSignIn(
+                  context,
+                  reason: SignInReason.requests,
+                  action: () => _openPage(const MyRequestsScreen()),
+                ),
+                onProfile: () => requireSignIn(
+                  context,
+                  reason: SignInReason.profile,
+                  action: () {
+                    final name = SessionStore.instance.user!.name;
+                    _openPage(
+                      ProfileScreen(
+                        name: name,
+                        roleLabel: 'Vatandaş hesabı',
+                        initials: initialsOf(name),
+                      ),
+                    );
+                  },
+                ),
+              ),
+            ],
+          );
+        },
+      ),
+    ),
+  );
+
+  Widget _buildHeader(List<Report> all) => Padding(
+    padding: const EdgeInsets.fromLTRB(8, 4, 16, 12),
+    child: Column(
+      children: [
+        Row(
           children: [
-            Padding(
-              padding: const EdgeInsets.fromLTRB(8, 4, 16, 12),
-              child: Column(
-                children: [
-                  Row(
-                    children: [
-                      IconButton(
-                        tooltip: 'Geri',
-                        onPressed: _goHome,
-                        icon: const Icon(Icons.arrow_back_rounded),
-                      ),
-                      const Expanded(
-                        child: Text(
-                          'Harita',
-                          maxLines: 1,
-                          overflow: TextOverflow.ellipsis,
-                          style: TextStyle(
-                            color: AppBrand.ink,
-                            fontSize: 22,
-                            fontWeight: FontWeight.w800,
-                          ),
-                        ),
-                      ),
-                    ],
-                  ),
-                  const SizedBox(height: 6),
-                  Padding(
-                    padding: const EdgeInsets.only(left: 8),
-                    child: Column(
-                      children: [
-                        TextField(
-                          controller: _searchController,
-                          onChanged: (value) => setState(() {
-                            _search = value;
-                            _selected = null;
-                          }),
-                          decoration: InputDecoration(
-                            hintText: 'Mahalle, sokak veya sorun ara',
-                            hintStyle: const TextStyle(
-                              fontSize: 14,
-                              color: AppBrand.muted,
-                            ),
-                            prefixIcon: const Icon(
-                              Icons.search_rounded,
-                              color: AppBrand.muted,
-                            ),
-                            isDense: true,
-                            filled: true,
-                            fillColor: AppBrand.card,
-                            border: OutlineInputBorder(
-                              borderRadius: BorderRadius.circular(16),
-                            ),
-                            enabledBorder: OutlineInputBorder(
-                              borderRadius: BorderRadius.circular(16),
-                              borderSide: const BorderSide(
-                                color: AppBrand.cardBorder,
-                              ),
-                            ),
-                          ),
-                        ),
-                        const SizedBox(height: 10),
-                        Row(
-                          children: [
-                            for (final status in _ReportStatus.values)
-                              Expanded(
-                                child: Padding(
-                                  padding: EdgeInsets.only(
-                                    right: status == _ReportStatus.resolved
-                                        ? 0
-                                        : 5,
-                                  ),
-                                  child: _StatusFilter(
-                                    status: status,
-                                    count: _reports
-                                        .where(
-                                          (report) => report.status == status,
-                                        )
-                                        .length,
-                                    selected: _enabled.contains(status),
-                                    onTap: () => setState(() {
-                                      if (!_enabled.add(status)) {
-                                        _enabled.remove(status);
-                                      }
-                                      if (_selected?.status == status &&
-                                          !_enabled.contains(status)) {
-                                        _selected = null;
-                                      }
-                                    }),
-                                  ),
-                                ),
-                              ),
-                          ],
-                        ),
-                      ],
-                    ),
-                  ),
-                ],
-              ),
+            IconButton(
+              tooltip: 'Geri',
+              onPressed: _goHome,
+              icon: const Icon(Icons.arrow_back_rounded),
             ),
-            Expanded(
-              child: LayoutBuilder(
-                builder: (context, constraints) {
-                  return Stack(
-                    clipBehavior: Clip.hardEdge,
-                    children: [
-                      Positioned.fill(
-                        child: GestureDetector(
-                          behavior: HitTestBehavior.opaque,
-                          onTap: () => setState(() => _selected = null),
-                          child: CustomPaint(painter: _MapBackgroundPainter()),
-                        ),
-                      ),
-                      const Positioned(
-                        left: 12,
-                        top: 12,
-                        child: DecoratedBox(
-                          decoration: BoxDecoration(
-                            color: Color(0xEEFFFFFF),
-                            borderRadius: BorderRadius.all(Radius.circular(20)),
-                          ),
-                          child: Padding(
-                            padding: EdgeInsets.symmetric(
-                              horizontal: 10,
-                              vertical: 5,
-                            ),
-                            child: Row(
-                              mainAxisSize: MainAxisSize.min,
-                              children: [
-                                Icon(
-                                  Icons.info_outline_rounded,
-                                  size: 14,
-                                  color: AppBrand.muted,
-                                ),
-                                SizedBox(width: 4),
-                                Text(
-                                  'Örnek harita ve veriler',
-                                  style: TextStyle(
-                                    fontSize: 11,
-                                    color: AppBrand.muted,
-                                  ),
-                                ),
-                              ],
-                            ),
-                          ),
-                        ),
-                      ),
-                      for (final report in visible)
-                        Positioned(
-                          left: (constraints.maxWidth * report.x - 20).clamp(
-                            0.0,
-                            constraints.maxWidth - 40,
-                          ),
-                          top: (constraints.maxHeight * report.y - 20).clamp(
-                            0.0,
-                            constraints.maxHeight - 40,
-                          ),
-                          child: Semantics(
-                            button: true,
-                            label: '${report.status.label}: ${report.title}',
-                            child: InkWell(
-                              customBorder: const CircleBorder(),
-                              onTap: () => setState(() => _selected = report),
-                              child: SizedBox(
-                                width: 40,
-                                height: 40,
-                                child: Icon(
-                                  Icons.location_on,
-                                  size: _selected?.id == report.id ? 37 : 32,
-                                  color: report.status.color,
-                                ),
-                              ),
-                            ),
-                          ),
-                        ),
-                      if (_selected case final report?)
-                        Positioned(
-                          left: 0,
-                          right: 0,
-                          bottom: 0,
-                          child: GestureDetector(
-                            onVerticalDragEnd: (details) {
-                              if ((details.primaryVelocity ?? 0) > 100) {
-                                setState(() => _selected = null);
-                              }
-                            },
-                            child: _ReportCard(
-                              report: report,
-                              supported: _supported.contains(report.id),
-                              liked: _liked.contains(report.id),
-                              onSupport: () => requireSignIn(
-                                context,
-                                reason: SignInReason.support,
-                                action: () => setState(() {
-                                  if (!_supported.add(report.id)) {
-                                    _supported.remove(report.id);
-                                  }
-                                }),
-                              ),
-                              onLike: () => requireSignIn(
-                                context,
-                                reason: SignInReason.support,
-                                action: () => setState(() {
-                                  if (!_liked.add(report.id)) {
-                                    _liked.remove(report.id);
-                                  }
-                                }),
-                              ),
-                              onDirections: () => _message(
-                                'Yol tarifi harita bağlantısı eklendiğinde kullanılabilecek.',
-                              ),
-                              onDetails: () {
-                                final isResolved =
-                                    report.status == _ReportStatus.resolved;
-                                final selections = isResolved
-                                    ? _liked
-                                    : _supported;
-                                _openPage(
-                                  MapReportDetailScreen(
-                                    title: report.title,
-                                    address: report.address,
-                                    category: report.category,
-                                    status: report.status.label,
-                                    isResolved: isResolved,
-                                    count: report.count,
-                                    selected: selections.contains(report.id),
-                                    onToggle: () => setState(() {
-                                      if (!selections.add(report.id)) {
-                                        selections.remove(report.id);
-                                      }
-                                    }),
-                                    onDirections: () => _message(
-                                      'Yol tarifi harita bağlantısı eklendiğinde kullanılabilecek.',
-                                    ),
-                                  ),
-                                );
-                              },
-                              onClose: () => setState(() => _selected = null),
-                            ),
-                          ),
-                        ),
-                    ],
-                  );
-                },
-              ),
-            ),
-            _MapNavigationBar(
-              onHome: _goHome,
-              onReport: () => requireSignIn(
-                context,
-                reason: SignInReason.report,
-                action: () => _openPage(const InfrastructureReportScreen()),
-              ),
-              onRequests: () => requireSignIn(
-                context,
-                reason: SignInReason.requests,
-                action: () => _openPage(const MyRequestsScreen()),
-              ),
-              onProfile: () => requireSignIn(
-                context,
-                reason: SignInReason.profile,
-                action: () {
-                  final name = SessionStore.instance.user!.name;
-                  _openPage(
-                    ProfileScreen(
-                      name: name,
-                      roleLabel: 'Vatandaş hesabı',
-                      initials: initialsOf(name),
-                    ),
-                  );
-                },
+            const Expanded(
+              child: Text(
+                'Harita',
+                maxLines: 1,
+                overflow: TextOverflow.ellipsis,
+                style: TextStyle(
+                  color: AppBrand.ink,
+                  fontSize: 22,
+                  fontWeight: FontWeight.w800,
+                ),
               ),
             ),
           ],
         ),
-      ),
+        const SizedBox(height: 6),
+        Padding(
+          padding: const EdgeInsets.only(left: 8),
+          child: Column(
+            children: [
+              TextField(
+                controller: _searchController,
+                textInputAction: TextInputAction.search,
+                onChanged: (value) => setState(() {
+                  _search = value;
+                  _selectedId = null;
+                }),
+                // Arama bitince harita sonuçların bulunduğu yere gider.
+                onSubmitted: (_) {
+                  final found = _visible(all);
+                  if (found.isEmpty) {
+                    _message('Aramanıza uyan bildirim bulunamadı.');
+                  } else {
+                    _positioned = true;
+                    _showAll(found);
+                  }
+                },
+                decoration: InputDecoration(
+                  hintText: 'Mahalle, sokak veya sorun ara',
+                  hintStyle: const TextStyle(
+                    fontSize: 14,
+                    color: AppBrand.muted,
+                  ),
+                  prefixIcon: const Icon(
+                    Icons.search_rounded,
+                    color: AppBrand.muted,
+                  ),
+                  isDense: true,
+                  filled: true,
+                  fillColor: AppBrand.card,
+                  border: OutlineInputBorder(
+                    borderRadius: BorderRadius.circular(16),
+                  ),
+                  enabledBorder: OutlineInputBorder(
+                    borderRadius: BorderRadius.circular(16),
+                    borderSide: const BorderSide(color: AppBrand.cardBorder),
+                  ),
+                ),
+              ),
+              const SizedBox(height: 10),
+              Row(
+                children: [
+                  for (final stage in ReportStage.values)
+                    Expanded(
+                      child: Padding(
+                        padding: EdgeInsets.only(
+                          right: stage == ReportStage.resolved ? 0 : 5,
+                        ),
+                        child: _StatusFilter(
+                          stage: stage,
+                          count: all.where((r) => r.stage == stage).length,
+                          selected: _enabled.contains(stage),
+                          onTap: () => setState(() {
+                            if (!_enabled.add(stage)) _enabled.remove(stage);
+                          }),
+                        ),
+                      ),
+                    ),
+                ],
+              ),
+            ],
+          ),
+        ),
+      ],
+    ),
+  );
+
+  Widget _buildMap(List<Report> visible) {
+    Report? selected;
+    for (final report in visible) {
+      if (report.id == _selectedId) selected = report;
+    }
+    return Stack(
+      children: [
+        Positioned.fill(
+          child: CityMap(
+            controller: _map,
+            center: AppBrand.mapCenter,
+            onReady: () {
+              _mapReady = true;
+              WidgetsBinding.instance.addPostFrameCallback((_) {
+                if (mounted) _positionMap();
+              });
+            },
+            onTap: () => setState(() => _selectedId = null),
+            onMoved: (_) => _positioned = true,
+            layers: [
+              MarkerLayer(
+                markers: [
+                  if (_userPoint case final point?) userMarker(point),
+                  // Seçilen iğne en üstte kalsın diye en son çizilir.
+                  for (final report in visible)
+                    if (report != selected) _marker(report, selected: false),
+                  if (selected != null) _marker(selected, selected: true),
+                ],
+              ),
+            ],
+          ),
+        ),
+        if (selected case final report?)
+          Positioned(
+            left: 0,
+            right: 0,
+            bottom: 0,
+            child: GestureDetector(
+              onVerticalDragEnd: (details) {
+                if ((details.primaryVelocity ?? 0) > 100) {
+                  setState(() => _selectedId = null);
+                }
+              },
+              child: _ReportCard(
+                report: report,
+                own: report.ownerId == SessionStore.instance.user?.id,
+                reacted: CitizenFeedStore.instance.hasReacted(report),
+                busy: CitizenFeedStore.instance.isPending(report),
+                onReact: () => _toggleReaction(report),
+                onDirections: () => openDirections(context, report.location),
+                onDetails: () => _openPage(
+                  MapReportDetailScreen(reportId: report.id, initial: report),
+                ),
+                onClose: () => setState(() => _selectedId = null),
+              ),
+            ),
+          )
+        else
+          Positioned(
+            right: 12,
+            bottom: 12,
+            child: Column(
+              children: [
+                MapRoundButton(
+                  icon: Icons.zoom_out_map_rounded,
+                  tooltip: 'Tüm bildirimleri göster',
+                  onPressed: () => _showAll(visible),
+                ),
+                const SizedBox(height: 10),
+                MapRoundButton(
+                  icon: Icons.my_location_rounded,
+                  tooltip: 'Konumuma git',
+                  busy: _locating,
+                  onPressed: _goToUser,
+                ),
+              ],
+            ),
+          ),
+      ],
     );
   }
+
+  Marker _marker(Report report, {required bool selected}) => Marker(
+    key: ValueKey('marker-${report.id}'),
+    point: report.location,
+    width: 44,
+    height: 44,
+    alignment: Alignment.topCenter,
+    child: Semantics(
+      button: true,
+      label: '${report.stage.label}: ${report.title}',
+      child: GestureDetector(
+        behavior: HitTestBehavior.opaque,
+        onTap: () => _select(report),
+        child: MapPin(
+          color: _stageColor(report.stage),
+          size: selected ? 39 : 32,
+        ),
+      ),
+    ),
+  );
 }
 
 class _StatusFilter extends StatelessWidget {
   const _StatusFilter({
-    required this.status,
+    required this.stage,
     required this.count,
     required this.selected,
     required this.onTap,
   });
-  final _ReportStatus status;
+  final ReportStage stage;
   final int count;
   final bool selected;
   final VoidCallback onTap;
@@ -631,11 +442,15 @@ class _StatusFilter extends StatelessWidget {
   Widget build(BuildContext context) => Semantics(
     button: true,
     selected: selected,
-    label: '${status.label}, $count örnek kayıt',
+    label: '${stage.label}, $count bildirim',
     child: Material(
-      color: selected ? status.color.withValues(alpha: .12) : AppBrand.card,
+      color: selected
+          ? _stageColor(stage).withValues(alpha: .12)
+          : AppBrand.card,
       shape: StadiumBorder(
-        side: BorderSide(color: selected ? status.color : AppBrand.cardBorder),
+        side: BorderSide(
+          color: selected ? _stageColor(stage) : AppBrand.cardBorder,
+        ),
       ),
       child: InkWell(
         onTap: onTap,
@@ -651,11 +466,11 @@ class _StatusFilter extends StatelessWidget {
                 Icon(
                   selected ? Icons.check_circle : Icons.circle,
                   size: 16,
-                  color: selected ? status.color : AppBrand.cardBorder,
+                  color: selected ? _stageColor(stage) : AppBrand.cardBorder,
                 ),
                 const SizedBox(width: 4),
                 Text(
-                  '${status.label} ($count)',
+                  '${stage.label} ($count)',
                   style: TextStyle(
                     fontSize: 12,
                     fontWeight: selected ? FontWeight.w700 : FontWeight.w400,
@@ -674,27 +489,29 @@ class _StatusFilter extends StatelessWidget {
 class _ReportCard extends StatelessWidget {
   const _ReportCard({
     required this.report,
-    required this.supported,
-    required this.liked,
-    required this.onSupport,
-    required this.onLike,
+    required this.own,
+    required this.reacted,
+    required this.busy,
+    required this.onReact,
     required this.onDirections,
     required this.onDetails,
     required this.onClose,
   });
-  final _MapReport report;
-  final bool supported;
-  final bool liked;
-  final VoidCallback onSupport;
-  final VoidCallback onLike;
+  final Report report;
+
+  /// Kişi kendi açık bildirimini destekleyemez.
+  final bool own;
+  final bool reacted;
+  final bool busy;
+  final VoidCallback onReact;
   final VoidCallback onDirections;
   final VoidCallback onDetails;
   final VoidCallback onClose;
 
   @override
   Widget build(BuildContext context) {
-    final resolved = report.status == _ReportStatus.resolved;
-    final count = report.count + ((resolved ? liked : supported) ? 1 : 0);
+    final resolved = report.isResolved;
+    final count = report.countOf(report.reaction);
     final buttonStyle = OutlinedButton.styleFrom(
       minimumSize: const Size(0, 44),
       padding: const EdgeInsets.symmetric(horizontal: 6),
@@ -725,7 +542,14 @@ class _ReportCard extends StatelessWidget {
             ),
             Row(
               children: [
-                ReportStatusChip(report.status.label),
+                ReportStatusChip(report.stage.label),
+                if (own) ...[
+                  const SizedBox(width: 8),
+                  const Text(
+                    'Sizin bildiriminiz',
+                    style: TextStyle(color: AppBrand.muted, fontSize: 12.5),
+                  ),
+                ],
                 const Spacer(),
                 IconButton(
                   tooltip: 'Kartı kapat',
@@ -784,31 +608,33 @@ class _ReportCard extends StatelessWidget {
                   const SizedBox(height: 14),
                   Row(
                     children: [
-                      Expanded(
-                        child: OutlinedButton.icon(
-                          onPressed: resolved ? onLike : onSupport,
-                          style: buttonStyle,
-                          icon: Icon(
-                            resolved
-                                ? (liked
-                                      ? Icons.favorite
-                                      : Icons.favorite_border)
-                                : (supported
-                                      ? Icons.thumb_up_alt
-                                      : Icons.thumb_up_alt_outlined),
-                            size: 17,
-                            color: resolved ? const Color(0xFFB83F43) : _teal,
-                          ),
-                          label: FittedBox(
-                            child: Text(
+                      if (!own || resolved) ...[
+                        Expanded(
+                          child: OutlinedButton.icon(
+                            onPressed: busy ? null : onReact,
+                            style: buttonStyle,
+                            icon: Icon(
                               resolved
-                                  ? (liked ? 'Beğenildi' : 'Beğen')
-                                  : (supported ? 'Desteklendi' : 'Destekle'),
+                                  ? (reacted
+                                        ? Icons.favorite
+                                        : Icons.favorite_border)
+                                  : (reacted
+                                        ? Icons.thumb_up_alt
+                                        : Icons.thumb_up_alt_outlined),
+                              size: 17,
+                              color: resolved ? const Color(0xFFB83F43) : _teal,
+                            ),
+                            label: FittedBox(
+                              child: Text(
+                                resolved
+                                    ? (reacted ? 'Beğenildi' : 'Beğen')
+                                    : (reacted ? 'Desteklendi' : 'Destekle'),
+                              ),
                             ),
                           ),
                         ),
-                      ),
-                      const SizedBox(width: 8),
+                        const SizedBox(width: 8),
+                      ],
                       Expanded(
                         child: OutlinedButton.icon(
                           onPressed: onDirections,
@@ -959,70 +785,4 @@ class _NavItem extends StatelessWidget {
       ),
     ),
   );
-}
-
-class _MapBackgroundPainter extends CustomPainter {
-  @override
-  void paint(Canvas canvas, Size size) {
-    canvas.save();
-    canvas.clipRect(Offset.zero & size);
-    final background = Paint()..color = const Color(0xFFE9EFEC);
-    canvas.drawRect(Offset.zero & size, background);
-    final park = Paint()..color = const Color(0xFFCDE3D4);
-    canvas.drawRRect(
-      RRect.fromRectAndRadius(
-        Rect.fromLTWH(
-          size.width * .04,
-          size.height * .10,
-          size.width * .23,
-          size.height * .13,
-        ),
-        const Radius.circular(20),
-      ),
-      park,
-    );
-    canvas.drawRRect(
-      RRect.fromRectAndRadius(
-        Rect.fromLTWH(
-          size.width * .70,
-          size.height * .53,
-          size.width * .24,
-          size.height * .16,
-        ),
-        const Radius.circular(25),
-      ),
-      park,
-    );
-    final road = Paint()
-      ..color = Colors.white.withValues(alpha: .85)
-      ..strokeWidth = 5;
-    for (var i = -5; i < 12; i++) {
-      final x = i * size.width / 6;
-      canvas.drawLine(
-        Offset(x, 0),
-        Offset(x + size.width * .42, size.height),
-        road,
-      );
-    }
-    for (var i = 0; i < 14; i++) {
-      final y = i * size.height / 12;
-      canvas.drawLine(
-        Offset(0, y),
-        Offset(size.width, y - size.height * .15),
-        road,
-      );
-    }
-    final mainRoad = Paint()
-      ..color = const Color(0xFFF9F7E9)
-      ..strokeWidth = 14;
-    canvas.drawLine(
-      Offset(size.width * .03, size.height * .74),
-      Offset(size.width * .94, size.height * .12),
-      mainRoad,
-    );
-    canvas.restore();
-  }
-
-  @override
-  bool shouldRepaint(covariant CustomPainter oldDelegate) => false;
 }

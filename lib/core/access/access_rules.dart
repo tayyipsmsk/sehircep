@@ -11,35 +11,18 @@ extension UserPermissions on AppUser {
       active && AccessControl.instance.can(role, permission);
 }
 
-/// Kategoriye göre talebin sorumlu birimi. Atama yapıldıysa atanan birim esastır.
+/// Talebin sorumlu birimi. Atama yapıldıysa atanan birim esastır.
 String responsibleDepartment(OperationTicket ticket) {
   if (ticket.assignedTeam.isNotEmpty) return ticket.assignedTeam;
   return suggestedDepartment(ticket);
 }
 
-/// Yönetici atama ekranındaki kategori → birim önerisi.
-String suggestedDepartment(OperationTicket ticket) {
-  if (ticket.kind == OperationKind.funeral) return 'Cenaze Hizmetleri';
-  final category = ticket.category.toLowerCase();
-  if (category.contains('aydınlatma') || category.contains('elektrik')) {
-    return 'Elektrik ve Aydınlatma';
-  }
-  if (category.contains('çöp') ||
-      category.contains('temizlik') ||
-      category.contains('çevre')) {
-    return 'Temizlik İşleri';
-  }
-  if (category.contains('su') || category.contains('kanal')) {
-    return 'Su ve Kanalizasyon';
-  }
-  if (category.contains('park') ||
-      category.contains('bahçe') ||
-      category.contains('yeşil')) {
-    return 'Park ve Bahçeler';
-  }
-  if (category.contains('hayvan')) return 'Veteriner İşleri';
-  return 'Fen İşleri';
-}
+/// Yönetici atama ekranında önerilen birim. Bildirimlerde kategorinin bağlı
+/// olduğu birimdir (`report_categories`).
+String suggestedDepartment(OperationTicket ticket) =>
+    ticket.kind == OperationKind.funeral
+    ? 'Cenaze Hizmetleri'
+    : ticket.department;
 
 /// Kullanıcının bir talebi görüp göremeyeceği. Görünürlük rol adına göre değil,
 /// rolün sahip olduğu görüntüleme yetkisine göre belirlenir.

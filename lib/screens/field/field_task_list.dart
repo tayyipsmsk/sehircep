@@ -277,10 +277,6 @@ class _FieldTaskListViewState extends State<FieldTaskListView> {
                       onTap: () => openFieldTask(context, task, widget.user),
                     ),
                   ),
-              const SizedBox(height: 6),
-              const SampleNote(
-                'Görev durumları şimdilik yalnızca bu oturumda saklanır.',
-              ),
             ],
           );
         },

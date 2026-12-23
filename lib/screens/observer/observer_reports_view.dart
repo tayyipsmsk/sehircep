@@ -180,7 +180,7 @@ class ObserverReportsView extends StatelessWidget {
             ),
             const SizedBox(height: 14),
             const SampleNote(
-              'Raporlar, örnek kayıtlar dahil bu oturumdaki taleplerden anlık hesaplanır.',
+              'Raporlar, taleplerin güncel durumundan anlık hesaplanır.',
             ),
           ],
         ),

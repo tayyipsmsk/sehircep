@@ -10,11 +10,33 @@ import 'package:sehircep/widgets/empty_state_view.dart';
 
 /// Yönetici, birim yöneticisi ve gözlemcinin açtığı talep ayrıntısı. İşlem
 /// düğmeleri ekranın altında sabit durur; görünürlükleri yetkiye bağlıdır.
-class ManagerTicketDetail extends StatelessWidget {
+class ManagerTicketDetail extends StatefulWidget {
   const ManagerTicketDetail({super.key, required this.id, required this.user});
 
   final String id;
   final AppUser user;
+
+  @override
+  State<ManagerTicketDetail> createState() => _ManagerTicketDetailState();
+}
+
+class _ManagerTicketDetailState extends State<ManagerTicketDetail> {
+  String get id => widget.id;
+  AppUser get user => widget.user;
+
+  /// Bir işlem kaydedilirken düğmeler kapalıdır.
+  bool _busy = false;
+
+  Future<void> _run(
+    Future<String?> Function() action, {
+    required String success,
+  }) async {
+    setState(() => _busy = true);
+    final error = await action();
+    if (!mounted) return;
+    setState(() => _busy = false);
+    _notify(error ?? success);
+  }
 
   /// Tüm talepleri görebilen kullanıcı her birime, birim yöneticisi yalnızca
   /// kendi birimine atama yapabilir.
@@ -25,7 +47,7 @@ class ManagerTicketDetail extends StatelessWidget {
     return [if (own != null && all.contains(own)) own];
   }
 
-  void _notify(BuildContext context, String message) {
+  void _notify(String message) {
     ScaffoldMessenger.of(context)
       ..hideCurrentSnackBar()
       ..showSnackBar(SnackBar(content: Text(message)));
@@ -97,8 +119,6 @@ class ManagerTicketDetail extends StatelessWidget {
                   if (value != null) setDialogState(() => selected = value);
                 },
               ),
-              const SizedBox(height: 14),
-              const SampleNote('Atama şimdilik yalnızca bu oturumda saklanır.'),
             ],
           ),
           actions: [
@@ -115,17 +135,17 @@ class ManagerTicketDetail extends StatelessWidget {
         ),
       ),
     );
-    if (team == null || !context.mounted) return;
-    if (OperationsStore.instance.assign(id, team, by: user)) {
-      _notify(context, 'Talep $team birimine atandı.');
-    }
+    if (team == null || !mounted) return;
+    await _run(
+      () => OperationsStore.instance.assign(id, team, by: user),
+      success: 'Talep $team birimine atandı.',
+    );
   }
 
-  Future<void> _approve(BuildContext context) async {
-    if (OperationsStore.instance.approve(id, by: user)) {
-      _notify(context, 'Tamamlanma onaylandı; talep kapatıldı.');
-    }
-  }
+  Future<void> _approve() => _run(
+    () => OperationsStore.instance.approve(id, by: user),
+    success: 'Tamamlanma onaylandı; talep kapatıldı.',
+  );
 
   Future<void> _returnForWork(BuildContext context) async {
     var noteText = '';
@@ -178,10 +198,11 @@ class ManagerTicketDetail extends StatelessWidget {
         ],
       ),
     );
-    if (note == null || note.isEmpty || !context.mounted) return;
-    if (OperationsStore.instance.returnForWork(id, note, by: user)) {
-      _notify(context, 'Talep düzeltme notuyla ekibe geri gönderildi.');
-    }
+    if (note == null || note.isEmpty || !mounted) return;
+    await _run(
+      () => OperationsStore.instance.returnForWork(id, note, by: user),
+      success: 'Talep düzeltme notuyla ekibe geri gönderildi.',
+    );
   }
 
   @override
@@ -224,17 +245,20 @@ class ManagerTicketDetail extends StatelessWidget {
             label: ticket.status == OperationStatus.assigned
                 ? 'Ekibi Değiştir'
                 : 'Ekip Görevlendir',
+            busy: _busy,
             onPressed: () => _assign(context, ticket),
           ),
         if (canReview && ticket.status == OperationStatus.awaitingApproval) ...[
           OperationActionButton.filled(
             icon: Icons.check_circle_outline,
             label: 'Tamamlanmayı Onayla',
-            onPressed: () => _approve(context),
+            busy: _busy,
+            onPressed: _approve,
           ),
           OperationActionButton.outlined(
             icon: Icons.reply_outlined,
             label: 'Ekibe Geri Gönder',
+            busy: _busy,
             onPressed: () => _returnForWork(context),
           ),
         ],
@@ -264,6 +288,10 @@ class ManagerTicketDetail extends StatelessWidget {
                     title: 'Talep Bilgileri',
                     children: operationDetailLines(ticket),
                   ),
+                  if (ticket.kind == OperationKind.infrastructure) ...[
+                    const SizedBox(height: 12),
+                    OperationMediaSection(ticket: ticket),
+                  ],
                   const SizedBox(height: 12),
                   OperationSection(
                     title: 'Ekip ve Süreç',
@@ -291,10 +319,17 @@ class ManagerTicketDetail extends StatelessWidget {
                         ),
                     ],
                   ),
-                  const SizedBox(height: 14),
-                  const SampleNote(
-                    'Atama ve durum değişiklikleri şimdilik yalnızca bu oturumda saklanır.',
-                  ),
+                  if (ticket.status == OperationStatus.awaitingApproval &&
+                      canReview) ...[
+                    const SizedBox(height: 14),
+                    const SampleNote(
+                      'Onayladığınızda ekip notu ve çalışma fotoğrafı vatandaşa gösterilir.',
+                    ),
+                  ],
+                  if (ticket.kind == OperationKind.funeral) ...[
+                    const SizedBox(height: 14),
+                    const SampleNote(funeralSessionNote),
+                  ],
                 ],
               ),
             ),

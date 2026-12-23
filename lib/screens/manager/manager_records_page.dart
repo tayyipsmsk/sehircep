@@ -255,10 +255,6 @@ class _TicketRecordsViewState extends State<TicketRecordsView> {
                       onTap: () => _open(ticket),
                     ),
                   ),
-              const SizedBox(height: 6),
-              const SampleNote(
-                'Atama ve durum değişiklikleri şimdilik yalnızca bu oturumda saklanır.',
-              ),
             ],
           );
         },

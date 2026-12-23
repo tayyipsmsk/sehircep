@@ -1,11 +1,14 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:sehircep/core/date_texts.dart';
-import 'package:sehircep/models/app_notification.dart';
+import 'package:sehircep/providers/citizen_feed_store.dart';
+import 'package:sehircep/providers/profile_store.dart';
 import 'package:sehircep/providers/session_store.dart';
 import 'package:sehircep/screens/citizen/citizen_home.dart';
-import 'package:sehircep/screens/citizen/my_requests_screen.dart';
+import 'package:sehircep/screens/citizen/map_report_detail.dart';
 import 'package:sehircep/screens/citizen/notifications_screen.dart';
+
+import 'support/fake_backend.dart';
 
 void main() {
   group('Tarih metinleri', () {
@@ -65,30 +68,45 @@ void main() {
     );
     tearDown(SessionStore.instance.signOut);
 
+    const citizenId = 'citizen-vatandas@demo.com';
+    void send(
+      String id, {
+      required NotificationKind kind,
+      required String title,
+      required Duration ago,
+    }) => FakeBackend.reports.notifications.send(
+      citizenId,
+      AppNotification(
+        id: id,
+        kind: kind,
+        title: title,
+        body: 'Açıklama',
+        createdAt: DateTime.now().subtract(ago),
+        reportId: 'demo-pavement',
+      ),
+    );
+
+    Future<void> open(WidgetTester tester) async {
+      await tester.pumpWidget(const MaterialApp(home: NotificationsScreen()));
+      await tester.pumpAndSettle();
+    }
+
     testWidgets('Bildirimler gün gruplarıyla ve türleriyle listelenir', (
       tester,
     ) async {
-      final now = DateTime.now();
-      await tester.pumpWidget(
-        MaterialApp(
-          home: NotificationsScreen(
-            items: [
-              AppNotification(
-                kind: NotificationKind.announcement,
-                title: 'Eski duyuru',
-                body: 'Açıklama',
-                createdAt: now.subtract(const Duration(days: 4)),
-              ),
-              AppNotification(
-                kind: NotificationKind.requestStatus,
-                title: 'Yeni durum',
-                body: 'Açıklama',
-                createdAt: now.subtract(const Duration(minutes: 3)),
-              ),
-            ],
-          ),
-        ),
+      send(
+        'n1',
+        kind: NotificationKind.announcement,
+        title: 'Eski duyuru',
+        ago: const Duration(days: 4),
       );
+      send(
+        'n2',
+        kind: NotificationKind.requestStatus,
+        title: 'Yeni durum',
+        ago: const Duration(minutes: 3),
+      );
+      await open(tester);
       expect(find.text('Daha önce'), findsOneWidget);
       expect(find.text('Duyuru'), findsOneWidget);
       expect(find.text('Talep'), findsOneWidget);
@@ -97,20 +115,70 @@ void main() {
         tester.getTopLeft(find.text('Yeni durum')).dy,
         lessThan(tester.getTopLeft(find.text('Eski duyuru')).dy),
       );
-      expect(find.text('İşlemlerimde gör ›'), findsOneWidget);
+      expect(find.text('Bildirimi aç ›'), findsOneWidget);
     });
 
-    testWidgets('Talep bildirimi İşlemlerim ekranını açar', (tester) async {
-      await tester.pumpWidget(const MaterialApp(home: NotificationsScreen()));
-      await tester.tap(find.text('Talebiniz inceleniyor'));
+    testWidgets('Talep bildirimi okundu sayılır ve kaydı açar', (tester) async {
+      send(
+        'n1',
+        kind: NotificationKind.fieldTeam,
+        title: 'Saha ekibi atandı',
+        ago: const Duration(hours: 1),
+      );
+      await open(tester);
+      expect(CitizenFeedStore.instance.unreadCount, 1);
+      await tester.tap(find.text('Saha ekibi atandı'));
       await tester.pumpAndSettle();
-      expect(find.byType(MyRequestsScreen), findsOneWidget);
+      expect(find.byType(MapReportDetailScreen), findsOneWidget);
+      expect(find.text('Kaldırım onarımı'), findsOneWidget);
+      expect(CitizenFeedStore.instance.unreadCount, 0);
+    });
+
+    testWidgets('Okunmamış sayısı ana sayfadaki zilde görünür', (tester) async {
+      await tester.pumpWidget(const MaterialApp(home: CitizenHomeScreen()));
+      await tester.pumpAndSettle();
+      expect(find.byTooltip('Bildirimler'), findsOneWidget);
+      for (final id in ['n1', 'n2']) {
+        send(
+          id,
+          kind: NotificationKind.requestStatus,
+          title: 'Durum $id',
+          ago: const Duration(minutes: 1),
+        );
+      }
+      await tester.pumpAndSettle();
+      expect(find.byTooltip('Bildirimler, 2 okunmamış'), findsOneWidget);
+      await tester.tap(find.byTooltip('Bildirimler, 2 okunmamış'));
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('Tümünü okundu say'));
+      await tester.pumpAndSettle();
+      expect(CitizenFeedStore.instance.unreadCount, 0);
+      expect(find.text('Tümünü okundu say'), findsNothing);
+    });
+
+    testWidgets('Profilde kapatılan konunun bildirimi gösterilmez', (
+      tester,
+    ) async {
+      send(
+        'n1',
+        kind: NotificationKind.requestStatus,
+        title: 'Yeni durum',
+        ago: const Duration(minutes: 1),
+      );
+      await open(tester);
+      expect(find.text('Yeni durum'), findsOneWidget);
+      await ProfileStore.instance.setNotification(
+        citizenId,
+        NotificationTopic.requestStatus,
+        false,
+      );
+      addTearDown(ProfileStore.instance.clear);
+      await tester.pumpAndSettle();
+      expect(find.text('Yeni durum'), findsNothing);
     });
 
     testWidgets('Bildirim yoksa boş durum gösterilir', (tester) async {
-      await tester.pumpWidget(
-        const MaterialApp(home: NotificationsScreen(items: [])),
-      );
+      await open(tester);
       expect(find.text('Henüz bildiriminiz yok'), findsOneWidget);
     });
   });

@@ -45,6 +45,17 @@ dependencies:
   firebase_auth: ^7.2.0
   cloud_firestore: ^7.3.0
 
+  # Fotoğraf: kamera ve galeri, göndermeden önce küçültme.
+  image_picker: ^1.2.4
+  image: ^4.13.1
+
+  # Konum ve harita: GPS, konumdan adres, OpenStreetMap, yol tarifi.
+  geolocator: ^14.2.0
+  geocoding: ^5.1.0
+  flutter_map: ^8.4.0
+  latlong2: ^0.10.1
+  url_launcher: ^6.3.3
+
 dev_dependencies:
   flutter_test:
     sdk: flutter

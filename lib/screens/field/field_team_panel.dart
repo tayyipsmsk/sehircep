@@ -88,7 +88,7 @@ class _FieldHome extends StatelessWidget {
   Widget build(BuildContext context) {
     final store = OperationsStore.instance;
     final byId = {for (final t in tasks) t.id: t};
-    final history = store.fieldActivities
+    final history = store.activities
         .where((a) => byId.containsKey(a.ticketId))
         .toList();
     final recent = history.take(5).toList();
