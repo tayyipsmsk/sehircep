@@ -1,9 +1,15 @@
 import 'package:flutter/material.dart';
 
-/// Kartın hem ulaşım girişinde hem de detay ekranında kullanılan demo görünümü.
+/// Ulaşım kartının görünümü: numarasının sonu ve bakiyesi.
 class TransitCardVisual extends StatelessWidget {
-  const TransitCardVisual({super.key, this.balanceLabel = '125,00 ₺'});
+  const TransitCardVisual({
+    super.key,
+    required this.number,
+    required this.balanceLabel,
+  });
 
+  /// "•••• 1234" biçiminde.
+  final String number;
   final String balanceLabel;
 
   @override
@@ -63,9 +69,9 @@ class TransitCardVisual extends StatelessWidget {
                     ],
                   ),
                   const Spacer(),
-                  const Text(
-                    '•••• 1234',
-                    style: TextStyle(
+                  Text(
+                    number,
+                    style: const TextStyle(
                       color: Colors.white,
                       fontSize: 17,
                       fontWeight: FontWeight.w800,
@@ -108,7 +114,7 @@ class _DemoBadge extends StatelessWidget {
       borderRadius: BorderRadius.circular(14),
     ),
     child: const Text(
-      'Örnek kart',
+      'Deneme kartı',
       style: TextStyle(
         color: Color(0xFF07554C),
         fontSize: 10,

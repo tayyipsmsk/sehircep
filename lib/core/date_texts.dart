@@ -84,6 +84,12 @@ String relativeTime(DateTime time, DateTime now) {
   if (_sameDay(time, now.subtract(const Duration(days: 1)))) {
     return 'Dün ${clockTime(time)}';
   }
-  if (diff.inDays < 7) return '${diff.inDays} gün önce';
+  // Geçen 24 saatler değil takvim günleri sayılır; dünden önceki gün 2'dir.
+  final days = DateTime.utc(
+    now.year,
+    now.month,
+    now.day,
+  ).difference(DateTime.utc(time.year, time.month, time.day)).inDays;
+  if (days < 7) return '$days gün önce';
   return '${time.day} ${_months[time.month - 1]}';
 }

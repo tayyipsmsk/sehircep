@@ -90,7 +90,14 @@ service cloud.firestore {
 
     function userFields() {
       return ['name', 'email', 'role', 'departmentId', 'active', 'phone',
-              'district', 'notificationPrefs', 'createdAt', 'updatedAt'];
+              'district', 'notificationPrefs', 'seenStories', 'createdAt',
+              'updatedAt'];
+    }
+
+    // Görülen durumlar: durum kimliği ve görülen içeriğin yayım zamanı.
+    function validSeenStories(data) {
+      return !('seenStories' in data)
+        || (data.seenStories is map && data.seenStories.size() <= 100);
     }
 
     // Birim Yöneticisi ve Saha Ekibi var olan bir birime bağlıdır; diğer
@@ -131,15 +138,17 @@ service cloud.firestore {
           && validManagedUser(request.resource.data)
           && request.resource.data.createdAt == request.time);
 
-      // Kişi yalnızca adını, telefonunu, mahallesini ve bildirim tercihlerini
-      // değiştirir. Sistem Yöneticisi ad, rol, birim ve aktifliği değiştirir;
+      // Kişi yalnızca adını, telefonunu, mahallesini, bildirim tercihlerini ve
+      // gördüğü durumları değiştirir. Sistem Yöneticisi ad, rol, birim ve aktifliği değiştirir;
       // giriş adresi (e-posta) değişmez, kendi rolünü ve aktifliğini
       // değiştirip sistemi yöneticisiz bırakamaz.
       allow update: if (isSelf(uid)
           && request.resource.data.diff(resource.data).affectedKeys().hasOnly([
-               'name', 'phone', 'district', 'notificationPrefs', 'updatedAt'])
+               'name', 'phone', 'district', 'notificationPrefs', 'seenStories',
+               'updatedAt'])
           && request.resource.data.updatedAt == request.time
-          && validName(request.resource.data))
+          && validName(request.resource.data)
+          && validSeenStories(request.resource.data))
         || (isActiveAdmin()
           && validManagedUser(request.resource.data)
           && request.resource.data.email == resource.data.email
@@ -467,6 +476,129 @@ service cloud.firestore {
         && (isActiveAdmin()
           || (can('createRequests')
             && get(noticePath()).data.ownerId == request.auth.uid));
+    }
+
+    // Duraklar ve hatlar şehir verisidir; herkes okur, uygulamadan
+    // değiştirilemez.
+    match /transit_stops/{stopId} {
+      allow read: if true;
+      allow write: if false;
+    }
+    match /transit_lines/{lineId} {
+      allow read: if true;
+      allow write: if false;
+    }
+
+    // Haberler, kesinti, yol çalışması ve acil toplanma durumları, eczaneler ve
+    // nöbet çizelgesi, görülecek yerler ve tesisler ile yardım soruları
+    // belediyenin yayımladığı içeriktir; herkes okur, uygulamadan değiştirilemez.
+    match /news/{newsId} {
+      allow read: if true;
+      allow write: if false;
+    }
+    match /city_stories/{storyId} {
+      allow read: if true;
+      allow write: if false;
+    }
+    match /pharmacies/{pharmacyId} {
+      allow read: if true;
+      allow write: if false;
+    }
+    match /duty_pharmacies/{dayId} {
+      allow read: if true;
+      allow write: if false;
+    }
+    match /city_places/{placeId} {
+      allow read: if true;
+      allow write: if false;
+    }
+    match /help_articles/{articleId} {
+      allow read: if true;
+      allow write: if false;
+    }
+
+    // Ulaşım kartları: yalnızca sahibi görür ve yönetir. Belge kimliği kişiyi
+    // ve kart numarasını içerir, aynı kart iki kez eklenemez. Kart sistemi
+    // deneme amaçlıdır; gerçek kurulumda bakiyeyi vatandaş değil, ödeme
+    // hizmetinin onayını alan sunucu değiştirir.
+    match /transit_cards/{cardId} {
+      function transactionPath() {
+        return /databases/$(database)/documents/card_transactions/$(request.resource.data.lastTransactionId);
+      }
+
+      function validNewCard() {
+        let data = request.resource.data;
+        return hasExactly(data, ['ownerId', 'number', 'balance', 'active',
+              'lastTransactionId', 'createdAt', 'updatedAt'])
+          && data.ownerId == request.auth.uid
+          && data.number is string
+          && data.number.matches('[0-9]{10}')
+          && cardId == request.auth.uid + '_' + data.number
+          && data.balance == 0
+          && data.active == true
+          && data.lastTransactionId == null
+          && data.createdAt == request.time
+          && data.updatedAt == request.time;
+      }
+
+      function changesOnly(fields) {
+        return request.resource.data.diff(resource.data).affectedKeys()
+                 .hasOnly(['updatedAt'].concat(fields))
+          && request.resource.data.updatedAt == request.time;
+      }
+
+      // Bakiye, yalnızca aynı işlemde yazılan yeni bir yükleme kaydı kadar
+      // artar.
+      function topsUp() {
+        let data = request.resource.data;
+        let record = getAfter(transactionPath()).data;
+        return changesOnly(['balance', 'lastTransactionId'])
+          && resource.data.active == true
+          && !exists(transactionPath())
+          && record.cardId == cardId
+          && record.type == 'topUp'
+          && data.balance == resource.data.balance + record.amount
+          && data.balance <= 500000;
+      }
+
+      // Kart eklenirken belgenin olup olmadığına da bakılır; bu yüzden tek
+      // belge okuma, belgenin içeriğine değil kimliğine göre denetlenir.
+      allow get: if signedIn() && cardId.matches(request.auth.uid + '_[0-9]{10}');
+      allow list: if signedIn() && resource.data.ownerId == request.auth.uid;
+      allow create: if signedIn() && me().active == true && validNewCard();
+      // Kaldırılan kartın bakiyesi saklanır, yeniden eklenince geri gelir.
+      allow update: if signedIn()
+        && me().active == true
+        && resource.data.ownerId == request.auth.uid
+        && ((changesOnly(['active']) && request.resource.data.active is bool)
+          || topsUp());
+      allow delete: if false;
+    }
+
+    // Kart hareketleri değiştirilemez ve silinemez. Uygulama yalnızca yükleme
+    // kaydı ekler; binişleri otobüsteki okuyucular, yani sunucu yazar.
+    match /card_transactions/{transactionId} {
+      function cardPath() {
+        return /databases/$(database)/documents/transit_cards/$(request.resource.data.cardId);
+      }
+
+      allow get: if signedIn() && resource.data.ownerId == request.auth.uid;
+      allow list: if signedIn()
+        && resource.data.ownerId == request.auth.uid
+        && request.query.limit <= 50;
+      allow create: if signedIn()
+        && hasExactly(request.resource.data, ['cardId', 'ownerId', 'type',
+             'amount', 'line', 'createdAt'])
+        && request.resource.data.ownerId == request.auth.uid
+        && request.resource.data.type == 'topUp'
+        && request.resource.data.line == ''
+        && request.resource.data.amount is int
+        && request.resource.data.amount >= 1000
+        && request.resource.data.amount <= 100000
+        && request.resource.data.createdAt == request.time
+        && getAfter(cardPath()).data.ownerId == request.auth.uid
+        && getAfter(cardPath()).data.lastTransactionId == transactionId;
+      allow update, delete: if false;
     }
 
     // Destek ve beğeniler. Belge kimliği kişiyi içerdiğinden herkes her

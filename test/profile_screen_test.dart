@@ -1,10 +1,13 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:sehircep/core/app_failure.dart';
 import 'package:sehircep/providers/profile_store.dart';
 import 'package:sehircep/providers/session_store.dart';
 import 'package:sehircep/screens/auth/login_screen.dart';
 import 'package:sehircep/screens/profile/profile_screen.dart';
 import 'package:sehircep/screens/profile/profile_support_screens.dart';
+
+import 'support/fake_backend.dart';
 
 void main() {
   setUp(() {
@@ -170,10 +173,33 @@ void main() {
     expect(find.textContaining('6698 sayılı'), findsNothing);
   });
 
+  testWidgets('Yardım soruları yüklenemezse yeniden denenir', (tester) async {
+    useNarrowPhone(tester);
+    FakeBackend.content.streamFailure = const AppFailure('Bağlantı yok.');
+    await tester.pumpWidget(const MaterialApp(home: HelpSupportScreen()));
+    await tester.pumpAndSettle();
+    expect(find.text('Bağlantı yok.'), findsOneWidget);
+    expect(find.byType(ExpansionTile), findsNothing);
+
+    FakeBackend.content.streamFailure = null;
+    await tester.tap(find.text('Tekrar dene'));
+    await tester.pumpAndSettle();
+    expect(find.byType(ExpansionTile), findsNWidgets(3));
+
+    FakeBackend.content
+      ..articles.clear()
+      ..changed();
+    await tester.pumpAndSettle();
+    expect(find.text('Henüz soru eklenmedi'), findsOneWidget);
+  });
+
   testWidgets('Yardım araması Türkçe harf farkını önemsemez', (tester) async {
     useNarrowPhone(tester);
     await tester.pumpWidget(const MaterialApp(home: HelpSupportScreen()));
-    expect(find.byType(ExpansionTile), findsNWidgets(7));
+    expect(find.text('Sorular yükleniyor…'), findsOneWidget);
+    expect(find.text('Canlı Destek'), findsOneWidget);
+    await tester.pump();
+    expect(find.byType(ExpansionTile), findsNWidgets(3));
 
     await tester.enterText(find.byType(TextField), 'ulasim kartimi');
     await tester.pump();
@@ -186,7 +212,7 @@ void main() {
 
     await tester.tap(find.byTooltip('Aramayı temizle'));
     await tester.pump();
-    expect(find.byType(ExpansionTile), findsNWidgets(7));
+    expect(find.byType(ExpansionTile), findsNWidgets(3));
     await tester.scrollUntilVisible(
       find.text('E-posta Gönder'),
       200,

@@ -5,6 +5,9 @@ import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:sehircep/providers/session_store.dart';
 import 'package:sehircep/screens/citizen/citizen_home.dart';
+import 'package:sehircep/widgets/now_builder.dart';
+
+import 'support/fake_backend.dart';
 
 /// Test yazı tipi her harfi kare çizdiği için gerçek ekran yerleşimini
 /// ölçmek üzere Flutter'ın kendi Roboto yazı tipi yüklenir.
@@ -29,13 +32,18 @@ Future<bool> _loadRealFonts() async {
 void main() {
   var fontsLoaded = false;
   setUpAll(() async => fontsLoaded = await _loadRealFonts());
-  setUp(
-    () => SessionStore.instance.signInCitizen(
+  setUp(() {
+    // Durum halkaları saate göre çıkar; akşam saatinde hepsi yer kaplar.
+    NowBuilder.clock = () => testEvening;
+    SessionStore.instance.signInCitizen(
       email: 'ayse@ornek.com',
       name: 'Ayşe Yılmaz',
-    ),
-  );
-  tearDown(SessionStore.instance.signOut);
+    );
+  });
+  tearDown(() {
+    NowBuilder.clock = DateTime.now;
+    SessionStore.instance.signOut();
+  });
 
   Future<ScrollPosition> pumpHome(
     WidgetTester tester, {

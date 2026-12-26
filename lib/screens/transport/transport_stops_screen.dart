@@ -1,285 +1,331 @@
 import 'package:flutter/material.dart';
 
-import 'package:sehircep/core/search_text.dart';
+import 'package:sehircep/core/distance_text.dart';
 import 'package:sehircep/core/theme/app_brand.dart';
+import 'package:sehircep/models/transit.dart';
+import 'package:sehircep/screens/transport/live_buses.dart';
+import 'package:sehircep/screens/transport/stop_list_sheet.dart';
 import 'package:sehircep/screens/transport/transport_line_detail.dart';
-import 'package:sehircep/screens/transport/transport_samples.dart';
+import 'package:sehircep/screens/transport/transport_map.dart';
 import 'package:sehircep/screens/transport/transport_widgets.dart';
+import 'package:sehircep/services/location_service.dart';
 import 'package:sehircep/widgets/app_surfaces.dart';
+import 'package:sehircep/widgets/city_map.dart';
 import 'package:sehircep/widgets/empty_state_view.dart';
-
-/// Durağa gelen bir hat: yönü ve örnek varış süresi.
-class _Arrival {
-  const _Arrival(this.line, {required this.returnTrip, required this.minutes});
-
-  final TransitLine line;
-  final bool returnTrip;
-  final int minutes;
-}
+import 'package:sehircep/widgets/now_builder.dart';
 
 /// Biniş (ve isteğe bağlı iniş) durağı seçilerek gelen hatlar listelenir.
-class TransportStopsScreen extends StatefulWidget {
+class TransportStopsScreen extends StatelessWidget {
   const TransportStopsScreen({super.key});
 
   @override
-  State<TransportStopsScreen> createState() => _TransportStopsScreenState();
+  Widget build(BuildContext context) => Scaffold(
+    backgroundColor: AppBrand.background,
+    appBar: transportAppBar('Duraklar'),
+    body: SafeArea(
+      top: false,
+      child: Center(
+        child: ConstrainedBox(
+          constraints: const BoxConstraints(maxWidth: 600),
+          child: TransitNetworkView(
+            builder: (context, network) => _StopPlanner(network),
+          ),
+        ),
+      ),
+    ),
+  );
 }
 
-class _TransportStopsScreenState extends State<TransportStopsScreen> {
-  final _search = TextEditingController();
-  final _resultsKey = GlobalKey();
-  String _query = '';
+class _StopPlanner extends StatefulWidget {
+  const _StopPlanner(this.network);
+
+  final TransitNetwork network;
+
+  @override
+  State<_StopPlanner> createState() => _StopPlannerState();
+}
+
+class _StopPlannerState extends State<_StopPlanner> {
+  final _map = MapController();
   TransitStop? _boarding;
   TransitStop? _destination;
+  LatLng? _userPoint;
   bool _selectDestination = false;
-  bool _showResults = false;
+  bool _locating = false;
+
+  TransitNetwork get _network => widget.network;
 
   @override
   void dispose() {
-    _search.dispose();
+    _map.dispose();
     super.dispose();
   }
 
-  void _select(TransitStop stop) {
-    if ((_selectDestination && _boarding == stop) ||
-        (!_selectDestination && _destination == stop)) {
-      ScaffoldMessenger.of(context)
-        ..hideCurrentSnackBar()
-        ..showSnackBar(
-          const SnackBar(
-            content: Text('Biniş ve iniş durakları farklı olmalı.'),
-          ),
-        );
+  void _message(String message) => ScaffoldMessenger.of(context)
+    ..hideCurrentSnackBar()
+    ..showSnackBar(SnackBar(content: Text(message)));
+
+  void _select(TransitStop stop, {bool asDestination = false}) {
+    if (stop == (asDestination ? _boarding : _destination)) {
+      _message('Biniş ve iniş durakları farklı olmalı.');
       return;
     }
     setState(() {
-      if (_selectDestination) {
+      if (asDestination) {
         _destination = stop;
       } else {
         _boarding = stop;
         // Biniş seçildikten sonra sıradaki seçim iniş durağıdır.
         if (_destination == null) _selectDestination = true;
       }
-      _showResults = false;
-      _query = '';
-      _search.clear();
     });
-    FocusScope.of(context).unfocus();
-  }
-
-  /// Seçilen durağa gelen hatlar, en yakın varıştan başlayarak.
-  List<_Arrival> get _arrivals {
-    final boarding = _boarding;
-    if (boarding == null) return const [];
-    final result = <_Arrival>[];
-    for (final line in transitLines) {
-      final from = line.stops.indexOf(boarding.name);
-      if (from == -1) continue;
-      final directions = <bool>[];
-      if (_destination != null) {
-        final to = line.stops.indexOf(_destination!.name);
-        if (to == -1) continue;
-        directions.add(to < from);
-      } else {
-        if (from < line.stops.length - 1) directions.add(false);
-        if (from > 0) directions.add(true);
-      }
-      for (final returnTrip in directions) {
-        var minutes =
-            (line.sampleArrivalMinutes + (returnTrip ? 6 : 0) + from * 3) %
-            line.headwayMinutes;
-        if (minutes == 0) minutes = line.headwayMinutes;
-        result.add(_Arrival(line, returnTrip: returnTrip, minutes: minutes));
-      }
+    // Durak, güzergâh ve yaklaşan otobüslerin hepsi görünür. Zaten
+    // görünüyorlarsa harita oynatılmaz. Sağ alttaki konum düğmesi için yer
+    // bırakılır.
+    const right = 84.0;
+    final route = _route;
+    final points = [
+      stop.location,
+      for (final item in route) item.location,
+      for (final bus in _buses(NowBuilder.now())) bus.location,
+    ];
+    if (route.isEmpty && showsPoints(_map.camera, points, right: right)) {
+      return;
     }
-    return result..sort((a, b) => a.minutes.compareTo(b.minutes));
+    // Güzergâh yokken yakınlaşılmaz; öbür duraklar da seçilebilsin.
+    _map.fitCamera(
+      route.isEmpty
+          ? fitPoints(points, right: right, maxZoom: _map.camera.zoom)
+          : fitPoints(points, right: right),
+    );
   }
 
-  void _showArrivals() {
-    FocusScope.of(context).unfocus();
-    setState(() => _showResults = true);
-    WidgetsBinding.instance.addPostFrameCallback((_) {
-      if (!mounted || _resultsKey.currentContext == null) return;
-      Scrollable.ensureVisible(
-        _resultsKey.currentContext!,
-        duration: const Duration(milliseconds: 250),
-        curve: Curves.easeOut,
-      );
+  void _clear({required bool destination}) {
+    setState(() {
+      if (destination) {
+        _destination = null;
+      } else {
+        _boarding = null;
+        _selectDestination = false;
+      }
     });
+  }
+
+  /// Alana dokununca durak listesi açılır. Liste kapatılsa da bu alan seçili
+  /// kalır; durak haritadan da seçilebilir.
+  Future<void> _openList({required bool asDestination}) async {
+    setState(() => _selectDestination = asDestination);
+    final stop = await showStopListSheet(
+      context,
+      title: asDestination ? 'İniş Durağı Seçin' : 'Biniş Durağı Seçin',
+      network: _network,
+      selected: asDestination ? _destination : _boarding,
+      excluded: asDestination ? _boarding : _destination,
+    );
+    if (stop != null && mounted) _select(stop, asDestination: asDestination);
+  }
+
+  /// Telefonun konumuna en yakın durağı biniş durağı yapar.
+  Future<void> _selectNearest() async {
+    setState(() => _locating = true);
+    try {
+      final point = await LocationService.instance.current();
+      if (!mounted) return;
+      final nearest = _network.nearestTo(point)!;
+      setState(() => _userPoint = point);
+      if (nearest.stop == _destination) setState(() => _destination = null);
+      _select(nearest.stop);
+      _message(
+        'Size en yakın durak: ${nearest.stop.name} '
+        '(${distanceLabel(nearest.meters)})',
+      );
+    } on LocationFailure catch (failure) {
+      if (mounted) _message(failure.message);
+    } finally {
+      if (mounted) setState(() => _locating = false);
+    }
+  }
+
+  /// Biniş durağına yaklaşan otobüsler.
+  List<MovingBus> _buses(DateTime now) => _boarding == null
+      ? const []
+      : _network.busesTowards(_boarding!, to: _destination, now: now);
+
+  List<StopArrival> _arrivals(DateTime now) => _boarding == null
+      ? const []
+      : _network.arrivalsAt(_boarding!, to: _destination, now: now);
+
+  /// Biniş ve iniş arasındaki duraklar, ilk gelen hattın güzergâhında. İki
+  /// durak seçilmediyse ya da aralarında hat yoksa boştur.
+  List<TransitStop> get _route {
+    if (_destination == null) return const [];
+    final first = _arrivals(NowBuilder.now()).firstOrNull;
+    if (first == null) return const [];
+    final stops = first.line.stopsFor(returnTrip: first.returnTrip);
+    return stops.sublist(
+      stops.indexOf(_boarding!),
+      stops.indexOf(_destination!) + 1,
+    );
   }
 
   @override
-  Widget build(BuildContext context) {
-    final query = searchKey(_query);
-    final matches = transitStops
-        .where((stop) => searchKey(stop.name).contains(query))
-        .toList();
-    return Scaffold(
-      backgroundColor: AppBrand.background,
-      appBar: transportAppBar('Duraklar'),
-      body: SafeArea(
-        top: false,
-        child: Center(
-          child: ConstrainedBox(
-            constraints: const BoxConstraints(maxWidth: 600),
-            child: ListView(
-              padding: const EdgeInsets.fromLTRB(20, 4, 20, 24),
-              children: [
-                TextField(
-                  controller: _search,
-                  onChanged: (value) => setState(() => _query = value),
-                  decoration: transportSearchDecoration('Durak ara'),
-                ),
-                if (query.isNotEmpty)
-                  AppPanel(
-                    margin: const EdgeInsets.only(top: 6),
-                    padding: const EdgeInsets.symmetric(vertical: 4),
-                    child: matches.isEmpty
-                        ? const Padding(
-                            padding: EdgeInsets.all(14),
-                            child: Text(
-                              'Bu adla bir durak bulunamadı.',
-                              style: TextStyle(color: AppBrand.muted),
-                            ),
-                          )
-                        : Material(
-                            type: MaterialType.transparency,
-                            child: Column(
-                              children: [
-                                for (final stop in matches)
-                                  ListTile(
-                                    leading: const Icon(
-                                      Icons.place_outlined,
-                                      color: AppBrand.primaryDark,
-                                    ),
-                                    title: Text(
-                                      stop.name,
-                                      style: const TextStyle(
-                                        color: AppBrand.ink,
-                                        fontWeight: FontWeight.w700,
-                                      ),
-                                    ),
-                                    subtitle: Text(
-                                      _selectDestination
-                                          ? 'İniş durağı olarak seç'
-                                          : 'Biniş durağı olarak seç',
-                                    ),
-                                    onTap: () => _select(stop),
-                                  ),
-                              ],
-                            ),
-                          ),
-                  ),
-                const SizedBox(height: 12),
-                _StopsMap(
-                  boarding: _boarding,
-                  destination: _destination,
-                  showRoute:
-                      _boarding != null &&
-                      _destination != null &&
-                      _arrivals.isNotEmpty,
-                  onSelect: _select,
-                ),
-                const SizedBox(height: 8),
-                Text(
-                  _selectDestination
-                      ? 'Haritadan veya aramadan iniş durağını seçin.'
-                      : 'Haritadan veya aramadan biniş durağını seçin.',
-                  style: const TextStyle(color: AppBrand.muted, fontSize: 13),
-                ),
-                const SizedBox(height: 12),
-                _StopField(
-                  title: 'Biniş durağı',
-                  value: _boarding?.name ?? 'Haritadan seçin',
-                  icon: Icons.directions_bus_rounded,
-                  selected: !_selectDestination,
-                  onTap: () => setState(() => _selectDestination = false),
-                  onClear: _boarding == null
-                      ? null
-                      : () => setState(() {
-                          _boarding = null;
-                          _selectDestination = false;
-                          _showResults = false;
-                        }),
-                ),
-                const SizedBox(height: 10),
-                _StopField(
-                  title: 'İniş durağı (isteğe bağlı)',
-                  value: _destination?.name ?? 'Haritadan seçin',
-                  icon: Icons.flag_rounded,
-                  selected: _selectDestination,
-                  onTap: () => setState(() => _selectDestination = true),
-                  onClear: _destination == null
-                      ? null
-                      : () => setState(() {
-                          _destination = null;
-                          _showResults = false;
-                        }),
-                ),
-                const SizedBox(height: 12),
-                const SampleNote(
-                  'Biniş durağını seçmeniz yeterli. İniş durağı da seçerseniz '
-                  'yalnızca o yöne giden hatlar listelenir.',
-                ),
-                const SizedBox(height: 14),
-                SizedBox(
-                  width: double.infinity,
-                  child: FilledButton.icon(
-                    style: FilledButton.styleFrom(
-                      backgroundColor: AppBrand.primaryDark,
-                      padding: const EdgeInsets.symmetric(vertical: 15),
-                      shape: RoundedRectangleBorder(
-                        borderRadius: BorderRadius.circular(14),
-                      ),
-                    ),
-                    onPressed: _boarding == null ? null : _showArrivals,
-                    icon: const Icon(Icons.directions_bus_rounded),
-                    label: const Text(
-                      'Durağa Gelen Otobüsleri Gör',
-                      style: TextStyle(fontWeight: FontWeight.w800),
-                    ),
-                  ),
-                ),
-                if (_showResults) ...[
-                  const SizedBox(height: 16),
-                  _ArrivalsPanel(
-                    key: _resultsKey,
-                    stop: _boarding!.name,
-                    arrivals: _arrivals,
-                  ),
-                ],
-              ],
-            ),
+  Widget build(BuildContext context) => MapScrollPage(
+    above: [
+      _StopField(
+        title: 'Biniş durağı',
+        value: _boarding?.name,
+        icon: Icons.directions_bus_rounded,
+        selected: !_selectDestination,
+        onTap: () => _openList(asDestination: false),
+        onClear: _boarding == null ? null : () => _clear(destination: false),
+      ),
+      const SizedBox(height: 10),
+      _StopField(
+        title: 'İniş durağı (isteğe bağlı)',
+        value: _destination?.name,
+        icon: Icons.flag_rounded,
+        selected: _selectDestination,
+        onTap: () => _openList(asDestination: true),
+        onClear: _destination == null ? null : () => _clear(destination: true),
+      ),
+      const SizedBox(height: 10),
+      Text(
+        _boarding != null && _destination != null
+            ? 'Durakları listeden veya haritadan değiştirebilirsiniz.'
+            : _selectDestination
+            ? 'Listeden veya haritadan iniş durağını seçin.'
+            : 'Listeden veya haritadan biniş durağını seçin.',
+        style: const TextStyle(color: AppBrand.muted, fontSize: 13),
+      ),
+      const SizedBox(height: 10),
+    ],
+    map: _stopsMap(),
+    below: [
+      const SizedBox(height: 10),
+      if (_boarding case final stop?) ...[
+        BusStatus(
+          busesAt: _buses,
+          countLabel: 'otobüs yaklaşıyor',
+          emptyLabel: 'Şu anda yaklaşan otobüs yok',
+        ),
+        const SizedBox(height: 12),
+        NowBuilder(
+          every: NowBuilder.live,
+          builder: (context, now) => _ArrivalsPanel(
+            stop: stop,
+            arrivals: _arrivals(now),
+            buses: _buses(now),
+            now: now,
           ),
         ),
+      ] else
+        const SampleNote(
+          'Biniş durağını seçince o durağa gelen otobüsler burada listelenir '
+          've haritada görünür. İniş durağı da seçerseniz yalnızca o yöne '
+          'gidenler listelenir.',
+        ),
+    ],
+  );
+
+  Widget _stopsMap() {
+    final route = _route;
+    final chosen = [?_boarding, ?_destination];
+    return SizedBox(
+      height: 300,
+      child: Stack(
+        children: [
+          CityMap(
+            controller: _map,
+            center: AppBrand.mapCenter,
+            // Şehir merkezi; uzaktaki duraklar kaydırarak ya da listeden
+            // bulunur, merkezdekiler üst üste binmez.
+            zoom: 12.7,
+            layers: [
+              if (route.isNotEmpty) routeLayer(route),
+              MarkerLayer(
+                markers: [
+                  if (_userPoint case final point?) userMarker(point),
+                  // Seçilen duraklar en üstte kalsın diye en son çizilir.
+                  for (final stop in _network.stops)
+                    if (!chosen.contains(stop)) _pin(stop),
+                  for (final stop in chosen) ...[_pin(stop), stopLabel(stop)],
+                ],
+              ),
+              BusLayer(_buses),
+            ],
+          ),
+          Positioned(
+            right: 10,
+            bottom: 10,
+            child: MapRoundButton(
+              icon: Icons.near_me_rounded,
+              tooltip: 'En yakın durağı seç',
+              busy: _locating,
+              onPressed: _selectNearest,
+            ),
+          ),
+        ],
       ),
     );
   }
+
+  Marker _pin(TransitStop stop) => stopPin(
+    stop,
+    selected: stop == _boarding || stop == _destination,
+    isDestination: stop == _destination,
+    onTap: () => _select(stop, asDestination: _selectDestination),
+  );
 }
 
 class _ArrivalsPanel extends StatelessWidget {
-  const _ArrivalsPanel({super.key, required this.stop, required this.arrivals});
+  const _ArrivalsPanel({
+    required this.stop,
+    required this.arrivals,
+    required this.buses,
+    required this.now,
+  });
 
-  final String stop;
-  final List<_Arrival> arrivals;
+  final TransitStop stop;
+  final List<StopArrival> arrivals;
+  final List<MovingBus> buses;
+  final DateTime now;
 
   @override
   Widget build(BuildContext context) => AppPanel(
     child: Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        const Text(
-          'Gelen Otobüsler',
-          style: TextStyle(
-            color: AppBrand.ink,
-            fontSize: 17,
-            fontWeight: FontWeight.w800,
-          ),
-        ),
-        const SizedBox(height: 2),
-        Text(
-          '$stop durağı',
-          style: const TextStyle(color: AppBrand.muted, fontSize: 13),
+        Row(
+          children: [
+            Expanded(
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  const Text(
+                    'Gelen Otobüsler',
+                    style: TextStyle(
+                      color: AppBrand.ink,
+                      fontSize: 17,
+                      fontWeight: FontWeight.w800,
+                    ),
+                  ),
+                  const SizedBox(height: 2),
+                  Text(
+                    '${stop.name} durağı',
+                    style: const TextStyle(color: AppBrand.muted, fontSize: 13),
+                  ),
+                ],
+              ),
+            ),
+            TextButton.icon(
+              onPressed: () => openDirections(context, stop.location),
+              style: TextButton.styleFrom(
+                foregroundColor: AppBrand.primaryDark,
+              ),
+              icon: const Icon(Icons.directions_outlined, size: 19),
+              label: const Text('Yol Tarifi'),
+            ),
+          ],
         ),
         if (arrivals.isEmpty)
           const EmptyStateView(
@@ -291,11 +337,25 @@ class _ArrivalsPanel extends StatelessWidget {
           )
         else ...[
           const SizedBox(height: 10),
-          for (final arrival in arrivals) _ArrivalRow(arrival: arrival),
+          for (final arrival in arrivals)
+            _ArrivalRow(
+              arrival: arrival,
+              now: now,
+              // Bu hattın durağa yaklaşan bütün otobüsleri, yakından uzağa.
+              approaching: [
+                for (final bus in buses)
+                  if (bus.line == arrival.line &&
+                      bus.returnTrip == arrival.returnTrip)
+                    _ApproachingBus(
+                      bus: bus,
+                      wait: waitLabel(bus.arrivalAt(stop), now),
+                    ),
+              ],
+            ),
           const SizedBox(height: 8),
           const SampleNote(
-            'Örnek varış süreleri gösterilmektedir; canlı veri bağlandığında '
-            'güncellenecek.',
+            'Süreler ve otobüslerin yeri sefer saatlerinden hesaplanır; '
+            'trafiğe göre değişebilir.',
           ),
         ],
       ],
@@ -303,10 +363,56 @@ class _ArrivalsPanel extends StatelessWidget {
   );
 }
 
-class _ArrivalRow extends StatelessWidget {
-  const _ArrivalRow({required this.arrival});
+/// Durağa yaklaşan bir otobüs: sıradaki durağı ve kalan süre.
+class _ApproachingBus extends StatelessWidget {
+  const _ApproachingBus({required this.bus, required this.wait});
 
-  final _Arrival arrival;
+  final MovingBus bus;
+  final String wait;
+
+  @override
+  Widget build(BuildContext context) => Container(
+    margin: const EdgeInsets.only(left: 54, top: 8),
+    padding: const EdgeInsets.all(8),
+    decoration: BoxDecoration(
+      color: busColor.withValues(alpha: .09),
+      borderRadius: BorderRadius.circular(10),
+    ),
+    child: Row(
+      children: [
+        const BusIcon(size: 24),
+        const SizedBox(width: 8),
+        Expanded(
+          child: Text(
+            'Sıradaki durak: ${bus.nextStop.name}',
+            style: const TextStyle(color: AppBrand.ink, fontSize: 12.5),
+          ),
+        ),
+        const SizedBox(width: 8),
+        Text(
+          wait,
+          style: const TextStyle(
+            color: AppBrand.ink,
+            fontSize: 13,
+            fontWeight: FontWeight.w800,
+          ),
+        ),
+      ],
+    ),
+  );
+}
+
+/// Durağa gelen hat ve yaklaşan otobüsleri; dokununca hat ayrıntısı açılır.
+class _ArrivalRow extends StatelessWidget {
+  const _ArrivalRow({
+    required this.arrival,
+    required this.now,
+    required this.approaching,
+  });
+
+  final StopArrival arrival;
+  final DateTime now;
+  final List<Widget> approaching;
 
   @override
   Widget build(BuildContext context) {
@@ -326,242 +432,45 @@ class _ArrivalRow extends StatelessWidget {
         decoration: const BoxDecoration(
           border: Border(top: BorderSide(color: AppBrand.cardBorder)),
         ),
-        child: Row(
+        child: Column(
           children: [
-            TransportLineBadge(line.number, size: 42),
-            const SizedBox(width: 12),
-            Expanded(
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  Text(
-                    line.name,
-                    style: const TextStyle(
-                      color: AppBrand.ink,
-                      fontSize: 14.5,
-                      fontWeight: FontWeight.w800,
-                    ),
-                  ),
-                  const SizedBox(height: 2),
-                  Text(
-                    line.directionLabel(returnTrip: arrival.returnTrip),
-                    style: const TextStyle(
-                      color: AppBrand.muted,
-                      fontSize: 12.5,
-                    ),
-                  ),
-                ],
-              ),
-            ),
-            const SizedBox(width: 8),
-            Column(
-              crossAxisAlignment: CrossAxisAlignment.end,
+            Row(
               children: [
-                Text(
-                  '${arrival.minutes} dk',
-                  style: const TextStyle(
-                    color: AppBrand.primaryDark,
-                    fontSize: 18,
-                    fontWeight: FontWeight.w900,
+                TransportLineBadge(line.number, size: 42),
+                const SizedBox(width: 12),
+                Expanded(
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Text(
+                        line.name,
+                        style: const TextStyle(
+                          color: AppBrand.ink,
+                          fontSize: 14.5,
+                          fontWeight: FontWeight.w800,
+                        ),
+                      ),
+                      const SizedBox(height: 2),
+                      Text(
+                        line.directionLabel(returnTrip: arrival.returnTrip),
+                        style: const TextStyle(
+                          color: AppBrand.muted,
+                          fontSize: 12.5,
+                        ),
+                      ),
+                    ],
                   ),
                 ),
-                Text(
-                  'sonraki ${arrival.minutes + line.headwayMinutes} dk',
-                  style: const TextStyle(color: AppBrand.muted, fontSize: 11),
-                ),
+                const SizedBox(width: 8),
+                WaitTime(times: arrival.times, now: now),
               ],
             ),
+            ...approaching,
           ],
         ),
       ),
     );
   }
-}
-
-/// Durakların seçildiği örnek harita.
-class _StopsMap extends StatelessWidget {
-  const _StopsMap({
-    required this.boarding,
-    required this.destination,
-    required this.showRoute,
-    required this.onSelect,
-  });
-
-  final TransitStop? boarding;
-  final TransitStop? destination;
-  final bool showRoute;
-  final ValueChanged<TransitStop> onSelect;
-
-  @override
-  Widget build(BuildContext context) => ClipRRect(
-    borderRadius: BorderRadius.circular(18),
-    child: SizedBox(
-      height: 240,
-      child: LayoutBuilder(
-        builder: (context, constraints) => Stack(
-          fit: StackFit.expand,
-          children: [
-            Image.asset(
-              'assets/images/transport_route_map.png',
-              fit: BoxFit.cover,
-            ),
-            if (showRoute)
-              Positioned.fill(
-                child: CustomPaint(
-                  painter: _ExampleRoutePainter(boarding!, destination!),
-                ),
-              ),
-            Positioned(
-              top: 10,
-              left: 10,
-              child: Container(
-                padding: const EdgeInsets.symmetric(
-                  horizontal: 10,
-                  vertical: 5,
-                ),
-                decoration: BoxDecoration(
-                  color: AppBrand.softTint,
-                  borderRadius: BorderRadius.circular(20),
-                ),
-                child: const Text(
-                  'Örnek harita',
-                  style: TextStyle(
-                    color: AppBrand.primaryDark,
-                    fontSize: 12,
-                    fontWeight: FontWeight.w700,
-                  ),
-                ),
-              ),
-            ),
-            for (final stop in transitStops)
-              Positioned(
-                left: (constraints.maxWidth * stop.x - 47).clamp(
-                  2.0,
-                  constraints.maxWidth - 96,
-                ),
-                top: constraints.maxHeight * stop.y - 46,
-                child: Container(
-                  width: 94,
-                  padding: const EdgeInsets.symmetric(
-                    horizontal: 3,
-                    vertical: 2,
-                  ),
-                  decoration: BoxDecoration(
-                    color: Colors.white.withValues(alpha: .92),
-                    borderRadius: BorderRadius.circular(5),
-                  ),
-                  child: Text(
-                    stop.name,
-                    maxLines: 1,
-                    textAlign: TextAlign.center,
-                    overflow: TextOverflow.ellipsis,
-                    style: const TextStyle(
-                      color: AppBrand.ink,
-                      fontSize: 10,
-                      fontWeight: FontWeight.w700,
-                    ),
-                  ),
-                ),
-              ),
-            for (final stop in transitStops)
-              Positioned(
-                left: constraints.maxWidth * stop.x - 21,
-                top: constraints.maxHeight * stop.y - 21,
-                child: _StopPin(
-                  stop: stop,
-                  selected: stop == boarding || stop == destination,
-                  isDestination: stop == destination,
-                  onTap: () => onSelect(stop),
-                ),
-              ),
-          ],
-        ),
-      ),
-    ),
-  );
-}
-
-class _StopPin extends StatelessWidget {
-  const _StopPin({
-    required this.stop,
-    required this.selected,
-    required this.isDestination,
-    required this.onTap,
-  });
-
-  final TransitStop stop;
-  final bool selected;
-  final bool isDestination;
-  final VoidCallback onTap;
-
-  @override
-  Widget build(BuildContext context) => Tooltip(
-    message: stop.name,
-    child: Semantics(
-      button: true,
-      label: '${stop.name} durağını seç',
-      child: InkWell(
-        onTap: onTap,
-        borderRadius: BorderRadius.circular(30),
-        child: Container(
-          width: 42,
-          height: 42,
-          decoration: BoxDecoration(
-            color: selected ? AppBrand.primaryDark : Colors.white,
-            shape: BoxShape.circle,
-            border: Border.all(color: AppBrand.primaryDark, width: 2),
-            boxShadow: const [
-              BoxShadow(color: Color(0x30000000), blurRadius: 4),
-            ],
-          ),
-          child: Icon(
-            isDestination ? Icons.flag_rounded : Icons.directions_bus_rounded,
-            color: selected ? Colors.white : AppBrand.primaryDark,
-            size: 22,
-          ),
-        ),
-      ),
-    ),
-  );
-}
-
-/// Yalnızca örnek duraklar arasındaki şematik bağlantıyı çizer.
-class _ExampleRoutePainter extends CustomPainter {
-  const _ExampleRoutePainter(this.start, this.end);
-
-  final TransitStop start;
-  final TransitStop end;
-
-  @override
-  void paint(Canvas canvas, Size size) {
-    Offset point(TransitStop stop) =>
-        Offset(size.width * stop.x, size.height * stop.y);
-    final hub = transitStops[1];
-    final path = Path()..moveTo(point(start).dx, point(start).dy);
-    // Her iki örnek hat da Belediye üzerinden geçer.
-    if (start != hub && end != hub) {
-      path.lineTo(point(hub).dx, point(hub).dy);
-    }
-    path.lineTo(point(end).dx, point(end).dy);
-    for (final (color, width) in [
-      (Colors.white, 9.0),
-      (AppBrand.primaryDark, 5.0),
-    ]) {
-      canvas.drawPath(
-        path,
-        Paint()
-          ..color = color
-          ..strokeWidth = width
-          ..style = PaintingStyle.stroke
-          ..strokeCap = StrokeCap.round
-          ..strokeJoin = StrokeJoin.round,
-      );
-    }
-  }
-
-  @override
-  bool shouldRepaint(covariant _ExampleRoutePainter oldDelegate) =>
-      start != oldDelegate.start || end != oldDelegate.end;
 }
 
 class _StopField extends StatelessWidget {
@@ -575,7 +484,7 @@ class _StopField extends StatelessWidget {
   });
 
   final String title;
-  final String value;
+  final String? value;
   final IconData icon;
   final bool selected;
   final VoidCallback onTap;
@@ -610,9 +519,9 @@ class _StopField extends StatelessWidget {
                   ),
                   const SizedBox(height: 2),
                   Text(
-                    value,
-                    style: const TextStyle(
-                      color: AppBrand.ink,
+                    value ?? 'Durak seçin',
+                    style: TextStyle(
+                      color: value == null ? AppBrand.muted : AppBrand.ink,
                       fontWeight: FontWeight.w700,
                       fontSize: 15,
                     ),
@@ -625,9 +534,12 @@ class _StopField extends StatelessWidget {
                 tooltip: '$title temizle',
                 onPressed: onClear,
                 icon: const Icon(Icons.close_rounded, color: AppBrand.muted),
-              )
-            else
-              const Icon(Icons.chevron_right_rounded, color: AppBrand.muted),
+              ),
+            const Icon(
+              Icons.keyboard_arrow_down_rounded,
+              color: AppBrand.primaryDark,
+              size: 28,
+            ),
           ],
         ),
       ),

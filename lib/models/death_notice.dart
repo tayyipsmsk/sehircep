@@ -61,3 +61,19 @@ class DeathNotice extends DeathNoticeDraft {
   /// Program belliyse ve cenaze günü geldiyse mezar yeri kaydedilebilir.
   bool canSaveGrave(DateTime now) => plan?.dayReached(now) ?? false;
 }
+
+/// Bugünkü ve yaklaşan törenler yakından uzağa, ardından programı beklenen
+/// ilanlar.
+List<DeathNotice> currentNotices(List<DeathNotice> all, DateTime now) {
+  final today = DateTime(now.year, now.month, now.day);
+  final coming = [
+    for (final notice in all)
+      if (notice.plan case final plan? when !plan.at.isBefore(today))
+        (plan.at, notice),
+  ]..sort((a, b) => a.$1.compareTo(b.$1));
+  return [
+    for (final (_, notice) in coming) notice,
+    for (final notice in all)
+      if (notice.plan == null) notice,
+  ];
+}

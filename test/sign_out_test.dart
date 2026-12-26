@@ -3,11 +3,11 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:sehircep/core/demo_accounts.dart';
 import 'package:sehircep/providers/operations_store.dart';
 import 'package:sehircep/providers/session_store.dart';
-import 'package:sehircep/providers/transit_card_store.dart';
 import 'package:sehircep/repositories/report_repository.dart';
 import 'package:sehircep/screens/auth/login_screen.dart';
 import 'package:sehircep/screens/citizen/citizen_home.dart';
 import 'package:sehircep/screens/citizen/my_requests_screen.dart';
+import 'package:sehircep/screens/transport/transport_screen.dart';
 
 import 'support/fake_backend.dart';
 
@@ -94,32 +94,36 @@ void main() {
     expect(find.textContaining('Deneme kişi'), findsOneWidget);
   });
 
-  test('Ulaşım kartı onu ekleyen hesaba aittir', () {
-    final card = TransitCardStore.instance;
-    var notified = 0;
-    void count() => notified++;
-    card.addListener(count);
-    addTearDown(() {
-      card.removeListener(count);
-      _signIn(_ayse);
-      card.removeCard();
-      SessionStore.instance.signOut();
-    });
-
+  testWidgets('Ulaşım kartı onu ekleyen hesaba aittir', (tester) async {
+    tester.view.physicalSize = const Size(390, 900);
+    tester.view.devicePixelRatio = 1;
+    addTearDown(tester.view.reset);
+    FakeBackend.transitCards.seed(_idOf(_ayse));
     _signIn(_ayse);
-    card.addDemoCard();
-    expect(card.hasCard, isTrue);
+    await tester.pumpWidget(
+      MaterialApp(
+        home: TransportScreen(
+          onMap: () {},
+          onReport: () {},
+          onRequests: () {},
+          onProfile: () {},
+        ),
+      ),
+    );
+    await tester.pumpAndSettle();
+    expect(find.text('125,00 ₺'), findsOneWidget);
 
+    // Çıkış yapılınca ve başka hesapla girilince bakiye görünmez.
     SessionStore.instance.signOut();
-    expect(card.hasCard, isFalse);
-    card.addDemoCard();
-    expect(card.hasCard, isFalse, reason: 'Misafir kart ekleyemez');
-
+    await tester.pumpAndSettle();
+    expect(find.text('125,00 ₺'), findsNothing);
+    expect(find.text('Giriş gerekir'), findsOneWidget);
     _signIn(_mehmet);
-    expect(card.hasCard, isFalse);
+    await tester.pumpAndSettle();
+    expect(find.text('125,00 ₺'), findsNothing);
 
     _signIn(_ayse);
-    expect(card.hasCard, isTrue);
-    expect(notified, greaterThanOrEqualTo(4));
+    await tester.pumpAndSettle();
+    expect(find.text('125,00 ₺'), findsOneWidget);
   });
 }

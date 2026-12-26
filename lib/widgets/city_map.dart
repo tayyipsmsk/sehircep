@@ -7,7 +7,14 @@ import 'package:sehircep/core/theme/app_brand.dart';
 import 'package:sehircep/services/directions_service.dart';
 
 export 'package:flutter_map/flutter_map.dart'
-    show CameraFit, MapController, Marker, MarkerLayer;
+    show
+        CameraFit,
+        MapCamera,
+        MapController,
+        Marker,
+        MarkerLayer,
+        Polyline,
+        PolylineLayer;
 
 /// OpenStreetMap haritası. Harita sunucusu ücretsizdir; kullanım şartları
 /// gereği uygulama kendini tanıtır, indirilen parçaları telefonda saklar ve
@@ -17,6 +24,7 @@ class CityMap extends StatelessWidget {
     super.key,
     required this.center,
     this.zoom = 14.5,
+    this.fit,
     this.controller,
     this.interactive = true,
     this.layers = const [],
@@ -27,6 +35,10 @@ class CityMap extends StatelessWidget {
 
   final LatLng center;
   final double zoom;
+
+  /// Verilirse harita [center] ve [zoom] yerine bu alanı gösterecek biçimde
+  /// açılır.
+  final CameraFit? fit;
   final MapController? controller;
 
   /// `false` ise harita yalnızca önizlemedir; kaydırılamaz.
@@ -51,6 +63,7 @@ class CityMap extends StatelessWidget {
     options: MapOptions(
       initialCenter: center,
       initialZoom: zoom,
+      initialCameraFit: fit,
       minZoom: 4,
       maxZoom: 19,
       backgroundColor: const Color(0xFFE9EFEC),

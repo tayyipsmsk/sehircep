@@ -1,6 +1,7 @@
 // Örnek arıza bildirimlerini işlem geçmişleriyle, örnek vefat ilanlarını mezar
-// kayıtlarıyla yazar; `--sil` verilirse yalnızca bu örnekleri kaldırır.
-// Vatandaşların gerçek kayıtlarına dokunmaz.
+// kayıtlarıyla, demo vatandaşın ulaşım kartını hareketleriyle, ana sayfaya örnek
+// su kesintisini ve örnek acil toplanma yerini yazar. `--sil` verilirse yalnızca bu örnekleri kaldırır. Vatandaşların gerçek
+// kayıtlarına dokunmaz.
 //
 // Yerel öykünücüde:
 //   FIRESTORE_EMULATOR_HOST=127.0.0.1:8085 npm --prefix tool/firebase run seed:reports
@@ -10,8 +11,10 @@ import { initializeApp, applicationDefault } from 'firebase-admin/app';
 import { getFirestore, GeoPoint } from 'firebase-admin/firestore';
 
 import { reportCategories } from './base_data.mjs';
+import { demoCardDocuments, demoCardId } from './demo_card.mjs';
 import { demoNoticeDocuments, demoNotices } from './demo_notices.mjs';
 import { demoReportDocuments, demoReports } from './demo_reports.mjs';
+import { demoStoryDocuments } from './demo_stories.mjs';
 
 const projectId = 'sehircep-app';
 const usingEmulator = Boolean(process.env.FIRESTORE_EMULATOR_HOST);
@@ -57,5 +60,20 @@ for (const demo of demoNotices) {
   batch.set(db.doc(`death_notices/${demo.id}`), notice);
   if (grave) batch.set(db.doc(`graves/${demo.id}`), grave);
 }
+// Denerken eklenmiş kart hareketleri de temizlenir.
+const cardHistory = await db.collection('card_transactions').where('cardId', '==', demoCardId).select().get();
+cardHistory.docs.forEach((doc) => batch.delete(doc.ref));
+if (remove) {
+  batch.delete(db.doc(`transit_cards/${demoCardId}`));
+} else {
+  const { card, transactions } = demoCardDocuments({ now });
+  batch.set(db.doc(`transit_cards/${demoCardId}`), card);
+  for (const { id, ...transaction } of transactions) batch.set(db.doc(`card_transactions/${id}`), transaction);
+}
+for (const { id, ...story } of demoStoryDocuments({ now })) {
+  const ref = db.doc(`city_stories/${id}`);
+  if (remove) batch.delete(ref);
+  else batch.set(ref, story);
+}
 await batch.commit();
-console.log(`${demoReports.length} örnek bildirim ve ${demoNotices.length} örnek vefat ilanı ${remove ? 'silindi' : 'yazıldı'}${usingEmulator ? ' (öykünücü)' : ''}.`);
+console.log(`${demoReports.length} örnek bildirim ve ${demoNotices.length} örnek vefat ilanı ve demo ulaşım kartı ${remove ? 'silindi' : 'yazıldı'}${usingEmulator ? ' (öykünücü)' : ''}.`);

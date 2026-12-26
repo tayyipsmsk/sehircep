@@ -5,11 +5,14 @@ import 'package:sehircep/providers/access_control.dart';
 import 'package:sehircep/providers/operations_store.dart';
 import 'package:sehircep/providers/organization_store.dart';
 import 'package:sehircep/repositories/cemetery_repository.dart';
+import 'package:sehircep/repositories/city_content_repository.dart';
 import 'package:sehircep/repositories/death_notice_repository.dart';
 import 'package:sehircep/repositories/notification_repository.dart';
 import 'package:sehircep/repositories/organization_repository.dart';
 import 'package:sehircep/repositories/report_photo_repository.dart';
 import 'package:sehircep/repositories/report_repository.dart';
+import 'package:sehircep/repositories/transit_card_repository.dart';
+import 'package:sehircep/repositories/transit_repository.dart';
 import 'package:sehircep/repositories/user_repository.dart';
 import 'package:sehircep/services/auth_service.dart';
 import 'package:sehircep/services/directions_service.dart';
@@ -19,11 +22,15 @@ import 'package:sehircep/services/photo_service.dart';
 import 'package:sehircep/services/share_service.dart';
 import 'package:sehircep/widgets/city_map.dart';
 
+import 'fake_city_content.dart';
 import 'fake_death_notices.dart';
 import 'fake_reports.dart';
+import 'fake_transit.dart';
 
+export 'fake_city_content.dart';
 export 'fake_death_notices.dart';
 export 'fake_reports.dart';
+export 'fake_transit.dart';
 
 /// Testlerde Firebase ve telefonun kamera, konum gibi özellikleri yerine
 /// kullanılan, bellekte çalışan servis ve depolar. Demo hesaplar canlı
@@ -37,6 +44,9 @@ class FakeBackend {
   static final reports = FakeReportRepository();
   static final cemeteries = FakeCemeteryRepository();
   static final notices = FakeDeathNoticeRepository(cemeteries);
+  static final content = FakeCityContentRepository();
+  static final transit = FakeTransitRepository();
+  static final transitCards = FakeTransitCardRepository();
   static final location = FakeLocationService();
   static final photoPicker = FakePhotoService();
   static final directions = FakeDirectionsService();
@@ -59,6 +69,9 @@ class FakeBackend {
     reports.reset();
     notices.reset();
     cemeteries.reset();
+    content.reset();
+    transit.reset();
+    transitCards.reset();
     share.reset();
     phone.reset();
     location.reset();
@@ -69,6 +82,9 @@ class FakeBackend {
     NotificationRepository.instance = reports.notifications;
     DeathNoticeRepository.instance = notices;
     CemeteryRepository.instance = cemeteries;
+    CityContentRepository.instance = content;
+    TransitRepository.instance = transit;
+    TransitCardRepository.instance = transitCards;
     ShareService.instance = share;
     PhoneService.instance = phone;
     LocationService.instance = location;
@@ -218,7 +234,11 @@ class FakeUserRepository implements UserRepository {
     profiles.clear();
     failNext = null;
     for (final user in demoAccounts) {
-      profiles[user.id] = (user: user, details: const ProfileDetails());
+      profiles[user.id] = (
+        user: user,
+        details: const ProfileDetails(),
+        seenStories: const {},
+      );
     }
   }
 
@@ -248,6 +268,7 @@ class FakeUserRepository implements UserRepository {
     profiles[uid] = (
       user: AppUser(id: uid, name: name, email: email, role: UserRole.citizen),
       details: ProfileDetails(phone: phone),
+      seenStories: const {},
     );
   }
 
@@ -260,7 +281,11 @@ class FakeUserRepository implements UserRepository {
     _maybeFail();
     final current = profiles[uid];
     if (current == null) return;
-    profiles[uid] = (user: current.user.copyWith(name: name), details: details);
+    profiles[uid] = (
+      user: current.user.copyWith(name: name),
+      details: details,
+      seenStories: current.seenStories,
+    );
   }
 
   @override
@@ -274,6 +299,19 @@ class FakeUserRepository implements UserRepository {
     profiles[uid] = (
       user: current.user,
       details: current.details.copyWith(notifications: prefs),
+      seenStories: current.seenStories,
+    );
+  }
+
+  @override
+  Future<void> saveSeenStories(String uid, Map<String, DateTime> seen) async {
+    _maybeFail();
+    final current = profiles[uid];
+    if (current == null) return;
+    profiles[uid] = (
+      user: current.user,
+      details: current.details,
+      seenStories: seen,
     );
   }
 }
@@ -362,7 +400,11 @@ class FakeOrganizationRepository implements OrganizationRepository {
   @override
   Future<void> createUser(AppUser user, {required String? departmentId}) async {
     _maybeFail();
-    _profiles[user.id] = (user: user, details: const ProfileDetails());
+    _profiles[user.id] = (
+      user: user,
+      details: const ProfileDetails(),
+      seenStories: const {},
+    );
   }
 
   @override
@@ -372,6 +414,7 @@ class FakeOrganizationRepository implements OrganizationRepository {
     _profiles[user.id] = (
       user: user,
       details: current?.details ?? const ProfileDetails(),
+      seenStories: current?.seenStories ?? const {},
     );
   }
 }

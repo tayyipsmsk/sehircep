@@ -1,9 +1,11 @@
 import 'package:flutter/material.dart';
 
 import 'package:sehircep/core/auth_gate.dart';
+import 'package:sehircep/core/money_text.dart';
 import 'package:sehircep/core/theme/app_brand.dart';
+import 'package:sehircep/providers/live_data.dart';
 import 'package:sehircep/providers/session_store.dart';
-import 'package:sehircep/providers/transit_card_store.dart';
+import 'package:sehircep/repositories/transit_card_repository.dart';
 import 'package:sehircep/screens/transport/transit_card_screen.dart';
 import 'package:sehircep/screens/transport/transport_lines_screen.dart';
 import 'package:sehircep/screens/transport/transport_stops_screen.dart';
@@ -44,13 +46,9 @@ class TransportScreen extends StatelessWidget {
           child: ConstrainedBox(
             constraints: const BoxConstraints(maxWidth: 600),
             child: ListenableBuilder(
-              listenable: Listenable.merge([
-                SessionStore.instance,
-                TransitCardStore.instance,
-              ]),
+              listenable: SessionStore.instance,
               builder: (context, _) {
-                final guest = SessionStore.instance.isGuest;
-                final card = TransitCardStore.instance;
+                final userId = SessionStore.instance.user?.id;
                 return ListView(
                   padding: const EdgeInsets.fromLTRB(20, 4, 20, 24),
                   children: [
@@ -81,22 +79,7 @@ class TransportScreen extends StatelessWidget {
                           'sürelerini görün.',
                       onTap: () => _push(context, const TransportStopsScreen()),
                     ),
-                    ServiceCard(
-                      icon: Icons.credit_card_rounded,
-                      title: 'Ulaşım Kartım',
-                      subtitle:
-                          'Kartınızı ekleyin, bakiyenizi ve son '
-                          'işlemlerinizi görün.',
-                      badge: guest ? 'Giriş gerekir' : null,
-                      footer: !guest && card.hasCard
-                          ? _CardSummary(balance: card.balanceLabel)
-                          : null,
-                      onTap: () => requireSignIn(
-                        context,
-                        reason: SignInReason.transitCard,
-                        action: () => _push(context, const TransitCardScreen()),
-                      ),
-                    ),
+                    _CardService(key: ValueKey(userId), ownerId: userId),
                   ],
                 );
               },
@@ -201,11 +184,67 @@ class _Hero extends StatelessWidget {
   );
 }
 
+/// Ulaşım Kartım hizmeti; kart eklenmişse altında bakiyesi görünür.
+class _CardService extends StatefulWidget {
+  const _CardService({super.key, required this.ownerId});
+
+  /// Misafirde `null`.
+  final String? ownerId;
+
+  @override
+  State<_CardService> createState() => _CardServiceState();
+}
+
+class _CardServiceState extends State<_CardService> {
+  LiveData<TransitCard?>? _card;
+
+  @override
+  void initState() {
+    super.initState();
+    if (widget.ownerId case final ownerId?) {
+      _card = LiveData(() => TransitCardRepository.instance.watchCard(ownerId));
+    }
+  }
+
+  @override
+  void dispose() {
+    _card?.dispose();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) => ListenableBuilder(
+    listenable: Listenable.merge([_card]),
+    builder: (context, _) {
+      final card = _card?.value;
+      return ServiceCard(
+        icon: Icons.credit_card_rounded,
+        title: 'Ulaşım Kartım',
+        subtitle:
+            'Kartınızı ekleyin, bakiye yükleyin ve son işlemlerinizi görün.',
+        badge: widget.ownerId == null ? 'Giriş gerekir' : null,
+        // Yüklenirken ya da hata olduğunda özet görünmez; ayrıntı ekranı
+        // durumu kendisi anlatır.
+        footer: card == null ? null : _CardSummary(card: card),
+        onTap: () => requireSignIn(
+          context,
+          reason: SignInReason.transitCard,
+          action: () => Navigator.of(context).push(
+            MaterialPageRoute<void>(
+              builder: (_) => TransitCardScreen(ownerId: widget.ownerId!),
+            ),
+          ),
+        ),
+      );
+    },
+  );
+}
+
 /// Kart eklenmişse hizmet kartının altında görünen kısa bakiye özeti.
 class _CardSummary extends StatelessWidget {
-  const _CardSummary({required this.balance});
+  const _CardSummary({required this.card});
 
-  final String balance;
+  final TransitCard card;
 
   @override
   Widget build(BuildContext context) => Container(
@@ -222,12 +261,12 @@ class _CardSummary extends StatelessWidget {
           size: 20,
         ),
         const SizedBox(width: 8),
-        const Expanded(
+        Expanded(
           child: Text(
-            'Kart •••• 1234',
+            'Kart ${card.maskedNumber}',
             maxLines: 1,
             overflow: TextOverflow.ellipsis,
-            style: TextStyle(color: AppBrand.muted, fontSize: 13),
+            style: const TextStyle(color: AppBrand.muted, fontSize: 13),
           ),
         ),
         const SizedBox(width: 8),
@@ -239,7 +278,7 @@ class _CardSummary extends StatelessWidget {
               style: TextStyle(color: AppBrand.muted, fontSize: 11),
             ),
             Text(
-              balance,
+              liraText(card.balance),
               style: const TextStyle(
                 color: AppBrand.ink,
                 fontSize: 16,

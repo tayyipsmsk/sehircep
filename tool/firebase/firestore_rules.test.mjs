@@ -14,7 +14,10 @@ import {
 } from 'firebase/firestore';
 
 import { reportCategories, rolePermissions } from './base_data.mjs';
-import { cemeteries, graves } from './city_data.mjs';
+import { cemeteries, graves, transitLines, transitStops } from './city_data.mjs';
+import { dutyRosters, helpArticles, news, pharmacies } from './content_data.mjs';
+import { cityPlaces } from './place_data.mjs';
+import { demoStoryDocuments } from './demo_stories.mjs';
 
 let env;
 
@@ -66,7 +69,7 @@ beforeEach(async () => {
     await setDoc(doc(db, 'users/can'), user('Can B.', 'can@eposta.com', 'citizen'));
     await setDoc(doc(db, 'users/pasif'), user('Pasif V.', 'pasif@eposta.com', 'citizen', { active: false }));
     await setDoc(doc(db, 'departments/elektrik-aydinlatma'), { name: 'Elektrik ve Aydınlatma', order: 2, createdAt: new Date(0) });
-    for (const [name, places] of [['cemeteries', cemeteries], ['graves', graves]]) {
+    for (const [name, places] of [['cemeteries', cemeteries], ['graves', graves], ['transit_stops', transitStops]]) {
       for (const { id, latitude, longitude, ...place } of places) {
         await setDoc(doc(db, `${name}/${id}`), { ...place, location: new GeoPoint(latitude, longitude) });
       }
@@ -112,6 +115,17 @@ describe('users koleksiyonu', () => {
     await assertFails(updateDoc(doc(db, 'users/ayse'), { role: 'systemAdmin', updatedAt: serverTimestamp() }));
     await assertFails(updateDoc(doc(db, 'users/ayse'), { active: false, updatedAt: serverTimestamp() }));
     await assertFails(updateDoc(doc(db, 'users/ayse'), { departmentId: 'fen-isleri', updatedAt: serverTimestamp() }));
+  });
+
+  test('kişi yalnızca kendi gördüğü durumları kaydeder', async () => {
+    const seen = () => ({ seenStories: { 'nobetci-eczane': new Date(1), 'ilan-1-program': new Date(2) }, updatedAt: serverTimestamp() });
+    await assertSucceeds(updateDoc(doc(signedIn('ayse'), 'users/ayse'), seen()));
+    await assertFails(updateDoc(doc(signedIn('ayse'), 'users/can'), seen()));
+    await assertFails(updateDoc(doc(signedIn('ayse'), 'users/ayse'), { seenStories: 'hepsi', updatedAt: serverTimestamp() }));
+    const tooMany = Object.fromEntries(Array.from({ length: 101 }, (_, i) => [`h${i}`, new Date(1)]));
+    await assertFails(updateDoc(doc(signedIn('ayse'), 'users/ayse'), { seenStories: tooMany, updatedAt: serverTimestamp() }));
+    // Yöneticinin rol değişikliği görülen durumlara takılmaz.
+    await assertSucceeds(updateDoc(doc(signedIn('admin'), 'users/ayse'), { role: 'observer', updatedAt: serverTimestamp() }));
   });
 
   test('Sistem Yöneticisi rol ve aktiflik değiştirir; kimse belge silemez', async () => {
@@ -679,6 +693,137 @@ describe('cemeteries ve graves koleksiyonları', () => {
       await assertFails(updateDoc(doc(signedIn(uid), 'cemeteries/karsiyaka'), { name: 'x' }));
       await assertFails(updateDoc(doc(signedIn(uid), 'graves/ornek-mezar-01'), { name: 'x' }));
       await assertFails(deleteDoc(doc(signedIn(uid), 'graves/ornek-mezar-01')));
+    }
+  });
+});
+
+describe('transit_stops ve transit_lines koleksiyonları', () => {
+  test('misafir durakları ve hatları okur, uygulamadan kimse değiştiremez', async () => {
+    const guest = env.unauthenticatedContext().firestore();
+    await assertSucceeds(getDocs(query(collection(guest, 'transit_stops'), orderBy('name'))));
+    await assertSucceeds(getDocs(query(collection(guest, 'transit_lines'), orderBy('number'))));
+    const { id, ...line } = transitLines[0];
+    for (const uid of ['admin', 'zeynep', 'ayse']) {
+      await assertFails(setDoc(doc(signedIn(uid), `transit_lines/${id}`), line));
+      await assertFails(updateDoc(doc(signedIn(uid), 'transit_stops/kizilay'), { name: 'x' }));
+      await assertFails(deleteDoc(doc(signedIn(uid), 'transit_stops/kizilay')));
+    }
+  });
+});
+
+const cardPath = (uid = 'ayse', number = '5406121234') => `transit_cards/${uid}_${number}`;
+const newCard = (overrides = {}) => ({
+  ownerId: 'ayse', number: '5406121234', balance: 0, active: true, lastTransactionId: null,
+  createdAt: serverTimestamp(), updatedAt: serverTimestamp(), ...overrides,
+});
+const addCard = (uid = 'ayse', overrides = {}, path = cardPath()) => setDoc(doc(signedIn(uid), path), newCard(overrides));
+
+// Uygulamadaki yükleme: bakiye ve hareket tek işlemde yazılır.
+const topUp = (amount, { uid = 'ayse', id = 'yukleme-1', balance = amount, card = {}, record = {}, skipRecord = false, skipCard = false } = {}) => {
+  const db = signedIn(uid);
+  const batch = writeBatch(db);
+  if (!skipCard) batch.update(doc(db, cardPath()), { balance, lastTransactionId: id, updatedAt: serverTimestamp(), ...card });
+  if (!skipRecord) {
+    batch.set(doc(db, `card_transactions/${id}`), {
+      cardId: 'ayse_5406121234', ownerId: uid, type: 'topUp', amount, line: '', createdAt: serverTimestamp(), ...record,
+    });
+  }
+  return batch.commit();
+};
+
+describe('transit_cards koleksiyonu', () => {
+  test('vatandaş kartını ekler, yalnızca kendisi görür', async () => {
+    const db = signedIn('ayse');
+    await assertSucceeds(getDoc(doc(db, cardPath())));
+    await assertSucceeds(addCard());
+    await assertSucceeds(getDocs(query(collection(db, 'transit_cards'), where('ownerId', '==', 'ayse'), where('active', '==', true), limit(1))));
+    for (const uid of ['can', 'admin', 'zeynep']) {
+      await assertFails(getDoc(doc(signedIn(uid), cardPath())));
+      await assertFails(getDocs(query(collection(signedIn(uid), 'transit_cards'), where('ownerId', '==', 'ayse'))));
+    }
+    await assertFails(getDoc(doc(env.unauthenticatedContext().firestore(), cardPath())));
+  });
+
+  test('hazır bakiyeli, hatalı numaralı ya da başkası adına kart eklenemez', async () => {
+    await assertFails(addCard('ayse', { balance: 5000 }));
+    await assertFails(addCard('ayse', { number: '5406' }, 'transit_cards/ayse_5406'));
+    await assertFails(addCard('ayse', { number: '4111111111111111' }, 'transit_cards/ayse_4111111111111111'));
+    await assertFails(addCard('ayse', { number: '5406129999' }));
+    await assertFails(addCard('can'));
+    await assertFails(addCard('pasif', { ownerId: 'pasif' }, cardPath('pasif')));
+    await assertFails(addCard('ayse', { bankCard: '4111' }));
+  });
+
+  test('kart kaldırılır ve yeniden eklenir, belgesi silinmez', async () => {
+    await assertSucceeds(addCard());
+    const ref = doc(signedIn('ayse'), cardPath());
+    await assertSucceeds(updateDoc(ref, { active: false, updatedAt: serverTimestamp() }));
+    await assertSucceeds(updateDoc(ref, { active: true, updatedAt: serverTimestamp() }));
+    await assertFails(updateDoc(ref, { number: '5406120000', updatedAt: serverTimestamp() }));
+    await assertFails(updateDoc(doc(signedIn('can'), cardPath()), { active: false, updatedAt: serverTimestamp() }));
+    await assertFails(deleteDoc(ref));
+  });
+});
+
+describe('card_transactions koleksiyonu', () => {
+  test('bakiye yalnızca yükleme kaydıyla ve kayıttaki tutar kadar artar', async () => {
+    await assertSucceeds(addCard());
+    await assertFails(topUp(5000, { skipRecord: true }));
+    await assertFails(topUp(5000, { skipCard: true }));
+    await assertFails(topUp(5000, { balance: 9000 }));
+    await assertSucceeds(topUp(5000));
+    // Aynı kayıtla ikinci kez yüklenemez.
+    await assertFails(topUp(5000, { balance: 10000 }));
+    await assertFails(topUp(5000, { balance: 10000, skipRecord: true }));
+    await assertSucceeds(topUp(2000, { id: 'yukleme-2', balance: 7000 }));
+  });
+
+  test('tutar sınırları ve en yüksek bakiye korunur', async () => {
+    await assertSucceeds(addCard());
+    for (const amount of [0, -5000, 999, 100001, 1000.5]) await assertFails(topUp(amount));
+    for (let i = 1; i <= 5; i++) await assertSucceeds(topUp(100000, { id: `y-${i}`, balance: i * 100000 }));
+    await assertFails(topUp(1000, { id: 'y-6', balance: 501000 }));
+  });
+
+  test('biniş kaydı uydurulamaz, başkasının ya da kaldırılmış karta yüklenemez', async () => {
+    await assertSucceeds(addCard());
+    await assertFails(topUp(5000, { record: { type: 'ride' }, balance: -5000 }));
+    await assertFails(topUp(5000, { record: { line: '101 · Ulus' } }));
+    await assertFails(topUp(5000, { uid: 'can' }));
+    await assertFails(topUp(5000, { card: { active: false } }));
+    await updateDoc(doc(signedIn('ayse'), cardPath()), { active: false, updatedAt: serverTimestamp() });
+    await assertFails(topUp(5000));
+  });
+
+  test('hareketleri yalnızca kart sahibi okur, kimse değiştiremez', async () => {
+    await assertSucceeds(addCard());
+    await assertSucceeds(topUp(5000));
+    const history = (uid, ...rest) => getDocs(query(collection(signedIn(uid), 'card_transactions'),
+      where('ownerId', '==', 'ayse'), where('cardId', '==', 'ayse_5406121234'), ...rest));
+    await assertSucceeds(history('ayse', orderBy('createdAt', 'desc'), limit(20)));
+    await assertFails(history('ayse'));
+    await assertFails(history('can', limit(20)));
+    await assertFails(history('admin', limit(20)));
+    const ref = doc(signedIn('ayse'), 'card_transactions/yukleme-1');
+    await assertFails(updateDoc(ref, { amount: 1 }));
+    await assertFails(deleteDoc(ref));
+  });
+});
+
+describe('news, city_stories, pharmacies, duty_pharmacies, city_places ve help_articles koleksiyonları', () => {
+  const [story] = demoStoryDocuments({ now: new Date() });
+  const contents = [['news', news[0], 'publishedAt'], ['city_stories', story, 'publishedAt'], ['pharmacies', pharmacies[0], 'order'], ['duty_pharmacies', dutyRosters[0], 'weekday'], ['city_places', cityPlaces[0], 'order'], ['help_articles', helpArticles[0], 'order']];
+
+  test('misafir dahil herkes okur, yönetici dahil kimse uygulamadan yazamaz', async () => {
+    const guest = env.unauthenticatedContext().firestore();
+    for (const [name, { id, ...item }, order] of contents) {
+      await env.withSecurityRulesDisabled((context) => setDoc(doc(context.firestore(), `${name}/${id}`), item));
+      await assertSucceeds(getDocs(query(collection(guest, name), orderBy(order, 'desc'), limit(5))));
+      for (const db of [guest, signedIn('ayse'), signedIn('admin')]) {
+        await assertFails(setDoc(doc(db, `${name}/yeni`), item));
+        await assertFails(updateDoc(doc(db, `${name}/${id}`), { order: 9 }));
+        await assertFails(deleteDoc(doc(db, `${name}/${id}`)));
+      }
     }
   });
 });

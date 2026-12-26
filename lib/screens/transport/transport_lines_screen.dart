@@ -1,9 +1,8 @@
 import 'package:flutter/material.dart';
 
-import 'package:sehircep/core/search_text.dart';
 import 'package:sehircep/core/theme/app_brand.dart';
+import 'package:sehircep/models/transit.dart';
 import 'package:sehircep/screens/transport/transport_line_detail.dart';
-import 'package:sehircep/screens/transport/transport_samples.dart';
 import 'package:sehircep/screens/transport/transport_widgets.dart';
 import 'package:sehircep/widgets/app_surfaces.dart';
 import 'package:sehircep/widgets/empty_state_view.dart';
@@ -20,60 +19,54 @@ class _TransportLinesScreenState extends State<TransportLinesScreen> {
   String _query = '';
 
   @override
-  Widget build(BuildContext context) {
-    final query = searchKey(_query);
-    final matching = transitLines
-        .where(
-          (line) =>
-              searchKey('${line.number} ${line.name} ${line.stops.join(' ')}')
-                  .contains(query),
-        )
-        .toList();
-    return Scaffold(
-      backgroundColor: AppBrand.background,
-      appBar: transportAppBar('Hatlar'),
-      body: SafeArea(
-        top: false,
-        child: Center(
-          child: ConstrainedBox(
-            constraints: const BoxConstraints(maxWidth: 600),
-            child: ListView(
-              padding: const EdgeInsets.fromLTRB(20, 4, 20, 24),
-              children: [
-                TextField(
-                  onChanged: (value) => setState(() => _query = value),
-                  decoration: transportSearchDecoration(
-                    'Hat numarası, güzergâh veya durak',
-                  ),
-                ),
-                const SizedBox(height: 10),
-                const SampleNote('Örnek hatlar gösterilmektedir.'),
-                const SizedBox(height: 12),
-                if (matching.isEmpty)
-                  const EmptyStateView(
-                    icon: Icons.search_off_rounded,
-                    title: 'Hat bulunamadı',
-                    message:
-                        'Hat numarasını ya da durak adını kontrol edip '
-                        'yeniden deneyin.',
-                  )
-                else
-                  for (final line in matching)
-                    _LineCard(
-                      line: line,
-                      onTap: () => Navigator.of(context).push(
-                        MaterialPageRoute<void>(
-                          builder: (_) => TransportLineDetailScreen(line: line),
-                        ),
-                      ),
-                    ),
-              ],
-            ),
+  Widget build(BuildContext context) => Scaffold(
+    backgroundColor: AppBrand.background,
+    appBar: transportAppBar('Hatlar'),
+    body: SafeArea(
+      top: false,
+      child: Center(
+        child: ConstrainedBox(
+          constraints: const BoxConstraints(maxWidth: 600),
+          child: TransitNetworkView(
+            builder: (context, network) =>
+                _lineList(network.linesMatching(_query)),
           ),
         ),
       ),
-    );
-  }
+    ),
+  );
+
+  Widget _lineList(List<TransitLine> matching) => ListView(
+    padding: const EdgeInsets.fromLTRB(20, 4, 20, 24),
+    children: [
+      TextField(
+        onChanged: (value) => setState(() => _query = value),
+        decoration: transportSearchDecoration(
+          'Hat numarası, güzergâh veya durak',
+        ),
+      ),
+      const SizedBox(height: 10),
+      const SampleNote('Örnek hatlar ve sefer saatleri gösterilmektedir.'),
+      const SizedBox(height: 12),
+      if (matching.isEmpty)
+        const EmptyStateView(
+          icon: Icons.search_off_rounded,
+          title: 'Hat bulunamadı',
+          message:
+              'Hat numarasını ya da durak adını kontrol edip yeniden deneyin.',
+        )
+      else
+        for (final line in matching)
+          _LineCard(
+            line: line,
+            onTap: () => Navigator.of(context).push(
+              MaterialPageRoute<void>(
+                builder: (_) => TransportLineDetailScreen(line: line),
+              ),
+            ),
+          ),
+    ],
+  );
 }
 
 class _LineCard extends StatelessWidget {
@@ -114,7 +107,7 @@ class _LineCard extends StatelessWidget {
                     ),
                     const SizedBox(height: 3),
                     Text(
-                      '${line.stops.first} → ${line.stops.last}',
+                      '${line.route.first.stop.name} → ${line.route.last.stop.name}',
                       maxLines: 1,
                       overflow: TextOverflow.ellipsis,
                       style: const TextStyle(
@@ -129,7 +122,7 @@ class _LineCard extends StatelessWidget {
                       children: [
                         TransportInfoChip(
                           icon: Icons.place_outlined,
-                          text: '${line.stops.length} durak',
+                          text: '${line.route.length} durak',
                         ),
                         TransportInfoChip(
                           icon: Icons.schedule_rounded,

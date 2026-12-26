@@ -124,6 +124,7 @@ void main() {
     FakeBackend.users.profiles['u-field-fen'] = (
       user: profile.user.copyWith(active: false),
       details: profile.details,
+      seenStories: profile.seenStories,
     );
     await tester.pumpWidget(const SmartCityApp());
     await tester.pumpAndSettle();

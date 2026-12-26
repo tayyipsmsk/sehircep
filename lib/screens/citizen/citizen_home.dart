@@ -2,24 +2,38 @@ import 'package:flutter/material.dart';
 import 'package:flutter/rendering.dart';
 
 import 'package:sehircep/screens/citizen/citizen_map.dart';
+import 'package:sehircep/screens/citizen/city_guide_screen.dart';
+import 'package:sehircep/screens/citizen/city_info_screen.dart';
+import 'package:sehircep/screens/citizen/city_places_screen.dart';
 import 'package:sehircep/screens/citizen/city_stories.dart';
+import 'package:sehircep/screens/citizen/content_widgets.dart';
+import 'package:sehircep/screens/citizen/news_detail_screen.dart';
+import 'package:sehircep/screens/citizen/news_screen.dart';
+import 'package:sehircep/screens/citizen/pharmacies_screen.dart';
 import 'package:sehircep/screens/transport/transport_screen.dart';
 import 'package:sehircep/screens/citizen/infrastructure_report.dart';
 import 'package:sehircep/screens/profile/profile_screen.dart';
 import 'package:sehircep/providers/citizen_feed_store.dart';
+import 'package:sehircep/providers/city_status.dart';
+import 'package:sehircep/providers/live_data.dart';
 import 'package:sehircep/screens/funeral/funeral_services.dart';
 import 'package:sehircep/screens/citizen/my_requests_screen.dart';
 import 'package:sehircep/screens/citizen/notifications_screen.dart';
 import 'package:sehircep/core/auth_gate.dart';
 import 'package:sehircep/core/date_texts.dart';
+import 'package:sehircep/widgets/now_builder.dart';
 import 'package:sehircep/widgets/smart_city_logo.dart';
 import 'package:sehircep/models/app_user.dart';
 import 'package:sehircep/core/navigation.dart';
 import 'package:sehircep/core/theme/app_brand.dart';
 import 'package:sehircep/providers/session_store.dart';
+import 'package:sehircep/repositories/city_content_repository.dart';
 
 const _teal = AppBrand.primaryDark;
 const _background = AppBrand.background;
+
+/// Ana sayfada gösterilen haber sayısı; tamamı haber listesindedir.
+const _homeNewsCount = 5;
 
 class CitizenHomeScreen extends StatefulWidget {
   const CitizenHomeScreen({super.key});
@@ -32,36 +46,20 @@ class _CitizenHomeScreenState extends State<CitizenHomeScreen> {
   int _newsIndex = 0;
   final _pageController = PageController(viewportFraction: .94);
 
-  static const _news = [
-    (
-      'Şehrimizde çevre düzenleme çalışmaları sürüyor',
-      'Çevre',
-      Icons.park_outlined,
-      Color(0xFF92BBC4),
-    ),
-    (
-      'Yeni Otobüs Terminali Hizmete Açıldı',
-      'Ulaşım',
-      Icons.directions_bus_rounded,
-      Color(0xFF92BBC4),
-    ),
-    (
-      'Atatürk Caddesi Bakım Çalışması',
-      'Yol Çalışması',
-      Icons.construction_rounded,
-      Color(0xFF9BB5A4),
-    ),
-    (
-      'Hafta Sonu Açık Hava Konseri',
-      'Etkinlik',
-      Icons.celebration_rounded,
-      Color(0xFFB8A9A1),
-    ),
-  ];
+  final _news = LiveData(
+    () => CityContentRepository.instance.watchNews(limit: _homeNewsCount),
+  );
+  final _status = CityStatus();
+
+  /// Telefonda beşinci halkanın bir bölümü görünür; satırın kaydırılabildiği
+  /// anlaşılır.
+  static const _ringWidth = 78.0;
 
   @override
   void dispose() {
     _pageController.dispose();
+    _news.dispose();
+    _status.dispose();
     super.dispose();
   }
 
@@ -78,14 +76,36 @@ class _CitizenHomeScreenState extends State<CitizenHomeScreen> {
   }
 
   void _openFeature(String name) {
-    if (name == 'Cenaze, Defin & Vefat Hizmeti') {
-      _openFuneralServices();
-    } else if (name == 'Ulaşım & Akıllı Durak') {
-      _openTransport();
-    } else {
-      _later(name);
+    switch (name) {
+      case 'Cenaze, Defin & Vefat Hizmeti':
+        _openFuneralServices();
+      case 'Ulaşım & Akıllı Durak':
+        _openTransport();
+      case 'Gelişmeler & Etkinlikler':
+        _openAllNews();
+      case pharmaciesTitle:
+        _open(const PharmaciesScreen());
+      case 'Acil Toplanma Alanları':
+        _openInfo(StoryChannel.assembly, name);
+      case discoverTitle:
+        _open(const CityPlacesScreen(PlaceGroup.sight));
+      case facilitiesTitle:
+        _open(const CityPlacesScreen(PlaceGroup.facility));
+      case guideTitle:
+        _open(const CityGuideScreen());
+      default:
+        _later(name);
     }
   }
+
+  void _open(Widget screen) =>
+      Navigator.of(context)
+          .push(MaterialPageRoute<void>(builder: (_) => screen));
+
+  void _openAllNews() => _open(const NewsScreen());
+
+  void _openInfo(StoryChannel channel, String title) =>
+      _open(CityInfoScreen(channel: channel, title: title));
 
   void _openTransport() {
     Navigator.of(context).push(
@@ -145,10 +165,120 @@ class _CitizenHomeScreenState extends State<CitizenHomeScreen> {
     ),
   );
 
-  void _openStory(int index) {
+  /// Halkanın durumlarını açar; yüklenememişse yeniden dener.
+  void _openRing(StoryChannel channel) {
+    final now = NowBuilder.now();
+    final stories = _status.storiesOf(channel, now);
+    if (stories == null) {
+      _status.retry(channel);
+      return;
+    }
+    // Süresi tam dokunulurken doldu; halka birazdan kalkar.
+    if (stories.isEmpty) return;
+    final rings = [
+      for (final other in StoryChannel.values)
+        if (_status.storiesOf(other, now) case final list? when list.isNotEmpty)
+          list,
+    ];
     Navigator.of(context).push(
       MaterialPageRoute<void>(
-        builder: (_) => CityStoryViewer(initialIndex: index),
+        builder: (_) => CityStoryViewer(
+          rings: rings,
+          initialRing: rings.indexWhere((ring) => ring.first.channel == channel),
+        ),
+      ),
+    );
+  }
+
+  void _retryContent() {
+    if (_news.error != null) _news.retry();
+    _status.retryFailed();
+  }
+
+  /// Durum halkaları. Halka, durum yayımlanınca oluşur ve süresi dolunca
+  /// kalkar; hiç durum yokken yer kaplamaz. Ekrana sığmayanlar yana
+  /// kaydırılarak görülür.
+  Widget _storyRow(DateTime now) {
+    final rings = [
+      for (final channel in StoryChannel.values)
+        if (_status.storiesOf(channel, now) case final stories
+            when stories == null || stories.isNotEmpty)
+          _StoryRing(
+            channel: channel,
+            stories: stories,
+            failed: _status.errorOf(channel) != null,
+            onTap: () => _openRing(channel),
+          ),
+    ];
+    if (rings.isEmpty) return const SizedBox.shrink();
+    return Padding(
+      padding: const EdgeInsets.only(bottom: 12),
+      child: SingleChildScrollView(
+        scrollDirection: Axis.horizontal,
+        // Halkalar sayfanın kenar boşluğunda kesilmez.
+        clipBehavior: Clip.none,
+        child: Row(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            for (final ring in rings) SizedBox(width: _ringWidth, child: ring),
+          ],
+        ),
+      ),
+    );
+  }
+
+  /// Haber kaydırıcısı ya da yükleniyor, hata ve boş durumları.
+  Widget _newsArea() {
+    final news = _news.value;
+    if (news == null) {
+      final error = _news.error;
+      return _NewsNotice(
+        icon: error == null ? null : Icons.cloud_off_rounded,
+        text: error ?? 'Haberler yükleniyor…',
+        onRetry: error == null ? null : _retryContent,
+      );
+    }
+    if (news.isEmpty) {
+      return const _NewsNotice(
+        icon: Icons.newspaper_outlined,
+        text: 'Henüz haber yok. Belediyenin duyuruları burada görünecek.',
+      );
+    }
+    return PageView.builder(
+      controller: _pageController,
+      onPageChanged: (index) => setState(() => _newsIndex = index),
+      itemCount: news.length,
+      itemBuilder: (context, index) => Padding(
+        padding: const EdgeInsets.only(right: 9),
+        child: _CityNewsCard(
+          news[index],
+          onTap: () => openNews(context, news[index]),
+        ),
+      ),
+    );
+  }
+
+  Widget _newsDots() {
+    final count = _news.value?.length ?? 0;
+    // Yayından kalkan haberle liste kısalırsa son nokta seçili kalır.
+    final selected = _newsIndex < count ? _newsIndex : count - 1;
+    return SizedBox(
+      height: 8,
+      child: Row(
+        mainAxisAlignment: MainAxisAlignment.center,
+        children: [
+          for (var index = 0; index < count; index++)
+            AnimatedContainer(
+              duration: const Duration(milliseconds: 180),
+              margin: const EdgeInsets.symmetric(horizontal: 3),
+              width: selected == index ? 22 : 8,
+              height: 8,
+              decoration: BoxDecoration(
+                color: selected == index ? _teal : const Color(0xFFB3C0C0),
+                borderRadius: BorderRadius.circular(8),
+              ),
+            ),
+        ],
       ),
     );
   }
@@ -284,92 +414,26 @@ class _CitizenHomeScreenState extends State<CitizenHomeScreen> {
                         ],
                       ),
                       const SizedBox(height: 18),
-                      Row(
-                        crossAxisAlignment: CrossAxisAlignment.start,
-                        children: [
-                          Expanded(
-                            child: _StoryButton(
-                              icon: Icons.water_drop_outlined,
-                              label: 'Su Kesintisi',
-                              storyIndex: 0,
-                              onTap: () => _openStory(0),
-                            ),
-                          ),
-                          Expanded(
-                            child: _StoryButton(
-                              icon: Icons.medical_services_outlined,
-                              label: 'Nöbetçi Eczane',
-                              storyIndex: 1,
-                              onTap: () => _openStory(1),
-                            ),
-                          ),
-                          Expanded(
-                            child: _StoryButton(
-                              icon: Icons.groups_outlined,
-                              label: 'Toplanma',
-                              storyIndex: 2,
-                              onTap: () => _openStory(2),
-                            ),
-                          ),
-                          Expanded(
-                            child: _StoryButton(
-                              icon: Icons.volunteer_activism_outlined,
-                              label: 'Vefat İlanı',
-                              storyIndex: 3,
-                              onTap: () => _openStory(3),
-                            ),
-                          ),
-                        ],
+                      ListenableBuilder(
+                        listenable: _status,
+                        builder: (context, _) =>
+                            NowBuilder(builder: (_, now) => _storyRow(now)),
                       ),
-                      const SizedBox(height: 22),
-                      const _SectionHeading('Şehirdeki Gelişmeler'),
-                      const SizedBox(height: 12),
+                      _SectionHeading(newsTitle, onAll: _openAllNews),
+                      const SizedBox(height: 4),
                       Expanded(
                         child: _MinIntrinsicHeight(
                           height: _newsMinHeight,
-                          child: PageView.builder(
-                            controller: _pageController,
-                            onPageChanged: (index) =>
-                                setState(() => _newsIndex = index),
-                            itemCount: _news.length,
-                            itemBuilder: (context, index) {
-                              final (title, category, icon, color) =
-                                  _news[index];
-                              return Padding(
-                                padding: const EdgeInsets.only(right: 9),
-                                child: _CityNewsCard(
-                                  title: title,
-                                  category: category,
-                                  icon: icon,
-                                  color: color,
-                                  imageAsset: index == 0
-                                      ? 'assets/images/city_park.png'
-                                      : null,
-                                  onTap: () => _later('Haber detayı'),
-                                ),
-                              );
-                            },
+                          child: ListenableBuilder(
+                            listenable: _news,
+                            builder: (context, _) => _newsArea(),
                           ),
                         ),
                       ),
                       const SizedBox(height: 10),
-                      Row(
-                        mainAxisAlignment: MainAxisAlignment.center,
-                        children: List.generate(
-                          _news.length,
-                          (index) => AnimatedContainer(
-                            duration: const Duration(milliseconds: 180),
-                            margin: const EdgeInsets.symmetric(horizontal: 3),
-                            width: _newsIndex == index ? 22 : 8,
-                            height: 8,
-                            decoration: BoxDecoration(
-                              color: _newsIndex == index
-                                  ? _teal
-                                  : const Color(0xFFB3C0C0),
-                              borderRadius: BorderRadius.circular(8),
-                            ),
-                          ),
-                        ),
+                      ListenableBuilder(
+                        listenable: _news,
+                        builder: (context, _) => _newsDots(),
                       ),
                       const SizedBox(height: 18),
                       const _MarketTicker(),
@@ -459,12 +523,14 @@ class _CitizenDrawer extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final items = <(IconData, String)>[
-      (Icons.medication_outlined, 'Nöbetçi Eczane'),
+      (Icons.medication_outlined, pharmaciesTitle),
       (Icons.location_on_outlined, 'Acil Toplanma Alanları'),
       (Icons.spa_outlined, 'Cenaze, Defin & Vefat Hizmeti'),
       (Icons.directions_bus_outlined, 'Ulaşım & Akıllı Durak'),
-      (Icons.campaign_outlined, 'Duyuru, Kesinti & Etkinlik'),
-      (Icons.map_outlined, 'Kent Rehberi & Tesisler'),
+      (Icons.campaign_outlined, 'Gelişmeler & Etkinlikler'),
+      (Icons.photo_camera_outlined, discoverTitle),
+      (Icons.map_outlined, guideTitle),
+      (Icons.apartment_rounded, facilitiesTitle),
       (Icons.volunteer_activism_outlined, 'Sosyal Yardım & Başvuru'),
     ];
     return Drawer(
@@ -528,86 +594,178 @@ class _CitizenDrawer extends StatelessWidget {
   }
 }
 
+/// Bölüm başlığı ve bölümün tamamını açan "Tümü" düğmesi.
 class _SectionHeading extends StatelessWidget {
-  const _SectionHeading(this.title);
+  const _SectionHeading(this.title, {required this.onAll});
   final String title;
+  final VoidCallback onAll;
   @override
-  Widget build(BuildContext context) => Text(
-    title,
-    style: const TextStyle(
-      color: AppBrand.ink,
-      fontSize: 19,
-      fontWeight: FontWeight.w800,
+  Widget build(BuildContext context) => Row(
+    children: [
+      Expanded(
+        child: Text(
+          title,
+          style: const TextStyle(
+            color: AppBrand.ink,
+            fontSize: 19,
+            fontWeight: FontWeight.w800,
+          ),
+        ),
+      ),
+      TextButton(
+        onPressed: onAll,
+        style: TextButton.styleFrom(
+          foregroundColor: _teal,
+          minimumSize: const Size(48, 40),
+          padding: const EdgeInsets.symmetric(horizontal: 8),
+          tapTargetSize: MaterialTapTargetSize.shrinkWrap,
+          textStyle: const TextStyle(fontSize: 14, fontWeight: FontWeight.w700),
+        ),
+        child: const Text('Tümü'),
+      ),
+    ],
+  );
+}
+
+/// Haber alanının yükleniyor, hata ve boş görünümü.
+class _NewsNotice extends StatelessWidget {
+  const _NewsNotice({required this.text, this.icon, this.onRetry});
+  final String text;
+
+  /// Boşsa dönen gösterge görünür.
+  final IconData? icon;
+  final VoidCallback? onRetry;
+  @override
+  Widget build(BuildContext context) => Container(
+    alignment: Alignment.center,
+    padding: const EdgeInsets.symmetric(horizontal: 24),
+    decoration: _cardDecoration,
+    child: SingleChildScrollView(
+      child: Column(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          if (icon == null)
+            const SizedBox.square(
+              dimension: 26,
+              child: CircularProgressIndicator(strokeWidth: 3, color: _teal),
+            )
+          else
+            Icon(icon, size: 32, color: _teal),
+          const SizedBox(height: 10),
+          Text(
+            text,
+            textAlign: TextAlign.center,
+            style: const TextStyle(color: AppBrand.muted, height: 1.35),
+          ),
+          if (onRetry != null)
+            TextButton.icon(
+              onPressed: onRetry,
+              icon: const Icon(Icons.refresh_rounded, size: 19),
+              label: const Text('Tekrar dene'),
+            ),
+        ],
+      ),
     ),
   );
 }
 
-class _StoryButton extends StatelessWidget {
-  const _StoryButton({
-    required this.icon,
-    required this.label,
-    required this.storyIndex,
+/// Durum halkası: yeni durum varken renkli, hepsi görülünce gridir. Durumlar
+/// yüklenirken adsız ve soluk bir daire yerini tutar.
+class _StoryRing extends StatelessWidget {
+  const _StoryRing({
+    required this.channel,
+    required this.stories,
+    required this.failed,
     required this.onTap,
   });
-  final IconData icon;
-  final String label;
-  final int storyIndex;
+
+  final StoryChannel channel;
+
+  /// Yüklenene kadar `null`.
+  final List<CityStory>? stories;
+  final bool failed;
   final VoidCallback onTap;
+
+  static const _new = LinearGradient(
+    begin: Alignment.topRight,
+    end: Alignment.bottomLeft,
+    colors: [Color(0xFF095A62), Color(0xFF18A48F), Color(0xFFE8B773)],
+  );
+
   @override
-  Widget build(BuildContext context) => AnimatedBuilder(
-    animation: CityStoryStore.instance,
+  Widget build(BuildContext context) => ListenableBuilder(
+    listenable: CityStoryStore.instance,
     builder: (context, _) {
-      final seen = CityStoryStore.instance.isViewed(storyIndex);
+      final stories = this.stories;
+      final (state, description) = switch (stories) {
+        null when failed => ('failed', 'yüklenemedi, yeniden denemek için dokunun'),
+        null => ('pending', 'yükleniyor'),
+        _ when stories.every(CityStoryStore.instance.isSeen) => (
+          'seen',
+          '${stories.length} durum, görüldü',
+        ),
+        _ => ('unseen', '${stories.length} durum, yenisi var'),
+      };
+      final filled = state == 'seen' || state == 'unseen';
       return Semantics(
-        label: '$label, ${seen ? 'görüldü' : 'yeni hikâye'}',
-        button: true,
+        label: '${channel.label}, $description',
+        button: state != 'pending',
+        excludeSemantics: true,
+        onTap: state == 'pending' ? null : onTap,
         child: InkWell(
-          onTap: onTap,
+          onTap: state == 'pending' ? null : onTap,
           borderRadius: BorderRadius.circular(40),
           child: Column(
             children: [
               Container(
-                key: ValueKey(
-                  'story_ring_${storyIndex}_${seen ? 'seen' : 'unseen'}',
-                ),
+                key: ValueKey('story_ring_${channel.name}_$state'),
                 width: 66,
                 height: 66,
+                padding: const EdgeInsets.all(3),
                 decoration: BoxDecoration(
                   shape: BoxShape.circle,
-                  color: seen ? const Color(0xFFB6C2BF) : null,
-                  gradient: seen
+                  color: state == 'seen' ? const Color(0xFFB6C2BF) : null,
+                  gradient: state == 'unseen' ? _new : null,
+                  border: filled
                       ? null
-                      : const LinearGradient(
-                          begin: Alignment.topRight,
-                          end: Alignment.bottomLeft,
-                          colors: [
-                            Color(0xFF095A62),
-                            Color(0xFF18A48F),
-                            Color(0xFFE8B773),
-                          ],
-                        ),
+                      : Border.all(color: const Color(0xFFCBD8D5), width: 1.5),
                 ),
-                padding: const EdgeInsets.all(3),
                 child: Container(
                   padding: const EdgeInsets.all(3),
                   decoration: const BoxDecoration(
                     color: _background,
                     shape: BoxShape.circle,
                   ),
-                  child: Container(
-                    decoration: const BoxDecoration(
-                      color: Color(0xFFE4EAE7),
+                  child: DecoratedBox(
+                    decoration: BoxDecoration(
+                      color: filled ? const Color(0xFFE4EAE7) : null,
                       shape: BoxShape.circle,
                     ),
-                    child: Icon(icon, color: _teal, size: 29),
+                    child: Center(
+                      child: Icon(
+                        switch (state) {
+                          'failed' => Icons.refresh_rounded,
+                          'pending' => null,
+                          _ => channel.icon,
+                        },
+                        color: filled ? _teal : const Color(0xFF9DB0AE),
+                        size: 29,
+                      ),
+                    ),
                   ),
                 ),
               ),
               const SizedBox(height: 7),
               Text(
-                label,
+                state == 'pending' ? '' : channel.label,
                 textAlign: TextAlign.center,
-                style: const TextStyle(fontSize: 11, height: 1.15),
+                maxLines: 2,
+                overflow: TextOverflow.ellipsis,
+                style: TextStyle(
+                  fontSize: 11,
+                  height: 1.15,
+                  color: filled ? null : AppBrand.muted,
+                ),
               ),
             ],
           ),
@@ -794,20 +952,9 @@ class _ValuePlaceholder extends StatelessWidget {
 }
 
 class _CityNewsCard extends StatelessWidget {
-  const _CityNewsCard({
-    required this.title,
-    required this.category,
-    required this.icon,
-    required this.color,
-    required this.onTap,
-    this.imageAsset,
-  });
-  final String title;
-  final String category;
-  final IconData icon;
-  final Color color;
+  const _CityNewsCard(this.news, {required this.onTap});
+  final NewsItem news;
   final VoidCallback onTap;
-  final String? imageAsset;
   @override
   Widget build(BuildContext context) => Material(
     color: AppBrand.card,
@@ -821,53 +968,28 @@ class _CityNewsCard extends StatelessWidget {
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
-          Expanded(
-            child: imageAsset != null
-                ? Image.asset(imageAsset!, fit: BoxFit.cover)
-                : ColoredBox(
-                    color: color,
-                    child: Stack(
-                      fit: StackFit.expand,
-                      children: [
-                        CustomPaint(painter: _CityIllustrationPainter(color)),
-                        Align(
-                          alignment: const Alignment(.62, -.2),
-                          child: Icon(
-                            icon,
-                            size: 54,
-                            color: Colors.white.withValues(alpha: .8),
-                          ),
-                        ),
-                      ],
-                    ),
-                  ),
-          ),
+          Expanded(child: NewsImage(news)),
           Padding(
             padding: const EdgeInsets.fromLTRB(14, 10, 14, 12),
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                Container(
-                  padding: const EdgeInsets.symmetric(
-                    horizontal: 8,
-                    vertical: 3,
-                  ),
-                  decoration: BoxDecoration(
-                    color: AppBrand.softTint,
-                    borderRadius: BorderRadius.circular(8),
-                  ),
-                  child: Text(
-                    category,
-                    style: const TextStyle(
-                      color: _teal,
-                      fontSize: 11,
-                      fontWeight: FontWeight.w700,
+                Row(
+                  children: [
+                    Flexible(child: ContentTag(news.category.label)),
+                    const SizedBox(width: 8),
+                    Text(
+                      nearDay(news.publishedAt, DateTime.now()),
+                      style: const TextStyle(
+                        color: AppBrand.muted,
+                        fontSize: 11.5,
+                      ),
                     ),
-                  ),
+                  ],
                 ),
                 const SizedBox(height: 6),
                 Text(
-                  title,
+                  news.title,
                   maxLines: 2,
                   overflow: TextOverflow.ellipsis,
                   style: const TextStyle(
@@ -884,38 +1006,6 @@ class _CityNewsCard extends StatelessWidget {
       ),
     ),
   );
-}
-
-class _CityIllustrationPainter extends CustomPainter {
-  _CityIllustrationPainter(this.color);
-  final Color color;
-  @override
-  void paint(Canvas canvas, Size size) {
-    final paint = Paint()..color = Colors.white.withValues(alpha: .28);
-    canvas.drawCircle(Offset(size.width * .18, size.height * .27), 24, paint);
-    paint.color = const Color(0xFF6B8F88).withValues(alpha: .65);
-    canvas.drawRect(
-      Rect.fromLTWH(0, size.height * .70, size.width, size.height * .3),
-      paint,
-    );
-    paint.color = const Color(0xFF456D70).withValues(alpha: .52);
-    for (var i = 0; i < 7; i++) {
-      final height = 20.0 + (i % 3) * 12;
-      canvas.drawRect(
-        Rect.fromLTWH(
-          i * size.width / 7,
-          size.height * .70 - height,
-          size.width / 10,
-          height,
-        ),
-        paint,
-      );
-    }
-  }
-
-  @override
-  bool shouldRepaint(covariant _CityIllustrationPainter oldDelegate) =>
-      oldDelegate.color != color;
 }
 
 class _BottomItem extends StatelessWidget {

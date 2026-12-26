@@ -3,10 +3,16 @@ import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:sehircep/core/app_failure.dart';
 import 'package:sehircep/models/app_user.dart';
 import 'package:sehircep/models/profile_details.dart';
+import 'package:sehircep/repositories/firestore_values.dart';
 
 /// Kullanıcının hesap bilgileri ([user]) ile profilde girdiği ek bilgiler
-/// ([details]); ikisi de Firestore'da aynı `users` belgesinde durur.
-typedef UserProfile = ({AppUser user, ProfileDetails details});
+/// ([details]) ve gördüğü durumlar ([seenStories]: durum kimliği ve görülen
+/// içeriğin yayım zamanı); hepsi Firestore'da aynı `users` belgesinde durur.
+typedef UserProfile = ({
+  AppUser user,
+  ProfileDetails details,
+  Map<String, DateTime> seenStories,
+});
 
 /// `users` koleksiyonu. Belge kimliği, Firebase Authentication'daki kullanıcı
 /// kimliğiyle (uid) aynıdır.
@@ -40,6 +46,9 @@ abstract class UserRepository {
     String uid,
     Map<NotificationTopic, bool> prefs,
   );
+
+  /// Görülen durumları hesaba kaydeder; başka telefonda da görülmüş sayılır.
+  Future<void> saveSeenStories(String uid, Map<String, DateTime> seen);
 }
 
 class FirestoreUserRepository implements UserRepository {
@@ -105,6 +114,17 @@ class FirestoreUserRepository implements UserRepository {
     }),
   );
 
+  @override
+  Future<void> saveSeenStories(String uid, Map<String, DateTime> seen) => _guard(
+    () => _users.doc(uid).update({
+      'seenStories': {
+        for (final entry in seen.entries)
+          entry.key: Timestamp.fromDate(entry.value),
+      },
+      'updatedAt': FieldValue.serverTimestamp(),
+    }),
+  );
+
   /// Yeni hesapların bildirim tercihleri.
   static Map<String, bool> get defaultPrefsMap =>
       _prefsToMap(ProfileDetails.defaultNotifications);
@@ -122,6 +142,7 @@ class FirestoreUserRepository implements UserRepository {
       orElse: () => UserRole.citizen,
     );
     final prefs = data['notificationPrefs'];
+    final seen = data['seenStories'];
     return (
       user: AppUser(
         id: uid,
@@ -141,6 +162,11 @@ class FirestoreUserRepository implements UserRepository {
                 : ProfileDetails.defaultNotifications[topic] ?? false,
         },
       ),
+      seenStories: {
+        if (seen is Map)
+          for (final entry in seen.entries)
+            '${entry.key}': ?dateOf(entry.value),
+      },
     );
   }
 

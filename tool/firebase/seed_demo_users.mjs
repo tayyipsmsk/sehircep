@@ -1,7 +1,9 @@
 // Başlangıç verisini yazar: birimler (`departments`), rol yetkileri (`roles`),
 // arıza kategorileri (`report_categories`), mezarlıklar (`cemeteries`), mezar
-// kayıtları (`graves`) ve demo hesaplar (Authentication + `users`). Tekrar
-// çalıştırılabilir: hesaplar dışındaki var olan belgelere dokunulmaz
+// kayıtları (`graves`), duraklar (`transit_stops`), hatlar (`transit_lines`),
+// haberler (`news`), eczaneler (`pharmacies`) ve nöbet çizelgesi
+// (`duty_pharmacies`), görülecek yerler ve tesisler (`city_places`), yardım
+// soruları (`help_articles`) ve demo hesaplar (Authentication + `users`). Tekrar çalıştırılabilir: hesaplar dışındaki var olan belgelere dokunulmaz
 // (yöneticinin değişiklikleri korunur); demo hesabın şifresi, adı, rolü ve
 // birimi demo değerlerine döner, telefon, mahalle ve bildirim tercihleri
 // korunur.
@@ -15,7 +17,9 @@ import { getAuth } from 'firebase-admin/auth';
 import { getFirestore, FieldValue, GeoPoint } from 'firebase-admin/firestore';
 
 import { departments, reportCategories, rolePermissions } from './base_data.mjs';
-import { cemeteries, graves } from './city_data.mjs';
+import { cemeteries, graves, transitLines, transitStops } from './city_data.mjs';
+import { dutyRosters, helpArticles, news, pharmacies } from './content_data.mjs';
+import { cityPlaces } from './place_data.mjs';
 import { demoPassword, demoUsers } from './demo_users.mjs';
 
 const projectId = 'sehircep-app';
@@ -36,6 +40,9 @@ async function createIfMissing(path, data) {
   }
 }
 
+// Konumu haritada kullanılabilecek alana çevirir.
+const withLocation = ({ latitude, longitude, ...place }) => ({ ...place, location: new GeoPoint(latitude, longitude) });
+
 for (const { id, name, order } of departments) {
   const added = await createIfMissing(`departments/${id}`, { name, order, createdAt: FieldValue.serverTimestamp() });
   console.log(`${added ? '✓' : '·'} birim ${name}`);
@@ -48,10 +55,21 @@ for (const { id, ...category } of reportCategories) {
   const added = await createIfMissing(`report_categories/${id}`, category);
   console.log(`${added ? '✓' : '·'} kategori ${category.name}`);
 }
-for (const [collection, label, places] of [['cemeteries', 'mezarlık', cemeteries], ['graves', 'mezar kaydı', graves]]) {
-  for (const { id, latitude, longitude, ...place } of places) {
-    const added = await createIfMissing(`${collection}/${id}`, { ...place, location: new GeoPoint(latitude, longitude) });
+for (const [collection, label, places] of [['cemeteries', 'mezarlık', cemeteries], ['graves', 'mezar kaydı', graves], ['transit_stops', 'durak', transitStops], ['city_places', 'yer', cityPlaces], ['pharmacies', 'eczane', pharmacies]]) {
+  for (const { id, ...place } of places) {
+    const added = await createIfMissing(`${collection}/${id}`, withLocation(place));
     console.log(`${added ? '✓' : '·'} ${label} ${place.name}`);
+  }
+}
+for (const { id, ...line } of transitLines) {
+  const added = await createIfMissing(`transit_lines/${id}`, line);
+  console.log(`${added ? '✓' : '·'} hat ${line.number} ${line.name}`);
+}
+const rosters = dutyRosters.map((roster) => ({ ...roster, pharmacies: roster.pharmacies.map(withLocation) }));
+for (const [collection, label, items] of [['news', 'haber', news], ['duty_pharmacies', 'eczane nöbeti', rosters], ['help_articles', 'yardım', helpArticles]]) {
+  for (const { id, ...item } of items) {
+    const added = await createIfMissing(`${collection}/${id}`, item);
+    console.log(`${added ? '✓' : '·'} ${label} ${item.title ?? item.question ?? id}`);
   }
 }
 

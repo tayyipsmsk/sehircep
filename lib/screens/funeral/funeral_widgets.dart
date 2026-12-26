@@ -3,27 +3,12 @@ import 'package:flutter/material.dart';
 import 'package:sehircep/core/date_texts.dart';
 import 'package:sehircep/core/theme/app_brand.dart';
 import 'package:sehircep/models/funeral_plan.dart';
-import 'package:sehircep/services/phone_service.dart';
 import 'package:sehircep/widgets/app_surfaces.dart';
 import 'package:sehircep/widgets/city_map.dart';
+import 'package:sehircep/widgets/phone_call.dart';
 
 /// Cenaze ekranlarında ortak kullanılan parçalar.
 const funeralTeal = AppBrand.primaryDark;
-
-/// Telefonun arama ekranını açar; açılamazsa numarayı gösterir.
-Future<void> callPhone(
-  BuildContext context,
-  String number, {
-  required String name,
-}) async {
-  final messenger = ScaffoldMessenger.of(context);
-  if (await PhoneService.instance.dial(number)) return;
-  messenger
-    ..hideCurrentSnackBar()
-    ..showSnackBar(
-      SnackBar(content: Text('Arama ekranı açılamadı. $name: $number')),
-    );
-}
 
 Future<void> callFuneralHotline(BuildContext context) => callPhone(
   context,

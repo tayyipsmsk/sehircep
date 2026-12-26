@@ -1,11 +1,16 @@
 import 'package:flutter/material.dart';
 
+import 'package:sehircep/core/date_texts.dart';
 import 'package:sehircep/core/theme/app_brand.dart';
-import 'package:sehircep/screens/transport/transport_samples.dart';
+import 'package:sehircep/models/transit.dart';
+import 'package:sehircep/screens/transport/live_buses.dart';
+import 'package:sehircep/screens/transport/transport_map.dart';
 import 'package:sehircep/screens/transport/transport_widgets.dart';
 import 'package:sehircep/widgets/app_surfaces.dart';
+import 'package:sehircep/widgets/city_map.dart';
+import 'package:sehircep/widgets/now_builder.dart';
 
-/// Bir hattın güzergâhı, durakları ve sefer saatleri.
+/// Bir hattın güzergâhı, yoldaki otobüsleri, durakları ve sefer saatleri.
 class TransportLineDetailScreen extends StatefulWidget {
   const TransportLineDetailScreen({
     super.key,
@@ -26,6 +31,22 @@ class TransportLineDetailScreen extends StatefulWidget {
 class _TransportLineDetailScreenState extends State<TransportLineDetailScreen> {
   late bool _returnTrip = widget.initialReturnTrip;
   bool _showTimes = false;
+  final _map = MapController();
+
+  @override
+  void dispose() {
+    _map.dispose();
+    super.dispose();
+  }
+
+  /// Seçili yönde yolda olan otobüsler.
+  List<MovingBus> _buses(DateTime now) =>
+      widget.line.busesAt(now, returnTrip: _returnTrip);
+
+  /// Hattın bütün durakları; sağ alttaki düğme durağı kapatmaz.
+  CameraFit get _wholeLine => fitPoints([
+    for (final item in widget.line.route) item.stop.location,
+  ], right: 70);
 
   @override
   Widget build(BuildContext context) {
@@ -39,9 +60,8 @@ class _TransportLineDetailScreenState extends State<TransportLineDetailScreen> {
         child: Center(
           child: ConstrainedBox(
             constraints: const BoxConstraints(maxWidth: 600),
-            child: ListView(
-              padding: const EdgeInsets.fromLTRB(20, 4, 20, 24),
-              children: [
+            child: MapScrollPage(
+              above: [
                 AppPanel(
                   child: Column(
                     crossAxisAlignment: CrossAxisAlignment.start,
@@ -64,7 +84,7 @@ class _TransportLineDetailScreenState extends State<TransportLineDetailScreen> {
                                 ),
                                 const SizedBox(height: 3),
                                 Text(
-                                  '${stops.first} → ${stops.last}',
+                                  '${stops.first.name} → ${stops.last.name}',
                                   style: const TextStyle(
                                     color: AppBrand.muted,
                                     fontSize: 13,
@@ -82,7 +102,7 @@ class _TransportLineDetailScreenState extends State<TransportLineDetailScreen> {
                         children: [
                           TransportInfoChip(
                             icon: Icons.place_outlined,
-                            text: '${line.stops.length} durak',
+                            text: '${stops.length} durak',
                           ),
                           TransportInfoChip(
                             icon: Icons.schedule_rounded,
@@ -107,9 +127,22 @@ class _TransportLineDetailScreenState extends State<TransportLineDetailScreen> {
                   onChanged: (value) => setState(() => _returnTrip = value),
                 ),
                 const SizedBox(height: 12),
-                _RouteMap(line: line, returnTrip: _returnTrip),
+              ],
+              map: _RouteMap(
+                stops: stops,
+                fit: _wholeLine,
+                controller: _map,
+                busesAt: _buses,
+              ),
+              below: [
                 const SizedBox(height: 10),
-                const _LiveNote(),
+                BusStatus(
+                  busesAt: _buses,
+                  countLabel: 'otobüs yolda',
+                  emptyLabel: 'Şu anda yolda otobüs yok',
+                ),
+                const SizedBox(height: 10),
+                _NextDeparture(line: line, returnTrip: _returnTrip),
                 const SizedBox(height: 12),
                 AppPanel(
                   padding: const EdgeInsets.fromLTRB(14, 14, 14, 10),
@@ -125,14 +158,9 @@ class _TransportLineDetailScreenState extends State<TransportLineDetailScreen> {
                       ),
                       const SizedBox(height: 12),
                       if (_showTimes)
-                        _Timetable(line: line, from: stops.first)
+                        _Timetable(line: line, from: stops.first.name)
                       else
-                        for (var i = 0; i < stops.length; i++)
-                          _StopRow(
-                            name: stops[i],
-                            first: i == 0,
-                            last: i == stops.length - 1,
-                          ),
+                        _StopTimeline(line: line, returnTrip: _returnTrip),
                     ],
                   ),
                 ),
@@ -145,122 +173,274 @@ class _TransportLineDetailScreenState extends State<TransportLineDetailScreen> {
   }
 }
 
-class _LiveNote extends StatelessWidget {
-  const _LiveNote();
+/// Kalkış durağından sıradaki sefer.
+class _NextDeparture extends StatelessWidget {
+  const _NextDeparture({required this.line, required this.returnTrip});
+
+  final TransitLine line;
+  final bool returnTrip;
 
   @override
-  Widget build(BuildContext context) => Container(
-    padding: const EdgeInsets.all(12),
-    decoration: BoxDecoration(
-      color: AppBrand.softTint,
-      borderRadius: BorderRadius.circular(14),
+  Widget build(BuildContext context) => NowBuilder(
+    builder: (context, now) {
+      final from = line.stopsFor(returnTrip: returnTrip).first;
+      final times = line.nextArrivals(from, returnTrip: returnTrip, now: now);
+      return Container(
+        padding: const EdgeInsets.all(14),
+        decoration: BoxDecoration(
+          color: AppBrand.softTint,
+          borderRadius: BorderRadius.circular(14),
+        ),
+        child: Row(
+          children: [
+            const Icon(
+              Icons.departure_board_rounded,
+              color: AppBrand.primaryDark,
+              size: 24,
+            ),
+            const SizedBox(width: 12),
+            Expanded(
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  const Text(
+                    'Sıradaki kalkış',
+                    style: TextStyle(
+                      color: AppBrand.ink,
+                      fontWeight: FontWeight.w800,
+                      fontSize: 13.5,
+                    ),
+                  ),
+                  const SizedBox(height: 2),
+                  Text(
+                    '${from.name} durağından',
+                    style: const TextStyle(
+                      color: AppBrand.muted,
+                      fontSize: 12.5,
+                    ),
+                  ),
+                ],
+              ),
+            ),
+            const SizedBox(width: 8),
+            WaitTime(times: times, now: now),
+          ],
+        ),
+      );
+    },
+  );
+}
+
+/// Duraklar sekmesi: durağa gelecek ilk otobüse kalan süreler ve yoldaki
+/// otobüslerin hangi iki durak arasında olduğu.
+class _StopTimeline extends StatelessWidget {
+  const _StopTimeline({required this.line, required this.returnTrip});
+
+  final TransitLine line;
+  final bool returnTrip;
+
+  @override
+  Widget build(BuildContext context) => NowBuilder(
+    every: NowBuilder.live,
+    builder: (context, now) {
+      final buses = line.busesAt(now, returnTrip: returnTrip);
+      final stops = line.stopsFor(returnTrip: returnTrip);
+      return Column(
+        children: [
+          for (final (i, stop) in stops.indexed) ...[
+            _StopRow(
+              name: stop.name,
+              time: line
+                  .nextArrivals(
+                    stop,
+                    returnTrip: returnTrip,
+                    now: now,
+                    count: 1,
+                    includeLastStop: true,
+                  )
+                  .first,
+              now: now,
+              first: i == 0,
+              last: i == stops.length - 1,
+            ),
+            // Listenin yönü otobüsün yönüdür: geriden gelen önce yazılır.
+            for (final bus in buses.reversed)
+              if (bus.nextIndex == i + 1) _BusRow(bus: bus, now: now),
+          ],
+          const SizedBox(height: 6),
+          const SampleNote(
+            'Süreler, durağa gelecek ilk otobüse göredir. Süreler ve '
+            'otobüslerin yeri sefer saatlerinden hesaplanır.',
+          ),
+        ],
+      );
+    },
+  );
+}
+
+/// İki durak arasındaki otobüs.
+class _BusRow extends StatelessWidget {
+  const _BusRow({required this.bus, required this.now});
+
+  final MovingBus bus;
+  final DateTime now;
+
+  @override
+  Widget build(BuildContext context) => _TimelineRow(
+    dot: const BusIcon(size: 26),
+    child: Container(
+      margin: const EdgeInsets.symmetric(vertical: 4),
+      padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 9),
+      decoration: BoxDecoration(
+        color: busColor.withValues(alpha: .09),
+        borderRadius: BorderRadius.circular(10),
+      ),
+      child: Text(
+        approachLabel(bus, now),
+        style: const TextStyle(
+          color: AppBrand.ink,
+          fontSize: 13,
+          fontWeight: FontWeight.w700,
+        ),
+      ),
     ),
-    child: const Row(
-      crossAxisAlignment: CrossAxisAlignment.start,
+  );
+}
+
+/// Dikey güzergâh çizgisi üzerinde bir satır. Uzun adlar iki satıra kayabilir;
+/// satır gerekirse uzar ve çizgi kesintisiz devam eder.
+class _TimelineRow extends StatelessWidget {
+  const _TimelineRow({
+    required this.dot,
+    required this.child,
+    this.first = false,
+    this.last = false,
+  });
+
+  final Widget dot;
+  final Widget child;
+  final bool first;
+  final bool last;
+
+  @override
+  Widget build(BuildContext context) => IntrinsicHeight(
+    child: Row(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
-        Icon(Icons.sensors_rounded, color: AppBrand.primaryDark, size: 21),
-        SizedBox(width: 10),
-        Expanded(
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
+        SizedBox(
+          width: 26,
+          child: Stack(
+            alignment: Alignment.center,
             children: [
-              Text(
-                'Canlı araç konumu',
-                style: TextStyle(
-                  color: AppBrand.ink,
-                  fontWeight: FontWeight.w800,
-                  fontSize: 13.5,
-                ),
+              Column(
+                children: [
+                  for (final hidden in [first, last])
+                    Expanded(
+                      child: Container(
+                        width: 3,
+                        color: hidden
+                            ? Colors.transparent
+                            : AppBrand.primaryDark.withValues(alpha: .3),
+                      ),
+                    ),
+                ],
               ),
-              SizedBox(height: 2),
-              Text(
-                'Araçların anlık konumu, ulaşım verisi bağlandığında '
-                'haritada gösterilecek.',
-                style: TextStyle(
-                  color: AppBrand.muted,
-                  fontSize: 12.5,
-                  height: 1.3,
-                ),
-              ),
+              dot,
             ],
           ),
         ),
+        const SizedBox(width: 12),
+        Expanded(child: child),
       ],
     ),
   );
 }
 
-/// Duraklar sekmesinde dikey çizgiyle bağlanan durak satırı.
 class _StopRow extends StatelessWidget {
-  const _StopRow({required this.name, required this.first, required this.last});
+  const _StopRow({
+    required this.name,
+    required this.time,
+    required this.now,
+    required this.first,
+    required this.last,
+  });
 
   final String name;
+
+  /// Durağa gelecek ilk otobüsün saati.
+  final DateTime time;
+  final DateTime now;
   final bool first;
   final bool last;
 
   @override
   Widget build(BuildContext context) {
     final end = first || last;
-    // Uzun durak adları iki satıra kayabilir; satır en az 54 px olur,
-    // gerekirse uzar ve dikey çizgi kesintisiz devam eder.
-    return ConstrainedBox(
-      constraints: const BoxConstraints(minHeight: 54),
-      child: IntrinsicHeight(
+    final wait = waitLabel(time, now);
+    final clock = clockTime(time);
+    return _TimelineRow(
+      first: first,
+      last: last,
+      dot: Container(
+        width: end ? 16 : 12,
+        height: end ? 16 : 12,
+        decoration: BoxDecoration(
+          color: end ? AppBrand.primaryDark : AppBrand.card,
+          shape: BoxShape.circle,
+          border: Border.all(color: AppBrand.primaryDark, width: 3),
+        ),
+      ),
+      child: ConstrainedBox(
+        constraints: const BoxConstraints(minHeight: 54),
         child: Row(
-          crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
-            SizedBox(
-              width: 26,
-              child: Stack(
-                alignment: Alignment.center,
+            Expanded(
+              child: Column(
+                mainAxisAlignment: MainAxisAlignment.center,
+                crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
-                  Positioned(
-                    top: first ? 27 : 0,
-                    bottom: last ? 27 : 0,
-                    child: Container(
-                      width: 3,
-                      color: AppBrand.primaryDark.withValues(alpha: .3),
+                  Text(
+                    name,
+                    style: TextStyle(
+                      color: AppBrand.ink,
+                      fontSize: 14.5,
+                      fontWeight: end ? FontWeight.w800 : FontWeight.w600,
                     ),
                   ),
-                  Container(
-                    width: end ? 16 : 12,
-                    height: end ? 16 : 12,
-                    decoration: BoxDecoration(
-                      color: end ? AppBrand.primaryDark : AppBrand.card,
-                      shape: BoxShape.circle,
-                      border: Border.all(color: AppBrand.primaryDark, width: 3),
+                  if (end)
+                    Text(
+                      first ? 'Kalkış durağı' : 'Son durak',
+                      style: const TextStyle(
+                        color: AppBrand.muted,
+                        fontSize: 12,
+                      ),
                     ),
-                  ),
                 ],
               ),
             ),
-            const SizedBox(width: 12),
-            Expanded(
-              child: Padding(
-                padding: const EdgeInsets.symmetric(vertical: 6),
-                child: Column(
-                  mainAxisAlignment: MainAxisAlignment.center,
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Text(
-                      name,
-                      style: TextStyle(
-                        color: AppBrand.ink,
-                        fontSize: 14.5,
-                        fontWeight: end ? FontWeight.w800 : FontWeight.w600,
-                      ),
-                    ),
-                    if (end)
-                      Text(
-                        first ? 'Kalkış durağı' : 'Son durak',
-                        style: const TextStyle(
-                          color: AppBrand.muted,
-                          fontSize: 12,
-                        ),
-                      ),
-                  ],
+            const SizedBox(width: 8),
+            Column(
+              mainAxisAlignment: MainAxisAlignment.center,
+              crossAxisAlignment: CrossAxisAlignment.end,
+              children: [
+                Text(
+                  wait,
+                  style: const TextStyle(
+                    color: AppBrand.primaryDark,
+                    fontSize: 14,
+                    fontWeight: FontWeight.w800,
+                  ),
                 ),
-              ),
+                // Bir saatten uzak otobüsün süresi zaten saat olarak yazılır.
+                if (wait != clock)
+                  Text(
+                    clock,
+                    style: const TextStyle(
+                      color: AppBrand.muted,
+                      fontSize: 11.5,
+                    ),
+                  ),
+              ],
             ),
           ],
         ),
@@ -269,7 +449,7 @@ class _StopRow extends StatelessWidget {
   }
 }
 
-/// Saat satırları ve dakikalarla örnek sefer çizelgesi.
+/// Saat satırları ve dakikalarla sefer çizelgesi.
 class _Timetable extends StatelessWidget {
   const _Timetable({required this.line, required this.from});
 
@@ -297,7 +477,7 @@ class _Timetable extends StatelessWidget {
         ),
         const SizedBox(height: 12),
         Text(
-          'Kalkış: $from · Hafta içi',
+          'Kalkış: $from · Her gün',
           style: const TextStyle(color: AppBrand.muted, fontSize: 12.5),
         ),
         const SizedBox(height: 6),
@@ -381,168 +561,57 @@ class _TimeSummary extends StatelessWidget {
   );
 }
 
-/// Örnek harita üzerinde hattın şematik güzergâhı.
+/// Hattın durakları, güzergâhı ve yoldaki otobüsleri.
 class _RouteMap extends StatelessWidget {
-  const _RouteMap({required this.line, required this.returnTrip});
+  const _RouteMap({
+    required this.stops,
+    required this.fit,
+    required this.controller,
+    required this.busesAt,
+  });
 
-  final TransitLine line;
-  final bool returnTrip;
+  final List<TransitStop> stops;
+  final CameraFit fit;
+  final MapController controller;
+  final BusesAt busesAt;
 
   @override
-  Widget build(BuildContext context) => ClipRRect(
-    borderRadius: BorderRadius.circular(18),
+  Widget build(BuildContext context) => Semantics(
+    label:
+        'Güzergâh haritası: ${stops.first.name} ile ${stops.last.name} arası, '
+        '${stops.length} durak',
     child: SizedBox(
-      height: 220,
-      child: LayoutBuilder(
-        builder: (context, constraints) => Stack(
-          fit: StackFit.expand,
-          children: [
-            Image.asset(
-              'assets/images/transport_route_map.png',
-              fit: BoxFit.cover,
+      height: 280,
+      child: Stack(
+        children: [
+          CityMap(
+            controller: controller,
+            center: stops.first.location,
+            fit: fit,
+            layers: [
+              routeLayer(stops),
+              MarkerLayer(
+                markers: [
+                  for (final (i, stop) in stops.indexed)
+                    routeDot(stop, end: i == 0 || i == stops.length - 1),
+                  stopLabel(stops.first),
+                  stopLabel(stops.last),
+                ],
+              ),
+              BusLayer(busesAt),
+            ],
+          ),
+          Positioned(
+            right: 10,
+            bottom: 10,
+            child: MapRoundButton(
+              icon: Icons.zoom_out_map_rounded,
+              tooltip: 'Hattın tamamını göster',
+              onPressed: () => controller.fitCamera(fit),
             ),
-            Positioned.fill(
-              child: CustomPaint(painter: _RoutePainter(reverse: returnTrip)),
-            ),
-            const Positioned(
-              top: 12,
-              left: 12,
-              child: _MapPill('Örnek gösterim'),
-            ),
-            Positioned(
-              left: constraints.maxWidth * .27,
-              top: constraints.maxHeight * .50,
-              child: const _ExampleBus(),
-            ),
-            Positioned(
-              left: constraints.maxWidth * .61,
-              top: constraints.maxHeight * .29,
-              child: const _ExampleBus(),
-            ),
-            Positioned(left: 8, bottom: 12, child: _MapLabel(line.stops.first)),
-            Positioned(
-              right: 8,
-              top: constraints.maxHeight * .30,
-              child: _MapLabel(line.stops.last),
-            ),
-          ],
-        ),
+          ),
+        ],
       ),
     ),
   );
-}
-
-class _MapPill extends StatelessWidget {
-  const _MapPill(this.text);
-
-  final String text;
-
-  @override
-  Widget build(BuildContext context) => Container(
-    padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 5),
-    decoration: BoxDecoration(
-      color: AppBrand.softTint,
-      borderRadius: BorderRadius.circular(20),
-    ),
-    child: Text(
-      text,
-      style: const TextStyle(
-        color: AppBrand.primaryDark,
-        fontSize: 12,
-        fontWeight: FontWeight.w700,
-      ),
-    ),
-  );
-}
-
-class _ExampleBus extends StatelessWidget {
-  const _ExampleBus();
-
-  @override
-  Widget build(BuildContext context) => Container(
-    padding: const EdgeInsets.all(4),
-    decoration: BoxDecoration(
-      color: Colors.white,
-      borderRadius: BorderRadius.circular(8),
-      boxShadow: const [BoxShadow(color: Color(0x30000000), blurRadius: 4)],
-    ),
-    child: const Icon(
-      Icons.directions_bus_filled_rounded,
-      color: AppBrand.primaryDark,
-      size: 20,
-    ),
-  );
-}
-
-class _MapLabel extends StatelessWidget {
-  const _MapLabel(this.label);
-
-  final String label;
-
-  @override
-  Widget build(BuildContext context) => Container(
-    constraints: const BoxConstraints(maxWidth: 112),
-    padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 3),
-    decoration: BoxDecoration(
-      color: Colors.white.withValues(alpha: .92),
-      borderRadius: BorderRadius.circular(7),
-    ),
-    child: Text(
-      label,
-      maxLines: 2,
-      overflow: TextOverflow.ellipsis,
-      style: const TextStyle(
-        color: AppBrand.ink,
-        fontSize: 11,
-        fontWeight: FontWeight.w700,
-      ),
-    ),
-  );
-}
-
-class _RoutePainter extends CustomPainter {
-  const _RoutePainter({required this.reverse});
-
-  final bool reverse;
-
-  @override
-  void paint(Canvas canvas, Size size) {
-    final points = <Offset>[
-      Offset(size.width * .11, size.height * .76),
-      Offset(size.width * .29, size.height * .67),
-      Offset(size.width * .45, size.height * .55),
-      Offset(size.width * .64, size.height * .47),
-      Offset(size.width * .85, size.height * .28),
-    ];
-    final path = Path()..moveTo(points.first.dx, points.first.dy);
-    for (final point in points.skip(1)) {
-      path.lineTo(point.dx, point.dy);
-    }
-    canvas.drawPath(
-      path,
-      Paint()
-        ..color = AppBrand.primaryDark
-        ..strokeWidth = 5
-        ..style = PaintingStyle.stroke
-        ..strokeCap = StrokeCap.round
-        ..strokeJoin = StrokeJoin.round,
-    );
-    for (final point in points) {
-      canvas.drawCircle(point, 6, Paint()..color = AppBrand.primaryDark);
-      canvas.drawCircle(point, 3, Paint()..color = Colors.white);
-    }
-    final end = reverse ? points.first : points.last;
-    final arrow = TextPainter(
-      text: const TextSpan(
-        text: '➤',
-        style: TextStyle(color: AppBrand.primaryDark, fontSize: 20),
-      ),
-      textDirection: TextDirection.ltr,
-    )..layout();
-    arrow.paint(canvas, end.translate(-10, -26));
-  }
-
-  @override
-  bool shouldRepaint(covariant _RoutePainter oldDelegate) =>
-      reverse != oldDelegate.reverse;
 }

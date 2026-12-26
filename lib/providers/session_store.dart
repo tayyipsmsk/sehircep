@@ -4,6 +4,7 @@ import 'package:flutter/foundation.dart';
 
 import 'package:sehircep/core/access/access_rules.dart';
 import 'package:sehircep/providers/citizen_feed_store.dart';
+import 'package:sehircep/providers/city_story_store.dart';
 import 'package:sehircep/providers/operations_store.dart';
 import 'package:sehircep/providers/organization_store.dart';
 import 'package:sehircep/providers/profile_store.dart';
@@ -117,6 +118,7 @@ class SessionStore extends ChangeNotifier {
       }
     }
     ProfileStore.instance.load(uid, profile.details);
+    CityStoryStore.instance.connect(uid, profile.seenStories);
     signIn(profile.user);
     OperationsStore.instance.connect(profile.user);
     CitizenFeedStore.instance.connect(profile.user);
@@ -168,6 +170,7 @@ class SessionStore extends ChangeNotifier {
     final wasSignedIn =
         _user != null || AuthService.instance.currentUserId != null;
     _user = null;
+    CityStoryStore.instance.reset();
     notifyListeners();
     if (wasSignedIn) {
       // Canlı izlemeler oturumdan önce kapanır; yetki hatası oluşmaz.

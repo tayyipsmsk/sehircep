@@ -84,13 +84,23 @@ flutter:
   assets:
     - assets/images/city_park.png
     - assets/images/transport_hero.png
-    - assets/images/transport_route_map.png
     - assets/images/transit_card_bg.png
     - assets/images/transit_card_empty.png
     - assets/images/story_water.png
+    - assets/images/story_power.png
+    - assets/images/story_roadwork.png
     - assets/images/story_pharmacy.png
     - assets/images/story_meeting.png
     - assets/images/story_memorial.png
+    - assets/images/news_bridge.png
+    - assets/images/news_hospital.png
+    - assets/images/news_concert.png
+    - assets/images/place_monument.png
+    - assets/images/place_castle.png
+    - assets/images/place_museum.png
+    - assets/images/place_streets.png
+    - assets/images/place_mosque.png
+    - assets/images/place_swans.png
 
   # To add assets to your application, add an assets section, like this:
   # assets:

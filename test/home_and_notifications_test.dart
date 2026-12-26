@@ -34,6 +34,8 @@ void main() {
       expect(relativeTime(DateTime(2026, 12, 18, 12, 0), now), '3 saat önce');
       expect(relativeTime(DateTime(2026, 12, 17, 9, 30), now), 'Dün 09.30');
       expect(relativeTime(DateTime(2026, 12, 15, 10), now), '3 gün önce');
+      // 48 saat dolmamış olsa da dünden önceki gün 2 gün öncedir.
+      expect(relativeTime(DateTime(2026, 12, 16, 23, 50), now), '2 gün önce');
       expect(relativeTime(DateTime(2026, 12, 2, 10), now), '2 Aralık');
       expect(dayGroupOf(DateTime(2026, 12, 18, 1), now), 'Bugün');
       expect(dayGroupOf(DateTime(2026, 12, 17, 23), now), 'Dün');
@@ -54,6 +56,7 @@ void main() {
       tester,
     ) async {
       await tester.pumpWidget(const MaterialApp(home: CitizenHomeScreen()));
+      await tester.pumpAndSettle();
       final now = DateTime.now();
       expect(find.text('${greetingFor(now)}, Ayşe'), findsOneWidget);
       expect(find.text(longDate(now)), findsOneWidget);

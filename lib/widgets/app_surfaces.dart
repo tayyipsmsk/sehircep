@@ -5,7 +5,10 @@ import 'package:sehircep/core/theme/app_brand.dart';
 /// Hizmet ekranlarında ortak kullanılan kart, satır ve etiketler.
 
 /// Hizmet ekranlarının sade üst çubuğu: zeminle aynı renk, sola hizalı başlık.
-PreferredSizeWidget screenAppBar(String title) => AppBar(
+PreferredSizeWidget screenAppBar(
+  String title, {
+  List<Widget> actions = const [],
+}) => AppBar(
   backgroundColor: AppBrand.background,
   surfaceTintColor: Colors.transparent,
   centerTitle: false,
@@ -13,6 +16,7 @@ PreferredSizeWidget screenAppBar(String title) => AppBar(
     title,
     style: const TextStyle(color: AppBrand.ink, fontWeight: FontWeight.w800),
   ),
+  actions: actions,
 );
 
 /// Beyaz, ince kenarlı içerik kartı.
@@ -135,12 +139,16 @@ class AppChoiceChip extends StatelessWidget {
     required this.selected,
     required this.onSelected,
     this.icon,
+    this.iconColor,
   });
 
   final String label;
   final bool selected;
   final VoidCallback onSelected;
   final IconData? icon;
+
+  /// Seçili değilken simgenin rengi.
+  final Color? iconColor;
 
   @override
   Widget build(BuildContext context) => ChoiceChip(
@@ -150,7 +158,7 @@ class AppChoiceChip extends StatelessWidget {
         : Icon(
             icon,
             size: 18,
-            color: selected ? Colors.white : AppBrand.primaryDark,
+            color: selected ? Colors.white : iconColor ?? AppBrand.primaryDark,
           ),
     selected: selected,
     showCheckmark: false,

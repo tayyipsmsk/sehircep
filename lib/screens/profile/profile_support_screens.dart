@@ -2,11 +2,14 @@ import 'package:flutter/material.dart';
 
 import 'package:sehircep/core/search_text.dart';
 import 'package:sehircep/core/theme/app_brand.dart';
+import 'package:sehircep/providers/live_data.dart';
+import 'package:sehircep/repositories/city_content_repository.dart';
 import 'package:sehircep/screens/profile/profile_widgets.dart';
 import 'package:sehircep/services/auth_service.dart';
 import 'package:sehircep/widgets/app_surfaces.dart';
 import 'package:sehircep/widgets/empty_state_view.dart';
 import 'package:sehircep/widgets/legal_text_sheet.dart';
+import 'package:sehircep/widgets/state_views.dart';
 
 /// Profil ekranındaki ortak düzen: sola hizalı başlık, ortalanmış liste.
 Widget _profilePage({required String title, required Widget child}) => Scaffold(
@@ -289,40 +292,12 @@ class _HelpSupportScreenState extends State<HelpSupportScreen> {
   final _search = TextEditingController();
   String _query = '';
 
-  static const _questions = <(String, String)>[
-    (
-      'Nasıl arıza bildirimi oluştururum?',
-      'Alt menüdeki Arıza Bildir düğmesine dokunun. Fotoğraf ve konum ekleyip kategoriyi seçin, ardından bildiriminizi gözden geçirip gönderin.',
-    ),
-    (
-      'Talebimin durumunu nasıl takip ederim?',
-      'Alt menüden İşlemlerim ekranını açın. Arıza ve vefat bildirimleriniz ayrı sekmelerde, güncel durumlarıyla listelenir.',
-    ),
-    (
-      'Giriş yapmadan neleri kullanabilirim?',
-      'Duyurular, harita, hatlar ve duraklar, vefat ilanları ve mezar yeri arama giriş yapmadan kullanılabilir. Arıza ve vefat bildirimi, talep takibi ve ulaşım kartı için giriş yapmanız gerekir.',
-    ),
-    (
-      'Bir vefatı nasıl bildiririm?',
-      'Menüden Cenaze, Defin & Vefat Hizmeti bölümünü açıp Vefat Bildir adımlarını izleyin; ilan hemen yayımlanır. Nakil aracı, taziye çadırı, masa ve sandalye için Cenaze Hizmetleri Hattı’nı arayın.',
-    ),
-    (
-      'Cenaze programını ve mezar yerini nasıl eklerim?',
-      'Cenaze Hizmetleri ekranının sonundaki Bildirdiğim Vefatlar bölümünden ilanınızı açın; İşlemlerim ekranında da bulunur. Program belli olunca Programı Ekle düğmesiyle ekleyin; cenaze gününden itibaren Mezar Yerini Kaydet düğmesiyle mezarı haritada işaretleyin.',
-    ),
-    (
-      'Ulaşım kartımı nasıl eklerim?',
-      'Menüden Ulaşım & Akıllı Durak bölümünü açıp Ulaşım Kartım’a dokunun. Kartınızı ekledikten sonra bakiyenizi ve son işlemlerinizi görebilirsiniz.',
-    ),
-    (
-      'Bildirim tercihlerimi nasıl değiştiririm?',
-      'Profil ve Ayarlar ekranındaki Bildirim Tercihleri bölümünden hangi konularda bildirim almak istediğinizi seçebilirsiniz.',
-    ),
-  ];
+  final _articles = LiveData(CityContentRepository.instance.watchHelpArticles);
 
   @override
   void dispose() {
     _search.dispose();
+    _articles.dispose();
     super.dispose();
   }
 
@@ -332,140 +307,169 @@ class _HelpSupportScreenState extends State<HelpSupportScreen> {
   }
 
   @override
-  Widget build(BuildContext context) {
-    final query = searchKey(_query);
-    final questions = _questions
-        .where(
-          (question) =>
-              query.isEmpty ||
-              searchKey('${question.$1} ${question.$2}').contains(query),
-        )
-        .toList();
-    return _profilePage(
-      title: 'Yardım ve Destek',
-      child: ListView(
-        padding: const EdgeInsets.fromLTRB(20, 4, 20, 24),
-        children: [
-          const Text('Size nasıl yardımcı olabiliriz?', style: _introStyle),
-          const SizedBox(height: 14),
-          TextField(
-            controller: _search,
-            onChanged: (value) => setState(() => _query = value),
-            textInputAction: TextInputAction.search,
-            decoration: InputDecoration(
-              hintText: 'Yardım konularında ara',
-              prefixIcon: const Icon(Icons.search_rounded),
-              suffixIcon: _query.isEmpty
-                  ? null
-                  : IconButton(
-                      tooltip: 'Aramayı temizle',
-                      onPressed: _clearSearch,
-                      icon: const Icon(Icons.close_rounded),
-                    ),
-            ),
+  Widget build(BuildContext context) => ListenableBuilder(
+    listenable: _articles,
+    builder: (context, _) => _page(context),
+  );
+
+  /// Sık sorulan sorular; yüklenirken ve yüklenemeyince de arama ile destek
+  /// bölümü yerinde kalır.
+  Widget _questions() {
+    final all = _articles.value;
+    if (all == null) {
+      return AppPanel(
+        padding: EdgeInsets.zero,
+        child: switch (_articles.error) {
+          final message? => ErrorRetryView(
+            message: message,
+            onRetry: _articles.retry,
           ),
-          const SettingsGroupLabel('Sık Sorulan Sorular'),
-          if (questions.isEmpty)
-            const AppPanel(
-              padding: EdgeInsets.zero,
-              child: EmptyStateView(
+          null => const LoadingView(message: 'Sorular yükleniyor…'),
+        },
+      );
+    }
+    final query = searchKey(_query);
+    final matching = [
+      for (final article in all)
+        if (searchKey('${article.question} ${article.answer}').contains(query))
+          article,
+    ];
+    if (matching.isEmpty) {
+      return AppPanel(
+        padding: EdgeInsets.zero,
+        child: all.isEmpty
+            ? const EmptyStateView(
+                icon: Icons.help_outline_rounded,
+                title: 'Henüz soru eklenmedi',
+                message: 'Sorunuz için aşağıdan bize ulaşabilirsiniz.',
+              )
+            : const EmptyStateView(
                 icon: Icons.search_off_rounded,
                 title: 'Sonuç bulunamadı',
-                message: 'Farklı bir kelimeyle aramayı deneyin ya da aşağıdan bize ulaşın.',
+                message:
+                    'Farklı bir kelimeyle aramayı deneyin ya da aşağıdan bize '
+                    'ulaşın.',
               ),
-            )
-          else
-            SettingsGroup(
-              dividerIndent: 16,
-              children: [
-                for (final question in questions)
-                  ExpansionTile(
-                    shape: const Border(),
-                    collapsedShape: const Border(),
-                    iconColor: AppBrand.primaryDark,
-                    collapsedIconColor: AppBrand.muted,
-                    tilePadding: const EdgeInsets.fromLTRB(16, 2, 12, 2),
-                    childrenPadding: const EdgeInsets.fromLTRB(16, 0, 16, 16),
-                    expandedCrossAxisAlignment: CrossAxisAlignment.start,
-                    title: Text(
-                      question.$1,
-                      style: const TextStyle(
-                        color: AppBrand.ink,
-                        fontSize: 14.5,
-                        fontWeight: FontWeight.w700,
-                      ),
-                    ),
-                    children: [Text(question.$2, style: _introStyle)],
-                  ),
-              ],
+      );
+    }
+    return SettingsGroup(
+      dividerIndent: 16,
+      children: [
+        for (final article in matching)
+          ExpansionTile(
+            key: PageStorageKey(article.id),
+            shape: const Border(),
+            collapsedShape: const Border(),
+            iconColor: AppBrand.primaryDark,
+            collapsedIconColor: AppBrand.muted,
+            tilePadding: const EdgeInsets.fromLTRB(16, 2, 12, 2),
+            childrenPadding: const EdgeInsets.fromLTRB(16, 0, 16, 16),
+            expandedCrossAxisAlignment: CrossAxisAlignment.start,
+            title: Text(
+              article.question,
+              style: const TextStyle(
+                color: AppBrand.ink,
+                fontSize: 14.5,
+                fontWeight: FontWeight.w700,
+              ),
             ),
-          const SettingsGroupLabel('Bize ulaşın'),
-          AppPanel(
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.stretch,
-              children: [
-                const Row(
-                  children: [
-                    TintedIcon(Icons.support_agent_rounded),
-                    SizedBox(width: 14),
-                    Expanded(
-                      child: Column(
-                        crossAxisAlignment: CrossAxisAlignment.start,
-                        children: [
-                          Text(
-                            'Destek ekibine yazın',
-                            style: TextStyle(
-                              color: AppBrand.ink,
-                              fontSize: 15.5,
-                              fontWeight: FontWeight.w800,
-                            ),
-                          ),
-                          SizedBox(height: 3),
-                          Text(
-                            'Sorunuzun yanıtını bulamadıysanız bize ulaşın.',
-                            style: TextStyle(
-                              color: AppBrand.muted,
-                              fontSize: 12.5,
-                              height: 1.3,
-                            ),
-                          ),
-                        ],
-                      ),
-                    ),
-                  ],
-                ),
-                const SizedBox(height: 16),
-                FilledButton.icon(
-                  onPressed: () => showProfileInfo(
-                    context,
-                    'Canlı destek, destek altyapısı bağlandığında kullanılabilecek.',
-                  ),
-                  style: FilledButton.styleFrom(
-                    backgroundColor: AppBrand.primary,
-                    minimumSize: const Size.fromHeight(48),
-                  ),
-                  icon: const Icon(Icons.chat_bubble_outline_rounded),
-                  label: const Text('Canlı Destek'),
-                ),
-                const SizedBox(height: 10),
-                OutlinedButton.icon(
-                  onPressed: () => showProfileInfo(
-                    context,
-                    'E-posta desteği, destek altyapısı bağlandığında kullanılabilecek.',
-                  ),
-                  style: OutlinedButton.styleFrom(
-                    foregroundColor: AppBrand.primaryDark,
-                    side: const BorderSide(color: AppBrand.cardBorder),
-                    minimumSize: const Size.fromHeight(48),
-                  ),
-                  icon: const Icon(Icons.mail_outline_rounded),
-                  label: const Text('E-posta Gönder'),
-                ),
-              ],
-            ),
+            children: [Text(article.answer, style: _introStyle)],
           ),
-        ],
-      ),
+      ],
     );
   }
+
+  Widget _page(BuildContext context) => _profilePage(
+    title: 'Yardım ve Destek',
+    child: ListView(
+      padding: const EdgeInsets.fromLTRB(20, 4, 20, 24),
+      children: [
+        const Text('Size nasıl yardımcı olabiliriz?', style: _introStyle),
+        const SizedBox(height: 14),
+        TextField(
+          controller: _search,
+          onChanged: (value) => setState(() => _query = value),
+          textInputAction: TextInputAction.search,
+          decoration: InputDecoration(
+            hintText: 'Yardım konularında ara',
+            prefixIcon: const Icon(Icons.search_rounded),
+            suffixIcon: _query.isEmpty
+                ? null
+                : IconButton(
+                    tooltip: 'Aramayı temizle',
+                    onPressed: _clearSearch,
+                    icon: const Icon(Icons.close_rounded),
+                  ),
+          ),
+        ),
+        const SettingsGroupLabel('Sık Sorulan Sorular'),
+        _questions(),
+        const SettingsGroupLabel('Bize ulaşın'),
+        AppPanel(
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              const Row(
+                children: [
+                  TintedIcon(Icons.support_agent_rounded),
+                  SizedBox(width: 14),
+                  Expanded(
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Text(
+                          'Destek ekibine yazın',
+                          style: TextStyle(
+                            color: AppBrand.ink,
+                            fontSize: 15.5,
+                            fontWeight: FontWeight.w800,
+                          ),
+                        ),
+                        SizedBox(height: 3),
+                        Text(
+                          'Sorunuzun yanıtını bulamadıysanız bize ulaşın.',
+                          style: TextStyle(
+                            color: AppBrand.muted,
+                            fontSize: 12.5,
+                            height: 1.3,
+                          ),
+                        ),
+                      ],
+                    ),
+                  ),
+                ],
+              ),
+              const SizedBox(height: 16),
+              FilledButton.icon(
+                onPressed: () => showProfileInfo(
+                  context,
+                  'Canlı destek, destek altyapısı bağlandığında kullanılabilecek.',
+                ),
+                style: FilledButton.styleFrom(
+                  backgroundColor: AppBrand.primary,
+                  minimumSize: const Size.fromHeight(48),
+                ),
+                icon: const Icon(Icons.chat_bubble_outline_rounded),
+                label: const Text('Canlı Destek'),
+              ),
+              const SizedBox(height: 10),
+              OutlinedButton.icon(
+                onPressed: () => showProfileInfo(
+                  context,
+                  'E-posta desteği, destek altyapısı bağlandığında kullanılabilecek.',
+                ),
+                style: OutlinedButton.styleFrom(
+                  foregroundColor: AppBrand.primaryDark,
+                  side: const BorderSide(color: AppBrand.cardBorder),
+                  minimumSize: const Size.fromHeight(48),
+                ),
+                icon: const Icon(Icons.mail_outline_rounded),
+                label: const Text('E-posta Gönder'),
+              ),
+            ],
+          ),
+        ),
+      ],
+    ),
+  );
 }
