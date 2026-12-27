@@ -17,17 +17,21 @@ import 'package:sehircep/repositories/user_repository.dart';
 import 'package:sehircep/services/auth_service.dart';
 import 'package:sehircep/services/directions_service.dart';
 import 'package:sehircep/services/location_service.dart';
+import 'package:sehircep/services/market_service.dart';
 import 'package:sehircep/services/phone_service.dart';
 import 'package:sehircep/services/photo_service.dart';
 import 'package:sehircep/services/share_service.dart';
+import 'package:sehircep/services/weather_service.dart';
 import 'package:sehircep/widgets/city_map.dart';
 
 import 'fake_city_content.dart';
+import 'fake_city_today.dart';
 import 'fake_death_notices.dart';
 import 'fake_reports.dart';
 import 'fake_transit.dart';
 
 export 'fake_city_content.dart';
+export 'fake_city_today.dart';
 export 'fake_death_notices.dart';
 export 'fake_reports.dart';
 export 'fake_transit.dart';
@@ -52,6 +56,8 @@ class FakeBackend {
   static final directions = FakeDirectionsService();
   static final share = FakeShareService();
   static final phone = FakePhoneService();
+  static final weather = FakeWeatherService();
+  static final market = FakeMarketService();
 
   /// Her testten önce çağrılır: kullanıcılar, birimler, yetkiler, hesaplar ve
   /// talepler başlangıç hâline döner. Personel ekranları giriş yapılmadan
@@ -74,6 +80,8 @@ class FakeBackend {
     transitCards.reset();
     share.reset();
     phone.reset();
+    weather.reset();
+    market.reset();
     location.reset();
     photoPicker.reset();
     directions.reset();
@@ -87,6 +95,8 @@ class FakeBackend {
     TransitCardRepository.instance = transitCards;
     ShareService.instance = share;
     PhoneService.instance = phone;
+    WeatherService.instance = weather;
+    MarketService.instance = market;
     LocationService.instance = location;
     PhotoService.instance = photoPicker;
     DirectionsService.instance = directions;

@@ -22,7 +22,7 @@ abstract final class AppBrand {
   /// Ana marka rengi: butonlar, seçili alanlar, vurgular.
   static const primary = Color(0xFF0C6E73);
 
-  /// Koyu marka rengi: başlık şeritleri, logo çizgileri.
+  /// Koyu marka rengi: başlık şeritleri. Logo kendi renklerini taşır.
   static const primaryDark = Color(0xFF07575E);
 
   static const ink = Color(0xFF14383B);

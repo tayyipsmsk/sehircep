@@ -48,6 +48,34 @@ void main() {
     }
   });
 
+  testWidgets('Menüdeki her madde kendi sayfasını açar', (tester) async {
+    Finder items() => find.descendant(
+      of: find.descendant(
+        of: find.byType(Drawer),
+        matching: find.byType(ListView),
+      ),
+      matching: find.byType(ListTile),
+    );
+    Future<void> openMenu() async {
+      await show(tester, const CitizenHomeScreen());
+      await tester.tap(find.byTooltip('Menüyü aç'));
+      await tester.pumpAndSettle();
+    }
+
+    await openMenu();
+    final count = tester.widgetList(items()).length;
+    expect(count, 8);
+    expect(find.text('Sosyal Yardım & Başvuru'), findsNothing);
+    for (var index = 0; index < count; index++) {
+      if (index > 0) await openMenu();
+      final label = tester.widget<ListTile>(items().at(index)).title;
+      await tester.ensureVisible(items().at(index));
+      await tester.tap(items().at(index));
+      await tester.pumpAndSettle();
+      expect(find.byType(CitizenHomeScreen), findsNothing, reason: '$label');
+    }
+  });
+
   testWidgets('Keşfet yalnızca görülecek yerleri, türe göre gösterir', (
     tester,
   ) async {

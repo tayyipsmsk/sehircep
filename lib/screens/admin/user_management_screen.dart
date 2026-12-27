@@ -3,11 +3,13 @@ import 'package:flutter/material.dart';
 import 'package:sehircep/core/access/access_rules.dart';
 import 'package:sehircep/core/search_text.dart';
 import 'package:sehircep/core/theme/app_brand.dart';
+import 'package:sehircep/core/theme/role_style.dart';
 import 'package:sehircep/providers/organization_store.dart';
 import 'package:sehircep/providers/session_store.dart' show initialsOf;
 import 'package:sehircep/screens/admin/admin_widgets.dart';
 import 'package:sehircep/services/auth_service.dart';
 import 'package:sehircep/widgets/app_surfaces.dart';
+import 'package:sehircep/widgets/user_avatar.dart';
 
 const _passiveColor = Color(0xFFB3261E);
 
@@ -334,16 +336,10 @@ class _UserFormScreenState extends State<UserFormScreen> {
                       children: [
                         editing == null
                             ? const TintedIcon(Icons.person_add_alt_1_rounded)
-                            : CircleAvatar(
+                            : UserAvatar(
+                                initials: initialsOf(editing.name),
+                                role: _role,
                                 radius: 24,
-                                backgroundColor: const Color(0xFFD9E5E5),
-                                child: Text(
-                                  initialsOf(editing.name),
-                                  style: const TextStyle(
-                                    color: AppBrand.primaryDark,
-                                    fontWeight: FontWeight.w800,
-                                  ),
-                                ),
                               ),
                         const SizedBox(width: 14),
                         Expanded(

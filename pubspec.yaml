@@ -56,6 +56,9 @@ dependencies:
   latlong2: ^0.10.1
   url_launcher: ^6.3.3
 
+  # Hava durumu ve kurlar: açık internet servislerinden okuma.
+  http: ^1.7.0
+
   # Vefat ilanını telefondaki uygulamalarla paylaşma.
   share_plus: ^13.3.1
 

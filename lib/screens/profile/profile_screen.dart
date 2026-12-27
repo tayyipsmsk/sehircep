@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 
 import 'package:sehircep/core/navigation.dart';
 import 'package:sehircep/core/theme/app_brand.dart';
+import 'package:sehircep/models/user_role.dart';
 import 'package:sehircep/providers/profile_store.dart';
 import 'package:sehircep/providers/session_store.dart';
 import 'package:sehircep/screens/citizen/citizen_home.dart'
@@ -90,6 +91,7 @@ class _ProfileScreenState extends State<ProfileScreen> {
                       initials: _name.trim().isEmpty
                           ? widget.initials
                           : initialsOf(_name),
+                      role: UserRole.citizen,
                     ),
                     const SettingsGroupLabel('Hesap'),
                     SettingsGroup(

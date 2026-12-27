@@ -1,0 +1,23 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="108 66 296 396" width="296" height="396">
+  <title>ŞehirCep</title>
+  <defs>
+    <linearGradient id="sky" gradientUnits="userSpaceOnUse" x1="0" y1="66" x2="0" y2="252">
+      <stop stop-color="#F9A01B"/>
+      <stop offset="1" stop-color="#FFD773"/>
+    </linearGradient>
+    <mask id="road" maskUnits="userSpaceOnUse" x="90" y="60" width="332" height="430">
+      <rect x="90" y="60" width="332" height="430" fill="#fff"/>
+      <path fill="#000" d="M258 252C280 264 286 269 285 278C284 294 266 306 236 324C196 345 150 366 130 398L118 482H271C243 440 232 412 228 394C227 376 240 360 261 344C290 323 314 310 314 291C313 277 296 265 266 252Z"/>
+    </mask>
+    <clipPath id="pin">
+      <path d="M256 462C194 383 108 318 108 214A148 148 0 0 1 404 214C404 318 318 383 256 462Z"/>
+    </clipPath>
+  </defs>
+  <g clip-path="url(#pin)">
+    <g mask="url(#road)">
+      <rect x="108" y="66" width="296" height="200" fill="url(#sky)"/>
+      <circle cx="290" cy="186" r="58" fill="#FFF1C4"/>
+      <path fill="#0F3D5C" d="M90 236H100V218H124V196H150V236H156V166L186 154V236H192V188H212V236H216V126H224V112H238V84H242V112H256V126H264V236H270V174H298V236H304V146H334V236H340V192L366 202V236H370V220H412V236H422V480H90Z"/>
+    </g>
+  </g>
+</svg>

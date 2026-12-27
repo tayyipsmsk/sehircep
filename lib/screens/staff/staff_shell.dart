@@ -3,15 +3,15 @@ import 'package:flutter/material.dart';
 import 'package:sehircep/core/access/access_rules.dart';
 import 'package:sehircep/core/date_texts.dart';
 import 'package:sehircep/core/theme/app_brand.dart';
+import 'package:sehircep/core/theme/role_style.dart';
 import 'package:sehircep/providers/operations_store.dart';
 import 'package:sehircep/providers/session_store.dart' show initialsOf;
-import 'package:sehircep/screens/admin/admin_widgets.dart'
-    show roleColor, roleIcon;
 import 'package:sehircep/screens/profile/profile_support_screens.dart'
     show ChangePasswordScreen, PrivacyPermissionsScreen;
 import 'package:sehircep/screens/profile/profile_widgets.dart';
 import 'package:sehircep/widgets/app_surfaces.dart';
 import 'package:sehircep/widgets/smart_city_logo.dart';
+import 'package:sehircep/widgets/user_avatar.dart';
 import 'package:sehircep/widgets/state_views.dart';
 
 /// Personel panellerinin (Birim Yöneticisi, Saha Ekibi, Sistem Yöneticisi,
@@ -137,7 +137,7 @@ class _StaffTopBar extends StatelessWidget {
     padding: const EdgeInsets.fromLTRB(20, 4, 8, 0),
     child: Row(
       children: [
-        const SmartCityLogo(size: 26),
+        const SmartCityLogo(size: 32),
         const SizedBox(width: 8),
         // Marka adı her zaman tam görünür; unvan kalan yeri kullanır ve
         // çok dar ekranda kısaltılır.
@@ -152,7 +152,7 @@ class _StaffTopBar extends StatelessWidget {
                     maxLines: 1,
                     overflow: TextOverflow.ellipsis,
                     style: TextStyle(
-                      color: AppBrand.primaryDark,
+                      color: SmartCityLogo.ink,
                       fontSize: 20,
                       fontWeight: FontWeight.w800,
                     ),
@@ -167,15 +167,7 @@ class _StaffTopBar extends StatelessWidget {
         IconButton(
           tooltip: 'Hesabım',
           onPressed: onAccount,
-          icon: CircleAvatar(
-            radius: 18,
-            backgroundColor: const Color(0xFFD9E5E5),
-            foregroundColor: const Color(0xFF18282A),
-            child: Text(
-              initialsOf(user.name),
-              style: const TextStyle(fontWeight: FontWeight.w700),
-            ),
-          ),
+          icon: UserAvatar(initials: initialsOf(user.name), role: user.role),
         ),
       ],
     ),
@@ -799,6 +791,7 @@ class StaffAccountView extends StatelessWidget {
                   ? user.role.label
                   : '${user.role.label} · $department',
               initials: initialsOf(user.name),
+              role: user.role,
             ),
             const SettingsGroupLabel('Yetkilerim'),
             AppPanel(

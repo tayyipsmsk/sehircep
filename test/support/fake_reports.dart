@@ -533,10 +533,12 @@ class FakePhotoService implements PhotoService {
 
 class FakeDirectionsService implements DirectionsService {
   final opened = <LatLng>[];
+  final pages = <Uri>[];
   bool works = true;
 
   void reset() {
     opened.clear();
+    pages.clear();
     works = true;
   }
 
@@ -547,5 +549,8 @@ class FakeDirectionsService implements DirectionsService {
   }
 
   @override
-  Future<bool> openPage(Uri page) async => works;
+  Future<bool> openPage(Uri page) async {
+    pages.add(page);
+    return works;
+  }
 }

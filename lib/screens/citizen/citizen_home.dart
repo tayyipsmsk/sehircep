@@ -11,6 +11,7 @@ import 'package:sehircep/screens/citizen/news_detail_screen.dart';
 import 'package:sehircep/screens/citizen/news_screen.dart';
 import 'package:sehircep/screens/citizen/pharmacies_screen.dart';
 import 'package:sehircep/screens/transport/transport_screen.dart';
+import 'package:sehircep/screens/citizen/home_live_cards.dart';
 import 'package:sehircep/screens/citizen/infrastructure_report.dart';
 import 'package:sehircep/screens/profile/profile_screen.dart';
 import 'package:sehircep/providers/citizen_feed_store.dart';
@@ -23,6 +24,7 @@ import 'package:sehircep/core/auth_gate.dart';
 import 'package:sehircep/core/date_texts.dart';
 import 'package:sehircep/widgets/now_builder.dart';
 import 'package:sehircep/widgets/smart_city_logo.dart';
+import 'package:sehircep/widgets/user_avatar.dart';
 import 'package:sehircep/models/app_user.dart';
 import 'package:sehircep/core/navigation.dart';
 import 'package:sehircep/core/theme/app_brand.dart';
@@ -63,12 +65,6 @@ class _CitizenHomeScreenState extends State<CitizenHomeScreen> {
     super.dispose();
   }
 
-  void _later(String name) {
-    ScaffoldMessenger.of(context).showSnackBar(
-      SnackBar(content: Text('$name ekranı daha sonra hazırlanacak.')),
-    );
-  }
-
   void _openFuneralServices() {
     Navigator.of(context).push(
       MaterialPageRoute<void>(builder: (_) => const FuneralServicesScreen()),
@@ -93,8 +89,6 @@ class _CitizenHomeScreenState extends State<CitizenHomeScreen> {
         _open(const CityPlacesScreen(PlaceGroup.facility));
       case guideTitle:
         _open(const CityGuideScreen());
-      default:
-        _later(name);
     }
   }
 
@@ -312,7 +306,7 @@ class _CitizenHomeScreenState extends State<CitizenHomeScreen> {
                             onPressed: () => Scaffold.of(context).openDrawer(),
                             icon: const Icon(Icons.menu_rounded, size: 28),
                           ),
-                          const SmartCityLogo(size: 26),
+                          const SmartCityLogo(size: 32),
                           const SizedBox(width: 8),
                           const Expanded(
                             child: Text(
@@ -320,7 +314,7 @@ class _CitizenHomeScreenState extends State<CitizenHomeScreen> {
                               maxLines: 1,
                               overflow: TextOverflow.ellipsis,
                               style: TextStyle(
-                                color: _teal,
+                                color: SmartCityLogo.ink,
                                 fontSize: 20,
                                 fontWeight: FontWeight.w800,
                               ),
@@ -349,22 +343,20 @@ class _CitizenHomeScreenState extends State<CitizenHomeScreen> {
                           IconButton(
                             tooltip: 'Profil',
                             onPressed: _profile,
-                            icon: CircleAvatar(
-                              radius: 18,
-                              backgroundColor: const Color(0xFFD9E5E5),
-                              foregroundColor: const Color(0xFF18282A),
-                              child: user == null
-                                  ? const Icon(
+                            icon: user == null
+                                ? const CircleAvatar(
+                                    radius: 18,
+                                    backgroundColor: Color(0xFFD9E5E5),
+                                    foregroundColor: Color(0xFF18282A),
+                                    child: Icon(
                                       Icons.person_outline_rounded,
                                       size: 20,
-                                    )
-                                  : Text(
-                                      initialsOf(user.name),
-                                      style: const TextStyle(
-                                        fontWeight: FontWeight.w700,
-                                      ),
                                     ),
-                            ),
+                                  )
+                                : UserAvatar(
+                                    initials: initialsOf(user.name),
+                                    role: user.role,
+                                  ),
                           ),
                         ],
                       ),
@@ -410,7 +402,7 @@ class _CitizenHomeScreenState extends State<CitizenHomeScreen> {
                             ),
                           ),
                           const SizedBox(width: 12),
-                          const _WeatherBadge(),
+                          const WeatherBadge(),
                         ],
                       ),
                       const SizedBox(height: 18),
@@ -436,7 +428,7 @@ class _CitizenHomeScreenState extends State<CitizenHomeScreen> {
                         builder: (context, _) => _newsDots(),
                       ),
                       const SizedBox(height: 18),
-                      const _MarketTicker(),
+                      const MarketTicker(),
                     ],
                   ),
                 ),
@@ -531,7 +523,6 @@ class _CitizenDrawer extends StatelessWidget {
       (Icons.photo_camera_outlined, discoverTitle),
       (Icons.map_outlined, guideTitle),
       (Icons.apartment_rounded, facilitiesTitle),
-      (Icons.volunteer_activism_outlined, 'Sosyal Yardım & Başvuru'),
     ];
     return Drawer(
       backgroundColor: Colors.white,
@@ -540,17 +531,18 @@ class _CitizenDrawer extends StatelessWidget {
           children: [
             ListTile(
               contentPadding: const EdgeInsets.fromLTRB(20, 16, 12, 12),
-              leading: CircleAvatar(
-                radius: 25,
-                backgroundColor: _teal,
-                foregroundColor: Colors.white,
-                child: user == null
-                    ? const Icon(Icons.person_outline_rounded)
-                    : Text(
-                        initialsOf(user!.name),
-                        style: const TextStyle(fontSize: 22),
-                      ),
-              ),
+              leading: user == null
+                  ? const CircleAvatar(
+                      radius: 25,
+                      backgroundColor: _teal,
+                      foregroundColor: Colors.white,
+                      child: Icon(Icons.person_outline_rounded),
+                    )
+                  : UserAvatar(
+                      initials: initialsOf(user!.name),
+                      role: user!.role,
+                      radius: 25,
+                    ),
               title: Text(
                 user?.name ?? 'Misafir',
                 style: const TextStyle(fontWeight: FontWeight.w800),
@@ -639,7 +631,7 @@ class _NewsNotice extends StatelessWidget {
   Widget build(BuildContext context) => Container(
     alignment: Alignment.center,
     padding: const EdgeInsets.symmetric(horizontal: 24),
-    decoration: _cardDecoration,
+    decoration: homeCardDecoration,
     child: SingleChildScrollView(
       child: Column(
         mainAxisSize: MainAxisSize.min,
@@ -775,117 +767,6 @@ class _StoryRing extends StatelessWidget {
   );
 }
 
-/// Selamlamanın yanındaki kısa hava durumu; değer veri adımında gelecek.
-class _WeatherBadge extends StatelessWidget {
-  const _WeatherBadge();
-
-  @override
-  Widget build(BuildContext context) => Semantics(
-    label: 'Hava durumu, ${AppBrand.cityName}',
-    child: Container(
-      padding: const EdgeInsets.fromLTRB(8, 8, 12, 8),
-      decoration: _cardDecoration,
-      child: const Row(
-        mainAxisSize: MainAxisSize.min,
-        children: [
-          Icon(Icons.wb_cloudy_outlined, color: _teal, size: 26),
-          SizedBox(width: 8),
-          Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              _ValuePlaceholder(width: 34, height: 16),
-              SizedBox(height: 5),
-              Text(
-                AppBrand.cityName,
-                style: TextStyle(fontSize: 11, color: AppBrand.muted),
-              ),
-            ],
-          ),
-        ],
-      ),
-    ),
-  );
-}
-
-/// Döviz ve değerli maden şeridi; her değer kendi kutusunda.
-class _MarketTicker extends StatelessWidget {
-  const _MarketTicker();
-
-  @override
-  Widget build(BuildContext context) => Container(
-    decoration: _cardDecoration,
-    padding: const EdgeInsets.fromLTRB(14, 12, 0, 12),
-    child: Column(
-      crossAxisAlignment: CrossAxisAlignment.start,
-      children: [
-        const Padding(
-          padding: EdgeInsets.only(right: 14),
-          child: Row(
-            children: [
-              Icon(Icons.currency_exchange_rounded, color: _teal, size: 18),
-              SizedBox(width: 6),
-              Expanded(
-                child: Text(
-                  'Döviz & Değerli Madenler',
-                  style: TextStyle(
-                    color: AppBrand.ink,
-                    fontSize: 13,
-                    fontWeight: FontWeight.w800,
-                  ),
-                ),
-              ),
-            ],
-          ),
-        ),
-        const SizedBox(height: 10),
-        Padding(
-          padding: const EdgeInsets.only(right: 14),
-          child: Row(
-            children: [
-              for (final (index, label) in const [
-                'USD',
-                'EUR',
-                'Gram Altın',
-                'Gram Gümüş',
-              ].indexed) ...[
-                if (index > 0)
-                  Container(
-                    width: 1,
-                    height: 30,
-                    margin: const EdgeInsets.symmetric(horizontal: 10),
-                    color: AppBrand.cardBorder,
-                  ),
-                Expanded(
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      FittedBox(
-                        fit: BoxFit.scaleDown,
-                        alignment: Alignment.centerLeft,
-                        child: Text(
-                          label,
-                          maxLines: 1,
-                          style: const TextStyle(
-                            color: AppBrand.muted,
-                            fontSize: 11,
-                            fontWeight: FontWeight.w600,
-                          ),
-                        ),
-                      ),
-                      const SizedBox(height: 6),
-                      const _ValuePlaceholder(width: 40, height: 12),
-                    ],
-                  ),
-                ),
-              ],
-            ],
-          ),
-        ),
-      ],
-    ),
-  );
-}
-
 /// Haber kaydırıcısının en az alacağı yükseklik. Sayfa bu değere göre
 /// içeriğin ekrana sığıp sığmadığına, yani kaydırma gerekip gerekmediğine
 /// karar verir.
@@ -925,30 +806,6 @@ class _RenderMinIntrinsicHeight extends RenderProxyBox {
   double computeMinIntrinsicWidth(double height) => 0;
   @override
   double computeMaxIntrinsicWidth(double height) => 0;
-}
-
-final _cardDecoration = BoxDecoration(
-  color: AppBrand.card,
-  borderRadius: BorderRadius.circular(16),
-  border: Border.all(color: AppBrand.cardBorder),
-);
-
-class _ValuePlaceholder extends StatelessWidget {
-  const _ValuePlaceholder({required this.width, required this.height});
-  final double width;
-  final double height;
-  @override
-  Widget build(BuildContext context) => Semantics(
-    label: 'Bilgi yükleniyor',
-    child: Container(
-      width: width,
-      height: height,
-      decoration: BoxDecoration(
-        color: const Color(0xFFDDE7E6),
-        borderRadius: BorderRadius.circular(height / 2),
-      ),
-    ),
-  );
 }
 
 class _CityNewsCard extends StatelessWidget {

@@ -4,10 +4,9 @@ import 'package:sehircep/core/access/access_rules.dart';
 import 'package:sehircep/core/demo_accounts.dart';
 import 'package:sehircep/core/navigation.dart';
 import 'package:sehircep/core/theme/app_brand.dart';
+import 'package:sehircep/core/theme/role_style.dart';
 import 'package:sehircep/providers/session_store.dart';
 import 'package:sehircep/screens/admin/admin_panel.dart';
-import 'package:sehircep/screens/admin/admin_widgets.dart'
-    show roleColor, roleIcon;
 import 'package:sehircep/screens/auth/citizen_registration_screen.dart';
 import 'package:sehircep/screens/citizen/citizen_home.dart';
 import 'package:sehircep/screens/field/field_team_panel.dart';
@@ -102,13 +101,13 @@ class _LoginScreenState extends State<LoginScreen> {
                   child: Column(
                     crossAxisAlignment: CrossAxisAlignment.stretch,
                     children: [
-                      const Center(child: SmartCityLogo(size: 84)),
+                      const Center(child: SmartCityLogo(size: 100)),
                       const SizedBox(height: 10),
                       const Text(
                         AppBrand.appName,
                         textAlign: TextAlign.center,
                         style: TextStyle(
-                          color: AppBrand.primaryDark,
+                          color: SmartCityLogo.ink,
                           fontSize: 28,
                           fontWeight: FontWeight.w800,
                           letterSpacing: .3,

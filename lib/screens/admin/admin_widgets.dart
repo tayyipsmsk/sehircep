@@ -1,28 +1,13 @@
 import 'package:flutter/material.dart';
 
 import 'package:sehircep/core/theme/app_brand.dart';
+import 'package:sehircep/core/theme/role_style.dart';
 import 'package:sehircep/models/app_user.dart';
 import 'package:sehircep/widgets/app_surfaces.dart';
 import 'package:sehircep/widgets/empty_state_view.dart';
 
 /// Yönetim ekranlarının ortak parçaları. Renkler ve kart dili uygulamanın
-/// geri kalanıyla aynıdır ([AppBrand]); her rolün kendi vurgu rengi vardır.
-
-Color roleColor(UserRole role) => switch (role) {
-  UserRole.systemAdmin => const Color(0xFF7A3E8E),
-  UserRole.unitManager => AppBrand.primaryDark,
-  UserRole.fieldTeam => const Color(0xFF977006),
-  UserRole.citizen => const Color(0xFF32698A),
-  UserRole.observer => const Color(0xFF5A6B6D),
-};
-
-IconData roleIcon(UserRole role) => switch (role) {
-  UserRole.systemAdmin => Icons.admin_panel_settings_outlined,
-  UserRole.unitManager => Icons.account_tree_outlined,
-  UserRole.fieldTeam => Icons.engineering_outlined,
-  UserRole.citizen => Icons.person_outline_rounded,
-  UserRole.observer => Icons.visibility_outlined,
-};
+/// geri kalanıyla aynıdır ([AppBrand]); rollerin vurgu rengi [roleColor]'dadır.
 
 /// Rol adını rolün rengiyle gösteren yuvarlak etiket.
 class RoleBadge extends StatelessWidget {

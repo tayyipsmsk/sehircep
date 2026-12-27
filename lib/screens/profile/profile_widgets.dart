@@ -1,7 +1,10 @@
 import 'package:flutter/material.dart';
 
 import 'package:sehircep/core/theme/app_brand.dart';
+import 'package:sehircep/core/theme/role_style.dart';
+import 'package:sehircep/models/user_role.dart';
 import 'package:sehircep/widgets/app_surfaces.dart';
+import 'package:sehircep/widgets/user_avatar.dart';
 
 /// Profil ve ayar ekranlarında ortak kullanılan parçalar.
 
@@ -179,6 +182,7 @@ class ProfileHeaderCard extends StatelessWidget {
     required this.email,
     required this.roleLabel,
     required this.initials,
+    required this.role,
   });
 
   final String name;
@@ -186,20 +190,15 @@ class ProfileHeaderCard extends StatelessWidget {
   final String roleLabel;
   final String initials;
 
+  /// Baş harfin ve unvanın rengi bu türden gelir.
+  final UserRole role;
+
   @override
   Widget build(BuildContext context) => AppPanel(
     padding: const EdgeInsets.all(14),
     child: Row(
       children: [
-        CircleAvatar(
-          radius: 30,
-          backgroundColor: AppBrand.primaryDark,
-          foregroundColor: Colors.white,
-          child: Text(
-            initials,
-            style: const TextStyle(fontSize: 24, fontWeight: FontWeight.w800),
-          ),
-        ),
+        UserAvatar(initials: initials, role: role, radius: 30),
         const SizedBox(width: 14),
         Expanded(
           child: Column(
@@ -231,24 +230,20 @@ class ProfileHeaderCard extends StatelessWidget {
                   vertical: 4,
                 ),
                 decoration: BoxDecoration(
-                  color: AppBrand.softTint,
+                  color: roleColor(role).withValues(alpha: .1),
                   borderRadius: BorderRadius.circular(99),
                 ),
                 child: Row(
                   mainAxisSize: MainAxisSize.min,
                   children: [
-                    const Icon(
-                      Icons.verified_user_outlined,
-                      size: 14,
-                      color: AppBrand.primaryDark,
-                    ),
+                    Icon(roleIcon(role), size: 14, color: roleColor(role)),
                     const SizedBox(width: 5),
                     Flexible(
                       child: Text(
                         roleLabel,
                         overflow: TextOverflow.ellipsis,
-                        style: const TextStyle(
-                          color: AppBrand.primaryDark,
+                        style: TextStyle(
+                          color: roleColor(role),
                           fontSize: 12,
                           fontWeight: FontWeight.w700,
                         ),
