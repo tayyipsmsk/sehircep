@@ -31,11 +31,11 @@
 	<key>LSRequiresIPhoneOS</key>
 	<true/>
 	<key>NSCameraUsageDescription</key>
-	<string>Arıza bildirimine eklemek üzere fotoğraf çekebilmeniz için kamera kullanılır.</string>
+	<string>Arıza bildirimi ya da profiliniz için fotoğraf çekebilmeniz amacıyla kamera kullanılır.</string>
 	<key>NSLocationWhenInUseUsageDescription</key>
 	<string>Bildirdiğiniz sorunun yerini belirlemek, haritayı çevrenizde açmak ve size yakın yerleri göstermek için konumunuz kullanılır.</string>
 	<key>NSPhotoLibraryUsageDescription</key>
-	<string>Arıza bildirimine galerinizden fotoğraf ekleyebilmeniz için kullanılır.</string>
+	<string>Arıza bildirimine ya da profilinize galerinizden fotoğraf ekleyebilmeniz için kullanılır.</string>
 	<key>UIApplicationSceneManifest</key>
 	<dict>
 		<key>UIApplicationSupportsMultipleScenes</key>

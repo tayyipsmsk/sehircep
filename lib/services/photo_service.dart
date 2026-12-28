@@ -18,10 +18,20 @@ abstract class PhotoService {
 
   /// Kullanıcı vazgeçerse `null` döner.
   Future<Uint8List?> pick(PhotoSource source);
+
+  /// Fotoğrafın seçilen karesini profil fotoğrafı boyutunda döner.
+  Future<Uint8List> crop(PhotoCrop crop);
 }
+
+/// Fotoğraftan alınacak kare; değerler pikseldir.
+typedef PhotoCrop = ({Uint8List photo, int left, int top, int side});
 
 class DevicePhotoService implements PhotoService {
   final _picker = ImagePicker();
+
+  static const _unreadable = AppFailure(
+    'Bu dosya fotoğraf olarak açılamadı. Başka bir fotoğraf seçin.',
+  );
 
   @override
   bool get hasCamera => _picker.supportsImageSource(ImageSource.camera);
@@ -39,11 +49,7 @@ class DevicePhotoService implements PhotoService {
       );
       if (file == null) return null;
       final photo = await compute(compressPhoto, await file.readAsBytes());
-      if (photo == null) {
-        throw const AppFailure(
-          'Bu dosya fotoğraf olarak açılamadı. Başka bir fotoğraf seçin.',
-        );
-      }
+      if (photo == null) throw _unreadable;
       return photo;
     } on PlatformException catch (error) {
       throw AppFailure(switch (error.code) {
@@ -58,10 +64,20 @@ class DevicePhotoService implements PhotoService {
       });
     }
   }
+
+  @override
+  Future<Uint8List> crop(PhotoCrop crop) async {
+    final photo = await compute<PhotoCrop, Uint8List?>(cropPhoto, crop);
+    return photo ?? (throw _unreadable);
+  }
 }
 
 /// Kaydedilen fotoğrafın hedef üst sınırı.
 const photoTargetBytes = 300 * 1024;
+
+/// Profil fotoğrafının en uzun kenarı (piksel) ve hedef üst sınırı.
+const profilePhotoSide = 512;
+const profilePhotoTargetBytes = 120 * 1024;
 
 /// Fotoğrafı en uzun kenarı 1280 piksel olacak şekilde küçültür ve yaklaşık
 /// [photoTargetBytes] altına indirir. Bildirimler herkese açık olduğundan
@@ -80,10 +96,41 @@ Uint8List? compressPhoto(Uint8List source) {
   if (photo.width > maxSide || photo.height > maxSide) {
     photo = _resize(photo, maxSide);
   }
+  return _encode(photo, photoTargetBytes);
+}
+
+/// Fotoğraftan seçilen kareyi keser ve profil fotoğrafı boyutuna indirir.
+/// Dosya fotoğraf değilse `null` döner.
+Uint8List? cropPhoto(PhotoCrop crop) {
+  final photo = img.decodeImage(crop.photo);
+  if (photo == null) return null;
+  final shortest = photo.width < photo.height ? photo.width : photo.height;
+  final side = crop.side.clamp(1, shortest);
+  final square = img.copyCrop(
+    photo,
+    x: crop.left.clamp(0, photo.width - side),
+    y: crop.top.clamp(0, photo.height - side),
+    width: side,
+    height: side,
+  );
+  return _encode(
+    side > profilePhotoSide ? _resize(square, profilePhotoSide) : square,
+    profilePhotoTargetBytes,
+  );
+}
+
+/// Fotoğrafın eni ve boyu; dosya fotoğraf değilse `null` döner.
+({int width, int height})? photoSizeOf(Uint8List bytes) {
+  final info = img.findDecoderForData(bytes)?.startDecode(bytes);
+  return info == null ? null : (width: info.width, height: info.height);
+}
+
+/// Gizli fotoğraf bilgilerini siler ve JPEG'i yaklaşık [limit] altına indirir.
+Uint8List _encode(img.Image photo, int limit) {
   photo.exif = img.ExifData();
   for (var quality = 82; ; quality -= 12) {
     final bytes = img.encodeJpg(photo, quality: quality);
-    if (bytes.length <= photoTargetBytes) return bytes;
+    if (bytes.length <= limit) return bytes;
     if (quality > 50) continue;
     // Çok ayrıntılı fotoğraf: kalite daha fazla düşmesin, boyut küçülsün.
     final longest = photo.width > photo.height ? photo.width : photo.height;

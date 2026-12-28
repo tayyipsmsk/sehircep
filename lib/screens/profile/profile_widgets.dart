@@ -3,8 +3,8 @@ import 'package:flutter/material.dart';
 import 'package:sehircep/core/theme/app_brand.dart';
 import 'package:sehircep/core/theme/role_style.dart';
 import 'package:sehircep/models/user_role.dart';
+import 'package:sehircep/screens/profile/profile_photo.dart';
 import 'package:sehircep/widgets/app_surfaces.dart';
-import 'package:sehircep/widgets/user_avatar.dart';
 
 /// Profil ve ayar ekranlarında ortak kullanılan parçalar.
 
@@ -173,11 +173,12 @@ void showProfileInfo(BuildContext context, String message) {
     ..showSnackBar(SnackBar(content: Text(message)));
 }
 
-/// Profil ve Hesabım ekranlarının üstündeki kişi kartı: baş harfler, ad,
-/// e-posta ve rol etiketi.
+/// Profil ve Hesabım ekranlarının üstündeki kişi kartı: profil fotoğrafı ya da
+/// baş harf, ad, e-posta ve rol etiketi.
 class ProfileHeaderCard extends StatelessWidget {
   const ProfileHeaderCard({
     super.key,
+    required this.userId,
     required this.name,
     required this.email,
     required this.roleLabel,
@@ -185,6 +186,7 @@ class ProfileHeaderCard extends StatelessWidget {
     required this.role,
   });
 
+  final String userId;
   final String name;
   final String email;
   final String roleLabel;
@@ -198,7 +200,7 @@ class ProfileHeaderCard extends StatelessWidget {
     padding: const EdgeInsets.all(14),
     child: Row(
       children: [
-        UserAvatar(initials: initials, role: role, radius: 30),
+        ProfilePhotoButton(userId: userId, initials: initials, role: role),
         const SizedBox(width: 14),
         Expanded(
           child: Column(

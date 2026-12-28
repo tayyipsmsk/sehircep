@@ -161,6 +161,23 @@ service cloud.firestore {
       allow delete: if false;
     }
 
+    // Profil fotoğrafları: küçültülmüş JPEG. Belge kimliği kullanıcınınkiyle
+    // aynıdır; yalnızca sahibi görür, ekler, değiştirir ve kaldırır.
+    match /profile_photos/{uid} {
+      function validProfilePhoto() {
+        let data = request.resource.data;
+        return hasExactly(data, ['contentType', 'data', 'updatedAt'])
+          && data.contentType == 'image/jpeg'
+          && data.data is bytes
+          && data.data.size() <= 200 * 1024
+          && data.updatedAt == request.time;
+      }
+
+      allow get, delete: if isSelf(uid);
+      allow list: if false;
+      allow create, update: if isSelf(uid) && me().active == true && validProfilePhoto();
+    }
+
     // Birimler: oturum açmış herkes okur, Sistem Yöneticisi ekler ve siler.
     // Uygulama, kullanıcısı veya talebi olan birimin silinmesine izin vermez.
     match /departments/{departmentId} {

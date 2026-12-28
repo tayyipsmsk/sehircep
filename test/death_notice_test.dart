@@ -100,7 +100,7 @@ void main() {
       await show(tester, const CitizenHomeScreen(), size: const Size(360, 800));
       await tester.tap(find.byTooltip('Menüyü aç'));
       await tester.pumpAndSettle();
-      await tapText(tester, 'Cenaze, Defin & Vefat Hizmeti');
+      await tapText(tester, 'Cenaze Hizmetleri');
       expect(find.byType(FuneralServicesScreen), findsOneWidget);
       await tapText(tester, 'Vefat Bildir');
 

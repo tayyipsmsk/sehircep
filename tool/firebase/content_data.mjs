@@ -139,7 +139,7 @@ export const helpArticles = [
   {
     id: 'vefat-bildirimi',
     question: 'Bir vefatı nasıl bildiririm?',
-    answer: 'Menüden Cenaze, Defin & Vefat Hizmeti bölümünü açıp Vefat Bildir adımlarını izleyin; ilan hemen yayımlanır. Nakil aracı, taziye çadırı, masa ve sandalye için Cenaze Hizmetleri Hattı’nı arayın.',
+    answer: 'Menüden Cenaze Hizmetleri bölümünü açıp Vefat Bildir adımlarını izleyin; ilan hemen yayımlanır. Nakil aracı, taziye çadırı, masa ve sandalye için Cenaze Hizmetleri Hattı’nı arayın.',
   },
   {
     id: 'program-ve-mezar-yeri',

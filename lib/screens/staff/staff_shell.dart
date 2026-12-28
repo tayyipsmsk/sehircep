@@ -167,7 +167,11 @@ class _StaffTopBar extends StatelessWidget {
         IconButton(
           tooltip: 'Hesabım',
           onPressed: onAccount,
-          icon: UserAvatar(initials: initialsOf(user.name), role: user.role),
+          icon: UserAvatar(
+            initials: initialsOf(user.name),
+            role: user.role,
+            userId: user.id,
+          ),
         ),
       ],
     ),
@@ -785,6 +789,7 @@ class StaffAccountView extends StatelessWidget {
             ),
             const SizedBox(height: 12),
             ProfileHeaderCard(
+              userId: user.id,
               name: user.name,
               email: user.email,
               roleLabel: department == null

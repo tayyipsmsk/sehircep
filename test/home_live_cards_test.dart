@@ -70,7 +70,14 @@ void main() {
       expect(find.text('${AppBrand.cityName} · saat 14.30'), findsOneWidget);
       expect(find.text('Bugün'), findsOneWidget);
       expect(find.text('Yarın'), findsOneWidget);
-      expect(find.text('28 Aralık Pazartesi'), findsOneWidget);
+      // Aynı tarih o gün ana sayfada da yazar; yalnızca pencereye bakılır.
+      expect(
+        find.descendant(
+          of: find.byType(BottomSheet),
+          matching: find.text('28 Aralık Pazartesi'),
+        ),
+        findsOneWidget,
+      );
       expect(find.text('Kar yağışlı'), findsOneWidget);
       expect(find.text('-4°'), findsOneWidget);
 

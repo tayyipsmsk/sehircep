@@ -1,3 +1,5 @@
+import 'dart:typed_data';
+
 import 'package:sehircep/core/demo_accounts.dart';
 import 'package:sehircep/models/app_user.dart';
 import 'package:sehircep/models/profile_details.dart';
@@ -9,6 +11,7 @@ import 'package:sehircep/repositories/city_content_repository.dart';
 import 'package:sehircep/repositories/death_notice_repository.dart';
 import 'package:sehircep/repositories/notification_repository.dart';
 import 'package:sehircep/repositories/organization_repository.dart';
+import 'package:sehircep/repositories/profile_photo_repository.dart';
 import 'package:sehircep/repositories/report_photo_repository.dart';
 import 'package:sehircep/repositories/report_repository.dart';
 import 'package:sehircep/repositories/transit_card_repository.dart';
@@ -44,6 +47,7 @@ class FakeBackend {
 
   static final auth = FakeAuthService();
   static final users = FakeUserRepository();
+  static final profilePhotos = FakeProfilePhotoRepository();
   static final organization = FakeOrganizationRepository();
   static final reports = FakeReportRepository();
   static final cemeteries = FakeCemeteryRepository();
@@ -67,9 +71,11 @@ class FakeBackend {
     OrganizationStore.instance.reset();
     auth.reset();
     users.reset();
+    profilePhotos.reset();
     organization.reset();
     AuthService.instance = auth;
     UserRepository.instance = users;
+    ProfilePhotoRepository.instance = profilePhotos;
     OrganizationRepository.instance = organization;
 
     reports.reset();
@@ -323,6 +329,48 @@ class FakeUserRepository implements UserRepository {
       details: current.details,
       seenStories: seen,
     );
+  }
+}
+
+class FakeProfilePhotoRepository implements ProfilePhotoRepository {
+  final saved = <String, Uint8List>{};
+
+  /// Bir sonraki işlemde bu hatayı fırlatır.
+  AppFailure? failNext;
+
+  /// Verilirse okuma bu tamamlanana kadar bekler (yavaş bağlantı).
+  Future<void>? delay;
+
+  void reset() {
+    saved.clear();
+    failNext = null;
+    delay = null;
+  }
+
+  void _maybeFail() {
+    final failure = failNext;
+    failNext = null;
+    if (failure != null) throw failure;
+  }
+
+  @override
+  Future<Uint8List?> fetch(String userId) async {
+    _maybeFail();
+    final photo = saved[userId];
+    await delay;
+    return photo;
+  }
+
+  @override
+  Future<void> save(String userId, Uint8List bytes) async {
+    _maybeFail();
+    saved[userId] = bytes;
+  }
+
+  @override
+  Future<void> remove(String userId) async {
+    _maybeFail();
+    saved.remove(userId);
   }
 }
 

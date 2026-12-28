@@ -512,12 +512,14 @@ class FakePhotoService implements PhotoService {
   Uint8List? photo;
   AppFailure? failure;
   final picked = <PhotoSource>[];
+  final crops = <PhotoCrop>[];
 
   void reset() {
     photo = testPhoto;
     failure = null;
     hasCamera = true;
     picked.clear();
+    crops.clear();
   }
 
   @override
@@ -528,6 +530,12 @@ class FakePhotoService implements PhotoService {
     picked.add(source);
     if (failure case final problem?) throw problem;
     return photo;
+  }
+
+  @override
+  Future<Uint8List> crop(PhotoCrop crop) async {
+    crops.add(crop);
+    return crop.photo;
   }
 }
 

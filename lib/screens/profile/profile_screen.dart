@@ -85,6 +85,7 @@ class _ProfileScreenState extends State<ProfileScreen> {
                   padding: const EdgeInsets.fromLTRB(20, 4, 20, 16),
                   children: [
                     ProfileHeaderCard(
+                      userId: _userId,
                       name: _name,
                       email: _email,
                       roleLabel: widget.roleLabel,

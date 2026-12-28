@@ -341,7 +341,7 @@ void main() {
     await tester.tap(find.byTooltip('Menüyü aç'));
     await tester.pumpAndSettle();
     expect(find.text('Acil Toplanma Alanları'), findsOneWidget);
-    expect(find.text('Cenaze, Defin & Vefat Hizmeti'), findsOneWidget);
+    expect(find.text('Cenaze Hizmetleri'), findsOneWidget);
     await tester.binding.handlePopRoute();
     await tester.pumpAndSettle();
     await tester.tap(find.byIcon(Icons.add_rounded));

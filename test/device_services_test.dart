@@ -43,6 +43,46 @@ void main() {
     test('Fotoğraf olmayan dosya kabul edilmez', () {
       expect(compressPhoto(Uint8List.fromList([1, 2, 3, 4])), isNull);
       expect(compressPhoto(Uint8List(0)), isNull);
+      expect(photoSizeOf(Uint8List.fromList([1, 2, 3, 4])), isNull);
+    });
+
+    test('Profil fotoğrafı seçilen kareden kesilir ve küçülür', () {
+      // Sol yarısı kırmızı, sağ yarısı mavi.
+      final source = img.Image(width: 1200, height: 800)
+        ..clear(img.ColorRgb8(220, 0, 0));
+      img.fillRect(
+        source,
+        x1: 600,
+        y1: 0,
+        x2: 1199,
+        y2: 799,
+        color: img.ColorRgb8(0, 0, 220),
+      );
+      final photo = img.encodeJpg(source);
+      expect(photoSizeOf(photo), (width: 1200, height: 800));
+
+      final square = img.decodeJpg(
+        cropPhoto((photo: photo, left: 620, top: 100, side: 560))!,
+      )!;
+      expect((square.width, square.height), (512, 512));
+      expect(square.getPixel(5, 256).b, greaterThan(180));
+      expect(square.getPixel(5, 256).r, lessThan(60));
+
+      // Yuvarlama yüzünden sınırı aşan kare fotoğrafın içine çekilir.
+      final edge = img.decodeJpg(
+        cropPhoto((photo: photo, left: 401, top: 1, side: 801))!,
+      )!;
+      expect((edge.width, edge.height), (512, 512));
+    });
+
+    test('Çok ayrıntılı profil fotoğrafı kuralların sınırını aşmaz', () {
+      final bytes = cropPhoto((
+        photo: img.encodeJpg(noise(1000, 1000), quality: 95),
+        left: 0,
+        top: 0,
+        side: 1000,
+      ))!;
+      expect(bytes.length, lessThanOrEqualTo(200 * 1024));
     });
   });
 

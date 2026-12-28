@@ -119,6 +119,8 @@ class SessionStore extends ChangeNotifier {
     }
     ProfileStore.instance.load(uid, profile.details);
     CityStoryStore.instance.connect(uid, profile.seenStories);
+    // Giriş beklemesin; fotoğraf gelene kadar baş harf görünür.
+    unawaited(ProfileStore.instance.loadPhoto(uid));
     signIn(profile.user);
     OperationsStore.instance.connect(profile.user);
     CitizenFeedStore.instance.connect(profile.user);
@@ -171,6 +173,7 @@ class SessionStore extends ChangeNotifier {
         _user != null || AuthService.instance.currentUserId != null;
     _user = null;
     CityStoryStore.instance.reset();
+    ProfileStore.instance.forgetPhoto();
     notifyListeners();
     if (wasSignedIn) {
       // Canlı izlemeler oturumdan önce kapanır; yetki hatası oluşmaz.

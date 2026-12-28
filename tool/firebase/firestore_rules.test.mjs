@@ -264,6 +264,46 @@ function advance(uid, status, type, { report = {}, log = {}, afterPhoto = false,
   return batch.commit();
 }
 
+describe('profile_photos koleksiyonu', () => {
+  const profilePhoto = (overrides = {}) => ({
+    contentType: 'image/jpeg', data: Bytes.fromUint8Array(new Uint8Array(1024)),
+    updatedAt: serverTimestamp(), ...overrides,
+  });
+  const photoOf = (uid, owner = uid) => doc(signedIn(uid), `profile_photos/${owner}`);
+
+  test('herkes kendi fotoğrafını ekler, görür, değiştirir ve kaldırır', async () => {
+    for (const uid of ['ayse', 'zeynep', 'emre', 'selin', 'admin']) {
+      await assertSucceeds(getDoc(photoOf(uid)));
+      await assertSucceeds(setDoc(photoOf(uid), profilePhoto()));
+      await assertSucceeds(setDoc(photoOf(uid), profilePhoto({ data: Bytes.fromUint8Array(new Uint8Array(2048)) })));
+      await assertSucceeds(getDoc(photoOf(uid)));
+      await assertSucceeds(deleteDoc(photoOf(uid)));
+    }
+  });
+
+  test('başkasının fotoğrafı görülemez, değiştirilemez ve kaldırılamaz', async () => {
+    await assertSucceeds(setDoc(photoOf('ayse'), profilePhoto()));
+    for (const uid of ['can', 'zeynep', 'admin']) {
+      await assertFails(getDoc(photoOf(uid, 'ayse')));
+      await assertFails(getDocs(collection(signedIn(uid), 'profile_photos')));
+      await assertFails(setDoc(photoOf(uid, 'ayse'), profilePhoto()));
+      await assertFails(deleteDoc(photoOf(uid, 'ayse')));
+    }
+    const guest = env.unauthenticatedContext().firestore();
+    await assertFails(getDoc(doc(guest, 'profile_photos/ayse')));
+    await assertFails(setDoc(doc(guest, 'profile_photos/ayse'), profilePhoto()));
+  });
+
+  test('büyük, başka türde ya da fazladan alanlı fotoğraf ve pasif hesap kabul edilmez', async () => {
+    await assertFails(setDoc(photoOf('ayse'), profilePhoto({ data: Bytes.fromUint8Array(new Uint8Array(201 * 1024)) })));
+    await assertFails(setDoc(photoOf('ayse'), profilePhoto({ data: 'metin' })));
+    await assertFails(setDoc(photoOf('ayse'), profilePhoto({ contentType: 'image/png' })));
+    await assertFails(setDoc(photoOf('ayse'), profilePhoto({ updatedAt: new Date(0) })));
+    await assertFails(setDoc(photoOf('ayse'), profilePhoto({ ad: 'Ayşe' })));
+    await assertFails(setDoc(photoOf('pasif'), profilePhoto()));
+  });
+});
+
 describe('reports koleksiyonu', () => {
   test('misafir haritadaki bildirimleri ve fotoğrafı görür, bildirim gönderemez', async () => {
     await existingReport();

@@ -243,7 +243,7 @@ class PrivacyPermissionsScreen extends StatelessWidget {
               SettingsTile(
                 icon: Icons.camera_alt_outlined,
                 title: 'Kamera',
-                subtitle: 'Arıza bildirimlerinize fotoğraf eklemek için.',
+                subtitle: 'Arıza bildirimi ve profil fotoğrafı eklemek için.',
                 trailing: settingsIcon,
                 onTap: () => _permissionInfo(context, 'Kamera'),
               ),

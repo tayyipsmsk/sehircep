@@ -22,6 +22,7 @@ import 'package:sehircep/screens/citizen/my_requests_screen.dart';
 import 'package:sehircep/screens/citizen/notifications_screen.dart';
 import 'package:sehircep/core/auth_gate.dart';
 import 'package:sehircep/core/date_texts.dart';
+import 'package:sehircep/widgets/app_surfaces.dart';
 import 'package:sehircep/widgets/now_builder.dart';
 import 'package:sehircep/widgets/smart_city_logo.dart';
 import 'package:sehircep/widgets/user_avatar.dart';
@@ -73,11 +74,11 @@ class _CitizenHomeScreenState extends State<CitizenHomeScreen> {
 
   void _openFeature(String name) {
     switch (name) {
-      case 'Cenaze, Defin & Vefat Hizmeti':
+      case _funeralTitle:
         _openFuneralServices();
       case 'Ulaşım & Akıllı Durak':
         _openTransport();
-      case 'Gelişmeler & Etkinlikler':
+      case newsTitle:
         _openAllNews();
       case pharmaciesTitle:
         _open(const PharmaciesScreen());
@@ -356,6 +357,7 @@ class _CitizenHomeScreenState extends State<CitizenHomeScreen> {
                                 : UserAvatar(
                                     initials: initialsOf(user.name),
                                     role: user.role,
+                                    userId: user.id,
                                   ),
                           ),
                         ],
@@ -507,83 +509,173 @@ class _CitizenHomeScreenState extends State<CitizenHomeScreen> {
   }
 }
 
+/// Sol menüde Cenaze Hizmetleri sayfasının adı.
+const _funeralTitle = 'Cenaze Hizmetleri';
+
+/// Vatandaşın sol menüsü. Üstte ihtiyaç anında açılan hizmetler, altta şehri
+/// tanıtan bölümler durur. Her madde, açtığı sayfayla aynı adı taşır.
 class _CitizenDrawer extends StatelessWidget {
   const _CitizenDrawer({required this.user, required this.onFeature});
   final AppUser? user;
   final ValueChanged<String> onFeature;
 
+  static const _groups = <(String, List<(IconData, String)>)>[
+    (
+      'Hizmetler',
+      [
+        (Icons.directions_bus_outlined, 'Ulaşım & Akıllı Durak'),
+        (Icons.medication_outlined, pharmaciesTitle),
+        (Icons.location_on_outlined, 'Acil Toplanma Alanları'),
+        (Icons.spa_outlined, _funeralTitle),
+      ],
+    ),
+    (
+      'Şehir Yaşamı',
+      [
+        (Icons.campaign_outlined, newsTitle),
+        (Icons.map_outlined, guideTitle),
+        (Icons.photo_camera_outlined, discoverTitle),
+        (Icons.apartment_rounded, facilitiesTitle),
+      ],
+    ),
+  ];
+
   @override
-  Widget build(BuildContext context) {
-    final items = <(IconData, String)>[
-      (Icons.medication_outlined, pharmaciesTitle),
-      (Icons.location_on_outlined, 'Acil Toplanma Alanları'),
-      (Icons.spa_outlined, 'Cenaze, Defin & Vefat Hizmeti'),
-      (Icons.directions_bus_outlined, 'Ulaşım & Akıllı Durak'),
-      (Icons.campaign_outlined, 'Gelişmeler & Etkinlikler'),
-      (Icons.photo_camera_outlined, discoverTitle),
-      (Icons.map_outlined, guideTitle),
-      (Icons.apartment_rounded, facilitiesTitle),
-    ];
-    return Drawer(
-      backgroundColor: Colors.white,
-      child: SafeArea(
-        child: Column(
-          children: [
-            ListTile(
-              contentPadding: const EdgeInsets.fromLTRB(20, 16, 12, 12),
-              leading: user == null
-                  ? const CircleAvatar(
-                      radius: 25,
-                      backgroundColor: _teal,
-                      foregroundColor: Colors.white,
-                      child: Icon(Icons.person_outline_rounded),
-                    )
-                  : UserAvatar(
-                      initials: initialsOf(user!.name),
-                      role: user!.role,
-                      radius: 25,
-                    ),
-              title: Text(
-                user?.name ?? 'Misafir',
-                style: const TextStyle(fontWeight: FontWeight.w800),
-              ),
-              subtitle: Text(
-                user == null
-                    ? 'Tüm hizmetler için giriş yapın'
-                    : 'Vatandaş Hesabı',
+  Widget build(BuildContext context) => Drawer(
+    backgroundColor: Colors.white,
+    child: SafeArea(
+      child: Column(
+        children: [
+          ListTile(
+            contentPadding: const EdgeInsets.fromLTRB(20, 14, 12, 10),
+            leading: user == null
+                ? const CircleAvatar(
+                    radius: 25,
+                    backgroundColor: _teal,
+                    foregroundColor: Colors.white,
+                    child: Icon(Icons.person_outline_rounded),
+                  )
+                : UserAvatar(
+                    initials: initialsOf(user!.name),
+                    role: user!.role,
+                    userId: user!.id,
+                    radius: 25,
+                  ),
+            title: Text(
+              user?.name ?? 'Misafir',
+              maxLines: 1,
+              overflow: TextOverflow.ellipsis,
+              style: const TextStyle(
+                color: AppBrand.ink,
+                fontSize: 17,
+                fontWeight: FontWeight.w800,
               ),
             ),
-            const Divider(indent: 20, endIndent: 20),
-            Expanded(
-              child: ListView(
-                padding: EdgeInsets.zero,
-                children: [
+            subtitle: Text(
+              user == null
+                  ? 'Tüm hizmetler için giriş yapın'
+                  : 'Vatandaş Hesabı',
+              style: const TextStyle(color: AppBrand.muted, fontSize: 13),
+            ),
+          ),
+          const _DrawerDivider(),
+          Expanded(
+            child: ListView(
+              padding: const EdgeInsets.only(bottom: 8),
+              children: [
+                for (final (index, (title, items)) in _groups.indexed) ...[
+                  if (index > 0) const SizedBox(height: 6),
+                  _DrawerGroupLabel(title),
                   for (final (icon, label) in items)
-                    ListTile(
-                      leading: Icon(icon, color: _teal),
-                      title: Text(label),
+                    _DrawerItem(
+                      icon: icon,
+                      label: label,
                       onTap: () {
                         Navigator.pop(context);
                         onFeature(label);
                       },
                     ),
                 ],
-              ),
+              ],
             ),
-            const Divider(indent: 20, endIndent: 20),
-            ListTile(
-              leading: Icon(
-                user == null ? Icons.login_rounded : Icons.logout_rounded,
-                color: _teal,
-              ),
-              title: Text(user == null ? 'Giriş Yap / Kayıt Ol' : 'Çıkış Yap'),
+          ),
+          const _DrawerDivider(),
+          Padding(
+            padding: const EdgeInsets.symmetric(vertical: 6),
+            child: _DrawerItem(
+              icon: user == null ? Icons.login_rounded : Icons.logout_rounded,
+              label: user == null ? 'Giriş Yap / Kayıt Ol' : 'Çıkış Yap',
               onTap: () => returnToLogin(context),
             ),
-          ],
+          ),
+        ],
+      ),
+    ),
+  );
+}
+
+class _DrawerDivider extends StatelessWidget {
+  const _DrawerDivider();
+  @override
+  Widget build(BuildContext context) => const Divider(
+    height: 1,
+    thickness: 1,
+    indent: 20,
+    endIndent: 20,
+    color: AppBrand.cardBorder,
+  );
+}
+
+/// Menüdeki grubun küçük başlığı, ör. "Hizmetler".
+class _DrawerGroupLabel extends StatelessWidget {
+  const _DrawerGroupLabel(this.title);
+  final String title;
+  @override
+  Widget build(BuildContext context) => Semantics(
+    header: true,
+    child: Padding(
+      padding: const EdgeInsets.fromLTRB(20, 14, 20, 4),
+      child: Text(
+        title,
+        style: const TextStyle(
+          color: AppBrand.muted,
+          fontSize: 13,
+          fontWeight: FontWeight.w700,
+          letterSpacing: .2,
         ),
       ),
-    );
-  }
+    ),
+  );
+}
+
+/// Menü satırı; simgesi Profil ve Hesabım sayfalarındaki satırlarla aynıdır.
+class _DrawerItem extends StatelessWidget {
+  const _DrawerItem({
+    required this.icon,
+    required this.label,
+    required this.onTap,
+  });
+  final IconData icon;
+  final String label;
+  final VoidCallback onTap;
+  @override
+  Widget build(BuildContext context) => ListTile(
+    contentPadding: const EdgeInsets.symmetric(horizontal: 20),
+    minTileHeight: 50,
+    minVerticalPadding: 5,
+    horizontalTitleGap: 14,
+    leading: TintedIcon(icon, size: 38),
+    title: Text(
+      label,
+      style: const TextStyle(
+        color: AppBrand.ink,
+        fontSize: 15,
+        fontWeight: FontWeight.w600,
+        letterSpacing: 0,
+      ),
+    ),
+    onTap: onTap,
+  );
 }
 
 /// Bölüm başlığı ve bölümün tamamını açan "Tümü" düğmesi.

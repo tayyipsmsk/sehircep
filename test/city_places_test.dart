@@ -5,6 +5,9 @@ import 'package:sehircep/repositories/city_content_repository.dart';
 import 'package:sehircep/screens/citizen/citizen_home.dart';
 import 'package:sehircep/screens/citizen/city_guide_screen.dart';
 import 'package:sehircep/screens/citizen/city_places_screen.dart';
+import 'package:sehircep/screens/citizen/news_screen.dart' show newsTitle;
+import 'package:sehircep/screens/citizen/pharmacies_screen.dart'
+    show pharmaciesTitle;
 import 'package:sehircep/screens/citizen/place_detail_screen.dart';
 
 import 'support/fake_backend.dart';
@@ -48,7 +51,7 @@ void main() {
     }
   });
 
-  testWidgets('Menüdeki her madde kendi sayfasını açar', (tester) async {
+  testWidgets('Menüdeki her madde aynı adlı sayfayı açar', (tester) async {
     Finder items() => find.descendant(
       of: find.descendant(
         of: find.byType(Drawer),
@@ -66,14 +69,69 @@ void main() {
     final count = tester.widgetList(items()).length;
     expect(count, 8);
     expect(find.text('Sosyal Yardım & Başvuru'), findsNothing);
+    String labelAt(int index) =>
+        (tester.widget<ListTile>(items().at(index)).title! as Text).data!;
+    expect(
+      [for (var index = 0; index < count; index++) labelAt(index)],
+      [
+        'Ulaşım & Akıllı Durak',
+        pharmaciesTitle,
+        'Acil Toplanma Alanları',
+        'Cenaze Hizmetleri',
+        newsTitle,
+        guideTitle,
+        discoverTitle,
+        facilitiesTitle,
+      ],
+    );
+    // Grup başlıkları kendi maddelerinin hemen üstündedir.
+    for (final (group, first) in [('Hizmetler', 0), ('Şehir Yaşamı', 4)]) {
+      final heading = tester.getRect(find.text(group));
+      expect(
+        heading.bottom,
+        lessThan(tester.getRect(items().at(first)).top + 1),
+      );
+      if (first > 0) {
+        expect(
+          heading.top,
+          greaterThan(tester.getRect(items().at(first - 1)).bottom),
+        );
+      }
+    }
     for (var index = 0; index < count; index++) {
       if (index > 0) await openMenu();
-      final label = tester.widget<ListTile>(items().at(index)).title;
+      final label = labelAt(index);
       await tester.ensureVisible(items().at(index));
       await tester.tap(items().at(index));
       await tester.pumpAndSettle();
-      expect(find.byType(CitizenHomeScreen), findsNothing, reason: '$label');
+      expect(find.byType(CitizenHomeScreen), findsNothing, reason: label);
+      expect(find.widgetWithText(AppBar, label), findsOneWidget, reason: label);
     }
+  });
+
+  testWidgets('Menü küçük telefonda ve büyük yazıda taşmaz, kaydırılır', (
+    tester,
+  ) async {
+    await show(
+      tester,
+      const CitizenHomeScreen(),
+      size: const Size(320, 568),
+      textScale: 1.6,
+    );
+    await tester.tap(find.byTooltip('Menüyü aç'));
+    await tester.pumpAndSettle();
+    expect(tester.takeException(), isNull);
+    expect(find.text('Giriş Yap / Kayıt Ol').hitTestable(), findsOneWidget);
+    await tester.scrollUntilVisible(
+      find.text(facilitiesTitle),
+      100,
+      scrollable: find.descendant(
+        of: find.byType(Drawer),
+        matching: find.byType(Scrollable),
+      ),
+    );
+    await tester.pumpAndSettle();
+    expect(find.text(facilitiesTitle).hitTestable(), findsOneWidget);
   });
 
   testWidgets('Keşfet yalnızca görülecek yerleri, türe göre gösterir', (

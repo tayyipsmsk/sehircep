@@ -89,7 +89,7 @@ void main() {
     tester,
   ) async {
     await show(tester, const CitizenHomeScreen());
-    await openMenu(tester, 'Gelişmeler & Etkinlikler');
+    await openMenu(tester, 'Şehirdeki Gelişmeler');
     expect(find.byType(NewsScreen), findsOneWidget);
     await tester.pageBack();
     await tester.pumpAndSettle();

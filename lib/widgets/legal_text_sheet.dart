@@ -9,7 +9,8 @@ enum LegalText {
         'ŞehirCep uygulamasını kullanan vatandaşların kişisel verilerinin '
         'işlenmesine ilişkin bilgilendirme amacıyla hazırlanmıştır.',
     'İşlenen veriler: ad soyad, e-posta adresi, telefon numarası, bildirim '
-        'sırasında paylaştığınız fotoğraf ve konum bilgileri.',
+        'sırasında paylaştığınız fotoğraf ve konum bilgileri, eklerseniz '
+        'yalnızca sizin gördüğünüz profil fotoğrafınız.',
     'İşleme amacı: başvurularınızın ilgili belediye birimine iletilmesi, '
         'sürecin takibi ve size bilgilendirme yapılmasıdır. Verileriniz bu '
         'amaçlar dışında kullanılmaz ve üçüncü kişilerle paylaşılmaz.',
@@ -22,8 +23,8 @@ enum LegalText {
     'Bildirimlerde gerçeğe aykırı, yanıltıcı veya başkalarının haklarını '
         'ihlal eden içerik paylaşılmamalıdır. Bu tür bildirimler kapatılabilir '
         've hesap askıya alınabilir.',
-    'Paylaştığınız fotoğraflarda kişilerin yüzleri ve araç plakaları gibi '
-        'kişisel bilgilerin görünmemesine özen gösterin.',
+    'Bildirimlere eklediğiniz fotoğraflarda kişilerin yüzleri ve araç '
+        'plakaları gibi kişisel bilgilerin görünmemesine özen gösterin.',
     'Acil durumlarda uygulama yerine 112 Acil Çağrı Merkezi’ni arayın.',
   ]);
 
