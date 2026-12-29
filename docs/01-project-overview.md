@@ -1,88 +1,80 @@
 # 01 – Proje Genel Bakış
 
-## 1. Proje Adı
-**ŞehirCep** – Akıllı Şehir ve Belediye Hizmetleri Mobil Uygulaması
+| | |
+|---|---|
+| **Proje** | ŞehirCep – Akıllı Şehir ve Belediye Hizmetleri Mobil Uygulaması |
+| **Tür** | Bitirme projesi |
+| **Platform** | Android ve iOS |
+| **Teknoloji** | Flutter, Firebase Authentication, Cloud Firestore |
+| **Yöntem** | PDD (Prompt Driven Development) |
 
-## 2. Amaç
-Vatandaşlar ile belediye arasındaki iletişimi tek bir mobil uygulamada toplamak. Vatandaş, şehirde gördüğü altyapı ve çevre sorunlarını fotoğraf ve konumla bildirir. Belediye bu bildirimleri ilgili saha ekibine yönlendirir. Çözüm süreci uçtan uca, şeffaf biçimde takip edilir.
+## 1. Amaç
 
-## 3. Problem
-- Vatandaşlar arıza ve şikâyetlerini iletmek için farklı kanallar (telefon, web formu, beyaz masa) kullanmak zorunda kalıyor.
+Vatandaş ile belediye arasındaki iletişimi tek bir mobil uygulamada toplamak. Vatandaş, şehirde gördüğü altyapı ve çevre sorunlarını fotoğraf ve konumla bildirir. Bildirim sorumlu birime düşer, birim işi saha ekibine verir ve çözüm süreci uçtan uca izlenir.
+
+## 2. Problem
+
+- Vatandaş arıza ve şikâyetlerini farklı kanallardan (telefon, web formu, beyaz masa) iletmek zorunda kalıyor.
 - Bildirimin hangi aşamada olduğu vatandaşa görünmüyor.
 - Aynı soruna dair mükerrer bildirimler birikiyor.
-- Belediye tarafında talepleri ekiplere atama ve takip etme süreci dağınık.
+- Belediye tarafında talebi ekibe atama ve izleme süreci dağınık.
+- Ulaşım, nöbetçi eczane, kesinti gibi günlük bilgiler ayrı ayrı yerlerde aranıyor.
 
-## 4. Çözüm Yaklaşımı
-- **Arıza bildirimi:** Fotoğraf, GPS konumu ve kategori ile hızlı bildirim. Yakındaki (yaklaşık 40 m) aynı sorunlar için yeni kayıt yerine mevcut bildirimi destekleme (upvote).
-- **Vefat bildirimi:** Ailenin bildirimi onay beklemeden vefat ilanı olarak yayımlanır; eş dost cenaze namazının saatini ve yerini görür. Program henüz belli değilse vatandaş sonradan ekler, defin sonrası mezar yerini haritada işaretler. Nakil aracı, taziye çadırı, masa ve sandalye telefonla istenir.
-- **Görev yönetimi:** Yönetici talepleri saha ekiplerine atar. Saha ekibi işi yürütür ve kanıt fotoğrafı ekler. Yönetici kalite kontrolünden sonra talebi kapatır.
-- **Bilgilendirme modülleri:** Duyurular, planlı kesintiler, nöbetçi eczaneler, acil toplanma alanları ve ulaşım bilgileri.
+## 3. Çözüm
 
-## 5. Kullanıcı Rolleri
-
-| Rol | Temel Yetkiler |
+| Problem | ŞehirCep'in çözümü |
 |---|---|
-| **Vatandaş** | Kayıt olma ve giriş, talep oluşturma, kendi taleplerini görme, bildirim destekleme, duyuruları görüntüleme, profil yönetimi |
-| **Yönetici** | Tüm talepleri görme, talepleri saha ekiplerine atama, durum güncelleme, kalite kontrol ve kapatma, duyuru/haber yönetimi, personel ve rol yönetimi, istatistikleri görüntüleme |
-| **Saha Ekibi** | Kendisine atanan görevleri görme, görev durumunu güncelleme, not ve kanıt fotoğrafı ekleme |
+| Dağınık başvuru kanalları | Fotoğraf, konum ve kategoriyle üç adımda bildirim |
+| Görünmeyen süreç | Her aşamada güncellenen süreç takibi ve uygulama içi bildirim |
+| Mükerrer kayıt | 150 metre içindeki aynı kategoriden açık bildirimi gösterip desteklemeyi önerme |
+| Dağınık iş takibi | Her role ayrı panel, atama ve onay akışı, değiştirilemeyen işlem geçmişi |
+| Ayrı yerlerdeki bilgiler | Ulaşım, eczane, kesinti, haber ve kent rehberi tek uygulamada |
 
-> Rol listesi ve detaylı yetki matrisi `06-authentication-authorization.md` dosyasında tanımlanacaktır.
+## 4. Kullanıcı Rolleri
 
-## 6. Modüller
+| Rol | Sorumluluk |
+|---|---|
+| **Vatandaş** | Arıza bildirir, bildirimleri destekler, kayıtlarını izler, vefat ilanı yayımlar, ulaşım kartını ve profilini yönetir |
+| **Birim Yöneticisi** | Kendi biriminin taleplerini ekibe atar, biten işi onaylar ya da düzeltme notuyla geri gönderir |
+| **Saha Ekibi** | Ekibine atanan görevi başlatır, not ve isteğe bağlı fotoğrafla onaya gönderir |
+| **Sistem Yöneticisi** | Kullanıcı, rol, yetki ve birimleri yönetir; tüm talepleri görür, atar ve onaylar; yanlış ya da uygunsuz vefat ilanını kaldırır |
+| **Gözlemci** | Tüm talepleri, raporları ve istatistikleri yalnızca görüntüler |
+
+- **Misafir** bir rol değildir; giriş yapmadan herkese açık bilgileri görür.
+- Kayıt ekranından yalnızca Vatandaş hesabı açılır. Personel hesabını Sistem Yöneticisi oluşturur.
+
+Yetkilerin tamamı [06 – Kimlik ve Yetki](06-authentication-authorization.md) belgesindedir.
+
+## 5. Modüller
 
 | # | Modül | Kapsam |
 |---|---|---|
-| 1 | Kimlik Doğrulama | Kayıt, giriş, çıkış, oturum yönetimi |
-| 2 | Arıza ve Talep Bildirimi | Kategori seçimi, fotoğraf, konum, açıklama, destekleme |
-| 3 | Talep Takibi | Taleplerim listesi, detay, durum zaman çizelgesi |
-| 4 | Saha Görev Yönetimi | Atama, görev listesi, durum güncelleme, kanıt yükleme |
-| 5 | Kalite Kontrol | Tamamlanan işlerin yönetici onayı |
-| 6 | Cenaze ve Defin Hizmetleri | Vefat bildirimi, cenaze programı, vefat ilanları, mezar yeri sorgulama, Cenaze Hizmetleri Hattı |
-| 7 | Duyurular ve Kesintiler | Haber, planlı su/elektrik/yol kesintileri |
-| 8 | Bildirimler | Talep durum değişikliği ve duyuru bildirimleri |
-| 9 | Ulaşım | Hatlar, duraklar, ulaşım kartı |
-| 10 | Kent Bilgi | Nöbetçi eczaneler, acil toplanma alanları |
-| 11 | Profil ve Ayarlar | Kullanıcı bilgileri, tercihler |
-| 12 | Yönetim Paneli | Dashboard, istatistikler, personel ve rol yönetimi |
+| 1 | Kimlik doğrulama | Kayıt, giriş, çıkış, şifre sıfırlama, misafir girişi |
+| 2 | Arıza bildirimi | Fotoğraf, konum, kategori, açıklama, benzer bildirim uyarısı |
+| 3 | Harita ve talep takibi | Bildirim haritası, destekleme, İşlemlerim, süreç adımları |
+| 4 | Talep yönetimi | Atama, onay, geri gönderme, işlem geçmişi |
+| 5 | Saha görevleri | Görev listesi, görevi başlatma, onaya gönderme |
+| 6 | Cenaze hizmetleri | Vefat bildirimi, cenaze programı, Cenaze Duyuruları, mezar yeri sorgulama, Cenaze Hizmetleri Hattı |
+| 7 | Ulaşım | Hatlar, duraklar, varış süreleri, ulaşım kartı |
+| 8 | Eczaneler | Gündüz açık olanlar ve nöbetçiler, arama, uzaklık, yol tarifi |
+| 9 | Şehir bilgileri | Durumlar, Şehirdeki Gelişmeler, Kent Rehberi, Şehrimizi Keşfet, Tesisler, acil toplanma alanları, hava durumu ve kurlar |
+| 10 | Bildirimler | Talepteki gelişmeler için uygulama içi bildirimler |
+| 11 | Profil ve ayarlar | Kişisel bilgiler, profil fotoğrafı, şifre, bildirim tercihleri, yardım |
+| 12 | Yönetim ve raporlar | Kullanıcı, rol, yetki ve birim yönetimi; Gözlemci raporları |
 
-## 7. Talep Kategorileri
+## 6. Kapsam Sınırları
 
-**A. Saha ve Altyapı Arıza Bildirimleri** (haritada görünür, destek alabilir)
-- Yol, Kaldırım ve Ulaşım: yol çukuru, kırık kaldırım, bozuk engelli rampası, devrilmiş trafik levhası
-- Aydınlatma ve Elektrik: yanmayan sokak lambası, açık elektrik/sigorta panosu
-- Çevre ve Temizlik: taşmış çöp konteyneri, kaçak moloz/atık dökümü, ilaçlama talebi
-- Su ve Kanalizasyon: kırık/açık rögar kapağı, patlak su borusu, tıkalı yağmur mazgalı
-- Park ve Yeşil Alan: kırık bank/oyun grubu, devrilme tehlikesi olan ağaç dalı
-- Sokak Hayvanları: yaralı/hasta hayvan ihbarı, besleme odağı veya kulübe talebi
+- **Ödeme:** Ulaşım kartına yükleme deneme amaçlıdır; gerçek ödeme alınmaz.
+- **Şehir içeriği:** Haber, durum, eczane, durak ve yer bilgileri uygulamada yalnızca okunur, Firebase konsolundan yönetilir.
+- **Otobüs konumları:** Araç takip cihazından değil, sefer saatlerinden hesaplanır.
+- **Bildirimler:** Uygulama içindedir.
+- **Örnek veri:** Durak, mezarlık ve gezilecek yer konumları Ankara'dandır. Hatlar, sefer saatleri, eczaneler, haberler ve hazır mezar kayıtları örnektir.
 
-**B. Vefat Bildirimleri** (herkese açık vefat ilanı, haritada görünmez)
-- İlanda bildirenin adı ve telefonu yer almaz; programı ve mezar yerini yalnızca bildiren vatandaş ekler
-- Yanlış ya da uygunsuz ilanı Sistem Yöneticisi de kaldırabilir
+## 7. Terimler
 
-## 8. Talep Yaşam Döngüsü
-
-```
-Alındı → Atandı → İşlemde → Onay Bekliyor → Tamamlandı
-                                  ↘ (reddedilirse) İşlemde
-```
-
-## 9. Teknik Çerçeve
-- **Mobil:** Flutter (Dart), Android ve iOS
-- **Backend:** Firebase (Authentication, Cloud Firestore, Storage, Cloud Messaging)
-- **Güvenlik:** Rol tabanlı erişim, uygulama tarafında ekran/menü kontrolü ve Firestore Security Rules ile backend tarafında zorunlu yetkilendirme
-- **Geliştirme yöntemi:** PDD (Prompt Driven Development)
-
-## 10. Proje Gereksinimleriyle Eşleşme
-
-| Gereksinim | Karşılandığı yer |
+| Terim | Anlamı |
 |---|---|
-| En az 15 tablo/koleksiyon | `04-database-design.md` |
-| En az 15 ekran | `05-ui-ux-guidelines.md` |
-| Online backend | Firebase |
-| Authentication ve Authorization | `06-authentication-authorization.md` |
-| Çoklu rol | Vatandaş, Yönetici, Saha Ekibi |
-| Android/iOS | Flutter |
-| PDD dokümantasyonu | `docs/` klasörü |
-
-## 11. Mevcut Durum
-Uygulamanın arayüz prototipi tamamlanmıştır. Vatandaş, yönetici ve saha ekibi akışları demo verilerle çalışmaktadır. Sonraki aşamada PDD dokümanları tamamlanacak ve Firebase entegrasyonu yapılacaktır.
+| Bildirim / talep | Vatandaşın gönderdiği arıza kaydı; personel ekranlarında "talep" ya da "görev" olarak görünür |
+| Birim | Talepten sorumlu belediye müdürlüğü; saha ekibi de birimin adını taşır |
+| Durum | Ana sayfadaki halkalarda yayımlanan kısa süreli bilgi |
+| İlan | Vefat bildiriminin herkese açık hâli; Cenaze Duyuruları'nda listelenir |
