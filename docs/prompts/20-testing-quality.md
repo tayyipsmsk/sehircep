@@ -1,6 +1,6 @@
 # 20 – Test ve Kalite
 
-**Amaç:** Kabul kriterlerinin tamamını internete ve Firebase'e bağlanmadan doğrulayan testleri ve teslim öncesi kalite adımlarını tanımlamak.
+**Amaç:** Kabul kriterlerinin tamamını internete ve Firebase'e bağlanmadan doğrulayan testleri ve kalite kapısını tanımlamak.
 
 **Bağlam:** Bütün kümeler. Her kümenin sonunda o kümeye ait test senaryolarının adları listelidir; testler kümeyle birlikte yazılır.
 
@@ -54,7 +54,7 @@ P-4.7'deki testleri Firebase öykünücüsünde çalıştır (firebase.json: aut
 npx firebase-tools@14 emulators:exec --only firestore "npm --prefix tool/firebase run test:rules"
 ```
 
-### P-20.4 – Teslim öncesi kalite adımları
+### P-20.4 – Kalite kapısı
 
 ```text
 Her değişiklikten sonra sırayla:

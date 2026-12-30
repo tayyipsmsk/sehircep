@@ -129,4 +129,4 @@ function validApproval() {
 
 ## 8. Testler
 
-`tool/firebase/firestore_rules.test.mjs` içindeki 76 test, izin verilen ve reddedilmesi gereken erişimleri yerel Firestore öykünücüsünde dener. Uygulama tarafındaki yetkiler `test/access_control_test.dart`, giriş ve kayıt akışı `test/auth_flow_test.dart` ile sınanır.
+`tool/firebase/firestore_rules.test.mjs` içindeki testler, izin verilen ve reddedilmesi gereken erişimleri yerel Firestore öykünücüsünde dener. Uygulama tarafındaki yetkiler `test/access_control_test.dart`, giriş ve kayıt akışı `test/auth_flow_test.dart` ile sınanır.

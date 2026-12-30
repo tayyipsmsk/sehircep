@@ -3,7 +3,7 @@
 | | |
 |---|---|
 | **Proje** | ŞehirCep – Akıllı Şehir ve Belediye Hizmetleri Mobil Uygulaması |
-| **Tür** | Bitirme projesi |
+| **Alan** | Akıllı şehir ve belediye hizmetleri |
 | **Platform** | Android ve iOS |
 | **Teknoloji** | Flutter, Firebase Authentication, Cloud Firestore |
 | **Yöntem** | PDD (Prompt Driven Development) |

@@ -9,11 +9,11 @@ Bu klasör, ŞehirCep'in **Prompt Driven Development (PDD)** yaklaşımındaki g
 | [01 – Proje Genel Bakış](01-project-overview.md) | Amaç, problem, çözüm, roller, modüller ve kapsam |
 | [02 – Fonksiyonel Gereksinimler](02-functional-requirements.md) | Numaralı gereksinimler, iş kuralları ve doğrulamalar |
 | [03 – Teknik Mimari](03-technical-architecture.md) | Katmanlar, klasör yapısı, veri akışı, hata yönetimi, testler |
-| [04 – Veritabanı Tasarımı](04-database-design.md) | 23 koleksiyon, alanlar, ilişkiler ve veri bütünlüğü |
+| [04 – Veritabanı Tasarımı](04-database-design.md) | Koleksiyonlar, alanlar, ilişkiler ve veri bütünlüğü |
 | [05 – Arayüz ve Deneyim](05-ui-ux-guidelines.md) | Ekran listesi, navigasyon, ekran durumları, tasarım dili |
 | [06 – Kimlik ve Yetki](06-authentication-authorization.md) | Oturum, yetki matrisi, Security Rules |
-| [Modül Belgeleri](modules/README.md) | 15 modül: veri, ekranlar, iş kuralları, yetki, hata yönetimi, testler |
-| [Promptlar](prompts/README.md) | 20 prompt kümesi, kabul kriterleri, gereksinim–prompt–kod–test tablosu |
+| [Modül Belgeleri](modules/README.md) | Her modülün verisi, ekranları, iş kuralları, yetkileri ve testleri |
+| [Promptlar](prompts/README.md) | Prompt kümeleri, kabul kriterleri ve izlenebilirlik tablosu |
 
 ## Okuma Sırası
 
@@ -47,4 +47,4 @@ flowchart LR
 3. Üretilen kod incelenir ve test edilir.
 4. Mimariyi, veriyi ya da yetkileri etkileyen her değişiklikte ilgili belge de güncellenir.
 
-`images/` klasöründe yalnızca uygulamanın logosu bulunur.
+Uygulama logosu `images/` klasöründedir.

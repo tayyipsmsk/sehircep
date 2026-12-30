@@ -1,6 +1,6 @@
 # Modül Belgeleri
 
-Her belge bir modülün ne yaptığını, hangi veriyi kullandığını ve kurallarını anlatır. Modülü üreten ayrıntılı komutlar [prompt kümelerindedir](../prompts/README.md).
+Her belge bir modülün ne yaptığını, hangi veriyi kullandığını ve kurallarını anlatır. Modülü üreten promptlar [Promptlar](../prompts/README.md) klasöründedir.
 
 ## Modüller
 
@@ -24,7 +24,7 @@ Her belge bir modülün ne yaptığını, hangi veriyi kullandığını ve kural
 
 ## Belge Yapısı
 
-Bütün modül belgeleri aynı on bir başlığı taşır: amaç ve kapsam, veri modelleri, Firestore koleksiyonları, ekranlar, kullanıcı işlemleri ve iş kuralları, backend iletişimi, kimlik doğrulama ve yetki, hata yönetimi ve doğrulama, diğer modüllerle ilişki, test senaryoları, kodlama kuralları.
+Modül belgeleri aynı yapıyı izler: amaç ve kapsam, veri modelleri, Firestore koleksiyonları, ekranlar, kullanıcı işlemleri ve iş kuralları, backend iletişimi, kimlik doğrulama ve yetki, hata yönetimi ve doğrulama, diğer modüllerle ilişki, test senaryoları, kodlama kuralları.
 
 ## Ortak Kurallar
 

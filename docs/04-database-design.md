@@ -1,6 +1,6 @@
 # 04 – Veritabanı Tasarımı
 
-ŞehirCep'in verisi Cloud Firestore'da **23 koleksiyonda** tutulur. Bütün koleksiyonlar kök düzeydedir; ilişkiler belge kimlikleriyle kurulur.
+ŞehirCep'in verisi Cloud Firestore'da 23 koleksiyonda tutulur. Bütün koleksiyonlar kök düzeydedir; ilişkiler belge kimlikleriyle kurulur.
 
 ## 1. Koleksiyonlar
 
