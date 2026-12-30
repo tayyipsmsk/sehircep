@@ -70,7 +70,7 @@ if (remove) {
   batch.set(db.doc(`transit_cards/${demoCardId}`), card);
   for (const { id, ...transaction } of transactions) batch.set(db.doc(`card_transactions/${id}`), transaction);
 }
-for (const { id, ...story } of demoStoryDocuments({ now })) {
+for (const { id, ...story } of demoStoryDocuments({ now, geoPoint })) {
   const ref = db.doc(`city_stories/${id}`);
   if (remove) batch.delete(ref);
   else batch.set(ref, story);

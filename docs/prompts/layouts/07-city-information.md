@@ -27,6 +27,9 @@ davranışı prompt, görünümü bu döküm belirler. Ölçüler mantıksal pik
 CityStoryViewer(rings, initialRing):
   _button(child):
     Listener(onPointerDown → _onButton = true) > child
+  _pageButton(label, page):
+    Padding(dolgu üst 14) > _button:
+      OutlinedButton(stil ön renk primaryDark, kenar 1px cardBorder, en az boy 46, onPressed → _open(page)) > Text(label)
   story = _stories[_index]
   Scaffold(zemin 0xFFF1F7F6):
     body: LayoutBuilder:
@@ -61,6 +64,9 @@ CityStoryViewer(rings, initialRing):
           story.description.isNotEmpty ise:
             · 9
             Text(story.description, 14 0xFF526365 satır 1.4)
+          story.channel == StoryChannel.assembly && story.places.isNotEmpty ise:
+            _pageButton('Yol Tarifi'):
+              CityInfoScreen(channel StoryChannel.assembly, title 'Acil Toplanma Alanları')
           story.places.isNotEmpty ise:
             · 14
             ContentPlaceList(story.places, pharmacy story.channel == StoryChannel.pharmacy)
@@ -68,9 +74,8 @@ CityStoryViewer(rings, initialRing):
             · 14
             ContentDetailList(story.details)
           story.noticeId case final noticeId? ise:
-            · 14
-            _button:
-              OutlinedButton(stil ön renk primaryDark, kenar 1px cardBorder, en az boy 46, onPressed → _openNotice(noticeId)) > Text('Duyuruyu Aç')
+            _pageButton('Duyuruyu Aç'):
+              DeathNoticeDetailScreen(noticeId noticeId)
           · 16
           Row:
             Icon(touch_app_outlined, 16, renk muted)

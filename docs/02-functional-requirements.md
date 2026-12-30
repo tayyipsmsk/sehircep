@@ -91,7 +91,7 @@ Bu belge ŞehirCep'in yaptığı işleri ve bu işlerin kurallarını tanımlar.
 | FR-8.4 | Şehirdeki Gelişmeler, şehir projelerini ve etkinlikleri konuya göre listeler. |
 | FR-8.5 | Kent Rehberi, görülecek yerleri ve tesisleri tek haritada gösterir. |
 | FR-8.6 | Şehrimizi Keşfet ve Tesisler, yerleri türe göre listeler. |
-| FR-8.7 | Acil Toplanma Alanları, yayımlanan alanları uzaklığa göre sıralar. |
+| FR-8.7 | Acil Toplanma Alanları, yayımlanan alanları uzaklığa göre sıralar ve her birine yol tarifi verir. Ana sayfadaki Toplanma durumundan da açılır. |
 | FR-8.8 | Ana sayfa hava durumunu, dolar, euro, gram altın ve gram gümüş fiyatlarını gösterir. |
 
 ## 9. Bildirimler ve Profil

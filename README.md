@@ -21,13 +21,13 @@ Bu depo, **PDD (Prompt Driven Development)** yaklaşımıyla geliştirilen bir b
 
 ## Özellikler
 
-- **Arıza bildirimi:** Fotoğraf, konum ve kategoriyle üç adımda bildirim. 150 metre içinde aynı kategoride açık bir bildirim varsa uygulama uyarır ve onu desteklemeyi önerir.
-- **Talep yönetimi:** Atama, saha çalışması, onay ve geri gönderme. Her adım değiştirilemeyen işlem geçmişine yazılır, vatandaşa uygulama içi bildirim gider.
-- **Cenaze hizmetleri:** Vefat bildirimi, cenaze programı, Cenaze Duyuruları ve mezar yeri sorgulama.
-- **Ulaşım:** Hatlar, duraklar, sefer saatlerinden hesaplanan varış süreleri ve otobüs konumları. Ulaşım kartı deneme amaçlıdır, gerçek ödeme alınmaz.
-- **Eczaneler:** Gündüz açık olanlar ve nöbetçiler; arama, uzaklığa göre sıralama ve yol tarifi.
-- **Şehir bilgileri:** Kesinti ve yol çalışması durumları, Şehirdeki Gelişmeler, Kent Rehberi, Şehrimizi Keşfet, Tesisler, hava durumu ve kurlar.
-- **Yönetim ve raporlar:** Kullanıcı, rol, yetki ve birim yönetimi; birim ve kategori dağılımları.
+- **Arıza bildirimi:** Fotoğraf, konum ve kategoriyle üç adımda bildirim. 150 metre içinde aynı kategoride açık bir bildirim varsa uygulama uyarır ve onu desteklemeyi önerir. (Prompt [09](docs/prompts/09-infrastructure-report.md), [10](docs/prompts/10-map-and-tracking.md))
+- **Talep yönetimi:** Atama, saha çalışması, onay ve geri gönderme. Her adım değiştirilemeyen işlem geçmişine yazılır, vatandaşa uygulama içi bildirim gider. (Prompt [11](docs/prompts/11-ticket-management.md), [12](docs/prompts/12-field-tasks.md), [13](docs/prompts/13-notifications.md))
+- **Cenaze hizmetleri:** Vefat bildirimi, cenaze programı, Cenaze Duyuruları ve mezar yeri sorgulama. (Prompt [14](docs/prompts/14-funeral-services.md))
+- **Ulaşım:** Hatlar, duraklar, sefer saatlerinden hesaplanan varış süreleri ve otobüs konumları. Ulaşım kartı deneme amaçlıdır, gerçek ödeme alınmaz. (Prompt [15](docs/prompts/15-transportation.md))
+- **Eczaneler:** Gündüz açık olanlar ve nöbetçiler; arama, uzaklığa göre sıralama ve yol tarifi. (Prompt [16](docs/prompts/16-pharmacies.md))
+- **Şehir bilgileri:** Kesinti ve yol çalışması durumları, Şehirdeki Gelişmeler, Kent Rehberi, Şehrimizi Keşfet, Tesisler, hava durumu ve kurlar. (Prompt [07](docs/prompts/07-city-information.md), [08](docs/prompts/08-citizen-home.md))
+- **Yönetim ve raporlar:** Kullanıcı, rol, yetki ve birim yönetimi; birim ve kategori dağılımları. (Prompt [18](docs/prompts/18-user-role-management.md), [19](docs/prompts/19-reporting.md))
 
 ## Kullanıcı Rolleri
 
@@ -51,6 +51,7 @@ Giriş yapmayan misafir, herkese açık bilgileri görebilir. Kişisel işlemler
 | Kimlik doğrulama ve yetkilendirme | İşlem bazında yetkiler, sunucuda Security Rules | [Kimlik ve yetki](docs/06-authentication-authorization.md) |
 | Çoklu rol | 5 rol, uygulamadan yönetilen yetki tablosu | [Kimlik ve yetki](docs/06-authentication-authorization.md) |
 | Android veya iOS | İkisi de | [Kurulum](#kurulum) |
+| PDD dokümantasyonu | 6 temel belge, 15 modül belgesi, 20 prompt kümesi; gereksinim, prompt, kod ve test eşlemesi | [Promptlar](docs/prompts/README.md) |
 
 ## Teknolojiler
 

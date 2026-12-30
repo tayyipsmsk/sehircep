@@ -8,6 +8,7 @@ import 'package:sehircep/core/date_texts.dart';
 import 'package:sehircep/core/theme/app_brand.dart';
 import 'package:sehircep/models/city_content.dart';
 import 'package:sehircep/providers/city_story_store.dart';
+import 'package:sehircep/screens/citizen/city_info_screen.dart';
 import 'package:sehircep/screens/citizen/content_widgets.dart';
 import 'package:sehircep/screens/funeral/death_notice_detail.dart';
 import 'package:sehircep/widgets/now_builder.dart';
@@ -137,14 +138,12 @@ class _CityStoryViewerState extends State<CityStoryViewer>
     }
   }
 
-  Future<void> _openNotice(String noticeId) async {
+  /// Durumun ayrıntı sayfası; dönünce durum kaldığı yerden sürer.
+  Future<void> _open(Widget page) async {
     _away = true;
     _progress.stop();
-    await Navigator.of(context).push(
-      MaterialPageRoute<void>(
-        builder: (_) => DeathNoticeDetailScreen(noticeId: noticeId),
-      ),
-    );
+    await Navigator.of(context)
+        .push(MaterialPageRoute<void>(builder: (_) => page));
     _away = false;
     if (mounted) _resume();
   }
@@ -152,6 +151,22 @@ class _CityStoryViewerState extends State<CityStoryViewer>
   /// Düğmeye dokununca yalnızca düğme çalışır, durum değişmez.
   Widget _button(Widget child) =>
       Listener(onPointerDown: (_) => _onButton = true, child: child);
+
+  /// Durumdan [page] sayfasını açan düğme.
+  Widget _pageButton(String label, Widget page) => Padding(
+    padding: const EdgeInsets.only(top: 14),
+    child: _button(
+      OutlinedButton(
+        onPressed: () => _open(page),
+        style: OutlinedButton.styleFrom(
+          foregroundColor: AppBrand.primaryDark,
+          side: const BorderSide(color: AppBrand.cardBorder),
+          minimumSize: const Size.fromHeight(46),
+        ),
+        child: Text(label),
+      ),
+    ),
+  );
 
   void _pointerDown(PointerDownEvent event) {
     // İçteki düğmenin dinleyicisi bundan önce çalışır.
@@ -412,6 +427,17 @@ class _CityStoryViewerState extends State<CityStoryViewer>
                                 ),
                               ),
                             ],
+                            // Uzaklık ve yol tarifi o sayfadadır; düğme acil durumda
+                            // kaydırmadan görünsün diye listenin üstündedir.
+                            if (story.channel == StoryChannel.assembly &&
+                                story.places.isNotEmpty)
+                              _pageButton(
+                                'Yol Tarifi',
+                                const CityInfoScreen(
+                                  channel: StoryChannel.assembly,
+                                  title: 'Acil Toplanma Alanları',
+                                ),
+                              ),
                             if (story.places.isNotEmpty) ...[
                               const SizedBox(height: 14),
                               ContentPlaceList(
@@ -424,22 +450,11 @@ class _CityStoryViewerState extends State<CityStoryViewer>
                               const SizedBox(height: 14),
                               ContentDetailList(story.details),
                             ],
-                            if (story.noticeId case final noticeId?) ...[
-                              const SizedBox(height: 14),
-                              _button(
-                                OutlinedButton(
-                                  onPressed: () => _openNotice(noticeId),
-                                  style: OutlinedButton.styleFrom(
-                                    foregroundColor: AppBrand.primaryDark,
-                                    side: const BorderSide(
-                                      color: AppBrand.cardBorder,
-                                    ),
-                                    minimumSize: const Size.fromHeight(46),
-                                  ),
-                                  child: const Text('Duyuruyu Aç'),
-                                ),
+                            if (story.noticeId case final noticeId?)
+                              _pageButton(
+                                'Duyuruyu Aç',
+                                DeathNoticeDetailScreen(noticeId: noticeId),
                               ),
-                            ],
                             const SizedBox(height: 16),
                             const Row(
                               children: [

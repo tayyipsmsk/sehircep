@@ -134,12 +134,13 @@ Görünüm: üst 5/11 ContentImage (dosya yoksa P-2.7 kutusu, ad bilinmiyorsa 0x
   Altında kanal simgesi (daire 0xFFD8F2EA), kanal adı 16/w800 beyaz, relativeTime 12 (eczanede yazılmaz), sample ise
   "Örnek veri" etiketi, sağda "Kapat" düğmesi.
 - İçerik beyaz kartta (20 yarıçap, 18 dolgu): başlık 22/w800, açıklama 14 (0xFF526365), yerler, ayrıntılar; cenaze
-  duyurusunda "Duyuruyu Aç" düğmesi (DeathNoticeDetailScreen(noticeId: story.noticeId), P-14.4; başkasına salt okunur); en altta touch_app_outlined ve "Duraklatmak için basılı
-  tutun, geçmek için dokunun."
+  duyurusunda "Duyuruyu Aç" düğmesi (DeathNoticeDetailScreen(noticeId: story.noticeId), P-14.4; başkasına salt okunur).
+  Yeri yazılmış toplanma durumunda, kaydırmadan görünsün diye açıklamanın hemen altında aynı biçimde "Yol Tarifi" düğmesi (CityInfoScreen(assembly, "Acil Toplanma Alanları"), P-7.6). İkisinden de dönünce durum kaldığı yerden
+  sürer. En altta touch_app_outlined ve "Duraklatmak için basılı tutun, geçmek için dokunun."
 Önceki: halkanın ilk durumundayken, bu oturumda bitirilip geçilmiş son halkanın son durumuna döner; öyle bir halka yoksa
 durum kaldığı yerden sürer. Sonraki: sıradaki halkalardan görülmemiş durumu olan ilkine, onun ilk görülmemiş durumuna
-geçer; kalmadıysa ekran kapanır. Parmak basılıyken (250 ms'den uzun tutma), uygulama arka plandayken ve duyuru açıkken
-süre ilerlemez. Yana 60'tan çok kaydırma halka içinde ileri/geri gider; ekranın sol yarısına dokunma geri, sağ yarısı ileri.
+geçer; kalmadıysa ekran kapanır. Parmak basılıyken (250 ms'den uzun tutma), uygulama arka plandayken ve bu düğmelerle
+açılan sayfadayken süre ilerlemez. Yana 60'tan çok kaydırma halka içinde ileri/geri gider; ekranın sol yarısına dokunma geri, sağ yarısı ileri.
 
 Görsel yüklenemezse
 0xFF174E51 zemin. Kapatma close_rounded.
@@ -293,7 +294,7 @@ Eczaneler ve toplanma yerleri için ortak liste.
 
 lib/screens/citizen/city_info_screen.dart – CityInfoScreen({required StoryChannel channel, required String title}).
 Menüde "Acil Toplanma Alanları" bu ekranı assembly kanalıyla açar. Yayındaki her durum bir AppPanel'dir: başlık,
-açıklama, NearbyPlaceList, ayrıntılar. Boşken "Şu an yeni durum yok" ve emptyText. sample varsa "Örnek bilgidir; gerçek
+açıklama, NearbyPlaceList (uzaklık ve "Yol Tarifi"), ayrıntılar. Toplanma alanları places içinde konumlarıyla yayımlanır. Boşken "Şu an yeni durum yok" ve emptyText. sample varsa "Örnek bilgidir; gerçek
 adres ve kurum değildir."
 
 Simgeler: konum satırı ve konum izni near_me_rounded, izin kapalıysa settings_outlined; "Ara" call_rounded, "Yol Tarifi" directions_rounded.
@@ -324,6 +325,7 @@ Ekranı yazmadan önce o dosyayı oku ve ölçüleri aynen uygula.
 - **AC-7.7** Konum izni varsa yerler yakından uzağa sıralanır; izin yoksa liste yine görünür.
 - **AC-7.8** Eksik kayıt uygulamayı bozmaz, listeye alınmaz.
 - **AC-7.9** Ekranlar 320 px genişlikte ve büyük yazıda taşmaz.
+- **AC-7.10** Toplanma alanları uzaklığı ve yol tarifiyle listelenir; sayfa Toplanma durumundan da açılır.
 
 ## Kapsam Dışı
 
@@ -382,6 +384,7 @@ Ekranı yazmadan önce o dosyayı oku ve ölçüleri aynen uygula.
 - AC-7.3 Duyuruyu Aç ayrıntıyı açar, dönünce durum sürer
 - AC-7.4 Görülen durum hesapta saklanır, yenilenince yeniden açılır
 - AC-7.4 Hesapta en fazla 100 kayıt tutulur, en eskisi silinir
+- AC-7.10 Toplanma durumundan alanlar sayfası açılır, dönünce durum sürer
 
 `test/nearby_places_test.dart`
 
@@ -391,6 +394,7 @@ Ekranı yazmadan önce o dosyayı oku ve ölçüleri aynen uygula.
 - AC-7.7 Konum alınamazsa yeniden denenir, izin kapalıysa ayarlar açılır
 - AC-7.7 Konumu yazılmamış eczane sonda, uzaklıksız listelenir
 - AC-7.8 Çizelgedeki eczanenin konumu okunur, yazılmamışsa boş kalır
+- AC-7.10 Toplanma alanları uzaklığı ve yol tarifiyle listelenir
 
 `test/pharmacies_screen_test.dart`
 

@@ -129,7 +129,7 @@ Bu servisler üyelik ya da anahtar istemez. Yol tarifi telefonun harita uygulama
 
 | Tür | Konum | Kapsam |
 |---|---|---|
-| Birim ve widget testleri | `test/` | Oturum, yetkiler, talep akışı, bütün paneller, ulaşım, cenaze, eczane, şehir içeriği; 356 test |
+| Birim ve widget testleri | `test/` | Oturum, yetkiler, talep akışı, bütün paneller, ulaşım, cenaze, eczane, şehir içeriği; 361 test |
 | Güvenlik kuralı testleri | `tool/firebase/firestore_rules.test.mjs` | Koleksiyonlara izin verilen ve verilmeyen erişimler; 76 test |
 
 Uygulama testleri internete bağlanmaz. Güvenlik kuralı testleri yerel Firestore öykünücüsünde çalışır.

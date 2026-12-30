@@ -1,4 +1,4 @@
-// Doğrulanan kriterler: AC-7.2, AC-7.3, AC-7.4, AC-8.2
+// Doğrulanan kriterler: AC-7.2, AC-7.3, AC-7.4, AC-7.10, AC-8.2
 
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -253,6 +253,28 @@ void main() {
     expect(find.text('Yeni Kişi'), findsOneWidget);
     await close(tester);
   });
+
+  testWidgets(
+    'AC-7.10 Toplanma durumundan alanlar sayfası açılır, dönünce durum sürer',
+    (tester) async {
+      FakeBackend.content.stories.add(testAssembly);
+      await openRing(tester, StoryChannel.assembly.label);
+      final open = find.text('Yol Tarifi');
+      await tester.ensureVisible(open);
+      await tester.pump();
+      await tester.tap(open);
+      await tester.pumpAndSettle();
+      expect(find.text('Acil Toplanma Alanları'), findsOneWidget);
+      expect(find.text('Yol Tarifi'), findsNWidgets(2));
+      await tester.pump(const Duration(seconds: 12));
+      await tester.pageBack();
+      await tester.pump();
+      await tester.pump(const Duration(milliseconds: 500));
+      expect(find.byKey(const Key('story-viewer')), findsOneWidget);
+      expect(open, findsOneWidget);
+      await close(tester);
+    },
+  );
 
   testWidgets('AC-7.3 Duyuruyu Aç ayrıntıyı açar, dönünce durum sürer', (
     tester,

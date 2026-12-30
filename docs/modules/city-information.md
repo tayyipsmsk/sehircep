@@ -45,7 +45,7 @@ Alanlar: [04 – Şehir İçeriği](../04-database-design.md#7-şehir-içeriği)
 | **Şehrimizi Keşfet** | Görülecek yerler, türe göre |
 | **Tesisler** | Kütüphane, spor, kültür ve gençlik merkezleri, türe göre |
 | **Yer ayrıntısı** | Görsel, tanıtım, saat ve yol tarifi |
-| **Acil Toplanma Alanları** | Uzaklığa göre sıralı alanlar |
+| **Acil Toplanma Alanları** | Uzaklığa göre sıralı alanlar, yol tarifi |
 
 ## 5. Kullanıcı İşlemleri ve İş Kuralları
 
@@ -54,7 +54,7 @@ Alanlar: [04 – Şehir İçeriği](../04-database-design.md#7-şehir-içeriği)
 3. Her cenaze duyurusu ayrı bir durumdur; programı eklenen duyuru yeniden görülmemiş sayılır.
 4. Görülen durum hesapta saklanır; en çok 100 kayıt tutulur, en eskisi silinir.
 5. Şehirdeki Gelişmeler projeleri ve etkinlikleri anlatır; kesinti ve yol çalışması burada yer almaz.
-6. Konum izni verilirse toplanma alanları yakından uzağa sıralanır.
+6. Toplanma alanları konumlarıyla yayımlanır; her birinin yol tarifi vardır. Konum izni verilirse yakından uzağa sıralanır. Ekran, ana sayfadaki Toplanma durumundan da açılır.
 
 ## 6. Backend İletişimi
 
@@ -93,6 +93,7 @@ Bütün içerik misafire açıktır. Uygulamadan yazma Security Rules ile kapal�
 | AC-7.7 | Konum izni varsa yerler yakından uzağa sıralanır; izin yoksa liste yine görünür. | `nearby_places_test.dart` (5) |
 | AC-7.8 | Eksik kayıt uygulamayı bozmaz, listeye alınmaz. | `city_places_test.dart` (1)<br>`nearby_places_test.dart` (1) |
 | AC-7.9 | Ekranlar 320 px genişlikte ve büyük yazıda taşmaz. | `city_news_test.dart` (1)<br>`city_places_test.dart` (1) |
+| AC-7.10 | Toplanma alanları uzaklığı ve yol tarifiyle listelenir; sayfa Toplanma durumundan da açılır. | `city_stories_test.dart` (1)<br>`nearby_places_test.dart` (1) |
 
 Parantez içindeki sayı, dosyada o kriteri doğrulayan test sayısıdır. Dosyalar `test/` klasöründedir.
 

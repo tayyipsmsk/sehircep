@@ -68,7 +68,7 @@ flowchart TD
 | 12 | Şehirdeki Gelişmeler | Konuya göre haberler |
 | 13 | Haber detayı | Haberin tamamı |
 | 14 | Eczaneler | Açık ve nöbetçi eczaneler, arama, uzaklık |
-| 15 | Acil Toplanma Alanları | Yayımlanan alanlar |
+| 15 | Acil Toplanma Alanları | Yayımlanan alanlar, uzaklık ve yol tarifi |
 | 16 | Kent Rehberi | Görülecek yerler ve tesisler haritası |
 | 17 | Şehrimizi Keşfet | Görülecek yerler |
 | 18 | Tesisler | Belediye tesisleri |

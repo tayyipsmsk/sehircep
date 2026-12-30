@@ -1,9 +1,10 @@
-// Doğrulanan kriterler: AC-7.7, AC-7.8, AC-16.2, AC-16.6
+// Doğrulanan kriterler: AC-7.7, AC-7.8, AC-7.10, AC-16.2, AC-16.6
 
 import 'package:cloud_firestore/cloud_firestore.dart' show GeoPoint;
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:sehircep/repositories/city_content_repository.dart';
+import 'package:sehircep/screens/citizen/city_info_screen.dart';
 import 'package:sehircep/screens/citizen/pharmacies_screen.dart';
 import 'package:sehircep/services/location_service.dart';
 import 'package:sehircep/widgets/now_builder.dart';
@@ -50,6 +51,31 @@ void main() {
       expect(find.text('4,0 km uzağınızda'), findsOneWidget);
       expect(find.text('Size en yakın'), findsOneWidget);
       expect(find.text('Konumumu Kullan'), findsNothing);
+    },
+  );
+
+  testWidgets(
+    'AC-7.10 Toplanma alanları uzaklığı ve yol tarifiyle listelenir',
+    (tester) async {
+      FakeBackend.location.allowed = true;
+      FakeBackend.content.stories.add(testAssembly);
+      await tester.pumpWidget(
+        const MaterialApp(
+          home: CityInfoScreen(
+            channel: StoryChannel.assembly,
+            title: 'Acil Toplanma Alanları',
+          ),
+        ),
+      );
+      await tester.pumpAndSettle();
+      expect(find.text('Size en yakın'), findsOneWidget);
+      expect(find.text('1,5 km uzağınızda'), findsOneWidget);
+      expect(find.text('3,3 km uzağınızda'), findsOneWidget);
+      await tester.tap(find.text('Yol Tarifi').last);
+      await tester.pumpAndSettle();
+      expect(FakeBackend.directions.opened, [
+        testAssembly.places.last.location,
+      ]);
     },
   );
 

@@ -256,6 +256,7 @@ erDiagram
 
 - Saatler günün dakikasıdır (09.00 → 540). Haftanın günleri 1 (pazartesi) ile 7 (pazar) arasındadır.
 - `details`, etiket ve değer çiftleridir.
+- `places`, `name`, `address`, `location` ve `phone` alanlı yerlerdir. Uzaklık ve yol tarifi `location` ile gösterilir; toplanma durumunda her yerin konumu yazılır.
 - `sample: true` olan kayıtta ekranda örnek bilgi olduğu yazılır.
 
 ## 8. Veri Bütünlüğü

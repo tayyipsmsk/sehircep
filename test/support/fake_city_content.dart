@@ -70,7 +70,21 @@ final testAssembly = CityStory(
   id: 'toplanma-1',
   channel: StoryChannel.assembly,
   headline: 'Örnek Park toplanma yeri açıldı',
-  details: const [(label: 'Adres', value: 'Örnek Park')],
+  details: const [(label: 'Hizmet', value: 'Çadır ve su')],
+  places: const [
+    (
+      name: 'Örnek Park',
+      address: 'Örnek Mahalle, Örnek Sokak',
+      location: LatLng(39.9372, 32.8497),
+      phone: null,
+    ),
+    (
+      name: 'Örnek Meydan',
+      address: 'Merkez Mahallesi, Örnek Cadde',
+      location: LatLng(39.9203, 32.8541),
+      phone: null,
+    ),
+  ],
   publishedAt: _today(19),
   sample: true,
 );
