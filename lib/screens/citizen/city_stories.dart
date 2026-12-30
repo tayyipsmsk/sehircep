@@ -225,7 +225,7 @@ class _CityStoryViewerState extends State<CityStoryViewer>
   Widget build(BuildContext context) {
     final story = _stories[_index];
     return Scaffold(
-      backgroundColor: const Color(0xFFF1F7F6),
+      backgroundColor: AppBrand.background,
       body: LayoutBuilder(
         builder: (context, bounds) => Semantics(
           label:
@@ -309,7 +309,7 @@ class _CityStoryViewerState extends State<CityStoryViewer>
                                     backgroundColor: const Color(0xFFD8F2EA),
                                     child: Icon(
                                       story.channel.icon,
-                                      color: const Color(0xFF07575E),
+                                      color: AppBrand.primaryDark,
                                     ),
                                   ),
                                   const SizedBox(width: 10),

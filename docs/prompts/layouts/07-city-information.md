@@ -31,7 +31,7 @@ CityStoryViewer(rings, initialRing):
     Padding(dolgu üst 14) > _button:
       OutlinedButton(stil ön renk primaryDark, kenar 1px cardBorder, en az boy 46, onPressed → _open(page)) > Text(label)
   story = _stories[_index]
-  Scaffold(zemin 0xFFF1F7F6):
+  Scaffold(zemin background):
     body: LayoutBuilder:
       Semantics(label '${story.channel.label}, ${_index + 1} / ${_stories.length}. Duraklatmak için basılı tutun.', onIncrease → _next, onDecrease → _previous) > Listener(anahtar 'story-viewer', onPointerDown → _pointerDown, onPointerUp(event) → _pointerUp(event, bounds.maxWidth), onPointerCancel → _pointerCancel) > Column:
         Expanded(flex 5) > Stack(fit expand):
@@ -46,7 +46,7 @@ CityStoryViewer(rings, initialRing):
                     valueColor: AlwaysStoppedAnimation<Color>(white)
             · 12
             Row:
-              CircleAvatar(zemin 0xFFD8F2EA) > Icon(story.channel.icon, renk 0xFF07575E)
+              CircleAvatar(zemin 0xFFD8F2EA) > Icon(story.channel.icon, renk primaryDark)
               · 10
               Expanded > Column(çapraz start):
                 Text(story.channel.label, 16/w800 white)

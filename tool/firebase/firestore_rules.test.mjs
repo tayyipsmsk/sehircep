@@ -881,7 +881,9 @@ describe('card_transactions koleksiyonu', () => {
 });
 
 describe('news, city_stories, pharmacies, duty_pharmacies, city_places ve help_articles koleksiyonları', () => {
-  const [story] = demoStoryDocuments({ now: new Date() });
+  const geoPoint = (latitude, longitude) => new GeoPoint(latitude, longitude);
+  // Yerleri konumuyla yazılan toplanma durumu.
+  const story = demoStoryDocuments({ now: new Date(), geoPoint }).find((item) => item.places);
   const contents = [['news', news[0], 'publishedAt'], ['city_stories', story, 'publishedAt'], ['pharmacies', pharmacies[0], 'order'], ['duty_pharmacies', dutyRosters[0], 'weekday'], ['city_places', cityPlaces[0], 'order'], ['help_articles', helpArticles[0], 'order']];
 
   test('AC-4.7 misafir dahil herkes okur, yönetici dahil kimse uygulamadan yazamaz', async () => {
