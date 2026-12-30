@@ -1,3 +1,5 @@
+// P-4.7 – Kural testleri
+
 // Firestore güvenlik kuralı testleri. Yerel öykünücüde çalışır:
 //   firebase emulators:exec --only firestore "npm --prefix tool/firebase run test:rules"
 import { readFileSync } from 'node:fs';
@@ -82,34 +84,34 @@ beforeEach(async () => {
 });
 
 describe('users koleksiyonu', () => {
-  test('kayıt olan kişi kendi belgesini Vatandaş rolüyle açar', async () => {
+  test('AC-4.1 kayıt olan kişi kendi belgesini Vatandaş rolüyle açar', async () => {
     const db = signedIn('mehmet', 'mehmet@eposta.com');
     await assertSucceeds(setDoc(doc(db, 'users/mehmet'), citizenDoc({ email: 'mehmet@eposta.com' })));
   });
 
-  test('kayıtta kendine yönetici rolü veremez', async () => {
+  test('AC-4.1 kayıtta kendine yönetici rolü veremez', async () => {
     const db = signedIn('mehmet', 'mehmet@eposta.com');
     await assertFails(setDoc(doc(db, 'users/mehmet'), citizenDoc({ email: 'mehmet@eposta.com', role: 'systemAdmin' })));
   });
 
-  test('başkası adına ya da farklı e-postayla belge açamaz', async () => {
+  test('AC-4.1 başkası adına ya da farklı e-postayla belge açamaz', async () => {
     const db = signedIn('mehmet', 'mehmet@eposta.com');
     await assertFails(setDoc(doc(db, 'users/baskasi'), citizenDoc({ email: 'mehmet@eposta.com' })));
     await assertFails(setDoc(doc(db, 'users/mehmet'), citizenDoc({ email: 'baska@eposta.com' })));
   });
 
-  test('herkes yalnızca kendi belgesini okur', async () => {
+  test('AC-4.9 herkes yalnızca kendi belgesini okur', async () => {
     await assertSucceeds(getDoc(doc(signedIn('ayse'), 'users/ayse')));
     await assertFails(getDoc(doc(signedIn('ayse'), 'users/admin')));
     await assertFails(getDoc(doc(env.unauthenticatedContext().firestore(), 'users/ayse')));
   });
 
-  test('aktif Sistem Yöneticisi tüm belgeleri okur, pasif yönetici okuyamaz', async () => {
+  test('AC-4.11 aktif Sistem Yöneticisi tüm belgeleri okur, pasif yönetici okuyamaz', async () => {
     await assertSucceeds(getDoc(doc(signedIn('admin'), 'users/ayse')));
     await assertFails(getDoc(doc(signedIn('oldadmin'), 'users/ayse')));
   });
 
-  test('kişi adını ve telefonunu değiştirir, rolünü ve aktifliğini değiştiremez', async () => {
+  test('AC-4.1 kişi adını ve telefonunu değiştirir, rolünü ve aktifliğini değiştiremez', async () => {
     const db = signedIn('ayse');
     await assertSucceeds(updateDoc(doc(db, 'users/ayse'), { name: 'Ayşe Demir', phone: '0 532 123 45 67', updatedAt: serverTimestamp() }));
     await assertFails(updateDoc(doc(db, 'users/ayse'), { role: 'systemAdmin', updatedAt: serverTimestamp() }));
@@ -117,7 +119,7 @@ describe('users koleksiyonu', () => {
     await assertFails(updateDoc(doc(db, 'users/ayse'), { departmentId: 'fen-isleri', updatedAt: serverTimestamp() }));
   });
 
-  test('kişi yalnızca kendi gördüğü durumları kaydeder', async () => {
+  test('AC-4.9 kişi yalnızca kendi gördüğü durumları kaydeder', async () => {
     const seen = () => ({ seenStories: { 'nobetci-eczane': new Date(1), 'duyuru-1-program': new Date(2) }, updatedAt: serverTimestamp() });
     await assertSucceeds(updateDoc(doc(signedIn('ayse'), 'users/ayse'), seen()));
     await assertFails(updateDoc(doc(signedIn('ayse'), 'users/can'), seen()));
@@ -128,21 +130,21 @@ describe('users koleksiyonu', () => {
     await assertSucceeds(updateDoc(doc(signedIn('admin'), 'users/ayse'), { role: 'observer', updatedAt: serverTimestamp() }));
   });
 
-  test('Sistem Yöneticisi rol ve aktiflik değiştirir; kimse belge silemez', async () => {
+  test('AC-4.11 Sistem Yöneticisi rol ve aktiflik değiştirir; kimse belge silemez', async () => {
     const admin = signedIn('admin');
     await assertSucceeds(updateDoc(doc(admin, 'users/ayse'), { role: 'observer', active: false, updatedAt: serverTimestamp() }));
     await assertFails(deleteDoc(doc(admin, 'users/ayse')));
     await assertFails(deleteDoc(doc(signedIn('ayse'), 'users/ayse')));
   });
 
-  test('yönetici personeli var olan bir birime bağlar', async () => {
+  test('AC-4.11 yönetici personeli var olan bir birime bağlar', async () => {
     const admin = signedIn('admin');
     await assertSucceeds(updateDoc(doc(admin, 'users/ayse'), { role: 'fieldTeam', departmentId: 'fen-isleri', updatedAt: serverTimestamp() }));
     await assertFails(updateDoc(doc(admin, 'users/zeynep'), { departmentId: 'olmayan-birim', updatedAt: serverTimestamp() }));
     await assertFails(updateDoc(doc(admin, 'users/zeynep'), { departmentId: null, updatedAt: serverTimestamp() }));
   });
 
-  test('yönetici giriş adresini, kendi rolünü ve aktifliğini değiştiremez', async () => {
+  test('AC-4.1 yönetici giriş adresini, kendi rolünü ve aktifliğini değiştiremez', async () => {
     const admin = signedIn('admin');
     await assertFails(updateDoc(doc(admin, 'users/ayse'), { email: 'baska@eposta.com', updatedAt: serverTimestamp() }));
     await assertFails(updateDoc(doc(admin, 'users/admin'), { role: 'observer', updatedAt: serverTimestamp() }));
@@ -150,7 +152,7 @@ describe('users koleksiyonu', () => {
     await assertSucceeds(updateDoc(doc(admin, 'users/admin'), { name: 'Murat Aydın', updatedAt: serverTimestamp() }));
   });
 
-  test('yeni personelin belgesini yalnızca aktif yönetici yazar', async () => {
+  test('AC-4.11 yeni personelin belgesini yalnızca aktif yönetici yazar', async () => {
     const staff = (extra = {}) => citizenDoc({ name: 'Deniz A.', email: 'deniz@eposta.com', role: 'fieldTeam', departmentId: 'fen-isleri', ...extra });
     await assertSucceeds(setDoc(doc(signedIn('admin'), 'users/deniz'), staff()));
     await assertFails(setDoc(doc(signedIn('admin'), 'users/deniz2'), staff({ departmentId: null })));
@@ -158,13 +160,13 @@ describe('users koleksiyonu', () => {
     await assertFails(setDoc(doc(signedIn('zeynep'), 'users/deniz4'), staff()));
   });
 
-  test('birim yöneticisi başka kullanıcıyı okuyamaz ve değiştiremez', async () => {
+  test('AC-4.9 birim yöneticisi başka kullanıcıyı okuyamaz ve değiştiremez', async () => {
     const db = signedIn('zeynep');
     await assertFails(getDoc(doc(db, 'users/ayse')));
     await assertFails(updateDoc(doc(db, 'users/ayse'), { active: false, updatedAt: serverTimestamp() }));
   });
 
-  test('kuralı yazılmamış koleksiyonlar kapalıdır', async () => {
+  test('AC-4.7 kuralı yazılmamış koleksiyonlar kapalıdır', async () => {
     await assertFails(getDoc(doc(signedIn('admin'), 'transit_cards/k1')));
   });
 });
@@ -172,12 +174,12 @@ describe('users koleksiyonu', () => {
 describe('departments koleksiyonu', () => {
   const department = (extra = {}) => ({ name: 'Zabıta', order: 8, createdAt: serverTimestamp(), ...extra });
 
-  test('oturum açmış herkes birimleri okur, misafir okuyamaz', async () => {
+  test('AC-4.11 oturum açmış herkes birimleri okur, misafir okuyamaz', async () => {
     await assertSucceeds(getDocs(collection(signedIn('ayse'), 'departments')));
     await assertFails(getDocs(collection(env.unauthenticatedContext().firestore(), 'departments')));
   });
 
-  test('birimi yalnızca aktif yönetici ekler ve siler, kimse adını değiştiremez', async () => {
+  test('AC-4.11 birimi yalnızca aktif yönetici ekler ve siler, kimse adını değiştiremez', async () => {
     await assertSucceeds(setDoc(doc(signedIn('admin'), 'departments/zabita'), department()));
     await assertFails(setDoc(doc(signedIn('admin'), 'departments/x'), department({ extra: true })));
     await assertFails(setDoc(doc(signedIn('zeynep'), 'departments/imar'), department({ name: 'İmar' })));
@@ -190,12 +192,12 @@ describe('departments koleksiyonu', () => {
 describe('roles koleksiyonu', () => {
   const role = (permissions) => ({ permissions, updatedAt: serverTimestamp() });
 
-  test('oturum açmış herkes rolleri okur', async () => {
+  test('AC-4.11 oturum açmış herkes rolleri okur', async () => {
     await assertSucceeds(getDoc(doc(signedIn('ayse'), 'roles/unitManager')));
     await assertFails(getDoc(doc(env.unauthenticatedContext().firestore(), 'roles/unitManager')));
   });
 
-  test('yönetici yetkileri değiştirir; Sistem Yöneticisi rolü kilitlidir', async () => {
+  test('AC-4.11 yönetici yetkileri değiştirir; Sistem Yöneticisi rolü kilitlidir', async () => {
     const admin = signedIn('admin');
     await assertSucceeds(setDoc(doc(admin, 'roles/unitManager'), role(['viewDepartmentTickets', 'viewAllTickets'])));
     await assertFails(setDoc(doc(admin, 'roles/unitManager'), role(['herSeyiYap'])));
@@ -204,7 +206,7 @@ describe('roles koleksiyonu', () => {
     await assertFails(deleteDoc(doc(admin, 'roles/unitManager')));
   });
 
-  test('yönetici olmayan rol yetkilerini değiştiremez', async () => {
+  test('AC-4.11 yönetici olmayan rol yetkilerini değiştiremez', async () => {
     await assertFails(setDoc(doc(signedIn('zeynep'), 'roles/unitManager'), role(['viewAllTickets'])));
     await assertFails(setDoc(doc(signedIn('oldadmin'), 'roles/unitManager'), role(['viewAllTickets'])));
   });
@@ -271,7 +273,7 @@ describe('profile_photos koleksiyonu', () => {
   });
   const photoOf = (uid, owner = uid) => doc(signedIn(uid), `profile_photos/${owner}`);
 
-  test('herkes kendi fotoğrafını ekler, görür, değiştirir ve kaldırır', async () => {
+  test('AC-4.9 herkes kendi fotoğrafını ekler, görür, değiştirir ve kaldırır', async () => {
     for (const uid of ['ayse', 'zeynep', 'emre', 'selin', 'admin']) {
       await assertSucceeds(getDoc(photoOf(uid)));
       await assertSucceeds(setDoc(photoOf(uid), profilePhoto()));
@@ -281,7 +283,7 @@ describe('profile_photos koleksiyonu', () => {
     }
   });
 
-  test('başkasının fotoğrafı görülemez, değiştirilemez ve kaldırılamaz', async () => {
+  test('AC-4.9 başkasının fotoğrafı görülemez, değiştirilemez ve kaldırılamaz', async () => {
     await assertSucceeds(setDoc(photoOf('ayse'), profilePhoto()));
     for (const uid of ['can', 'zeynep', 'admin']) {
       await assertFails(getDoc(photoOf(uid, 'ayse')));
@@ -294,7 +296,7 @@ describe('profile_photos koleksiyonu', () => {
     await assertFails(setDoc(doc(guest, 'profile_photos/ayse'), profilePhoto()));
   });
 
-  test('büyük, başka türde ya da fazladan alanlı fotoğraf ve pasif hesap kabul edilmez', async () => {
+  test('AC-4.9 büyük, başka türde ya da fazladan alanlı fotoğraf ve pasif hesap kabul edilmez', async () => {
     await assertFails(setDoc(photoOf('ayse'), profilePhoto({ data: Bytes.fromUint8Array(new Uint8Array(201 * 1024)) })));
     await assertFails(setDoc(photoOf('ayse'), profilePhoto({ data: 'metin' })));
     await assertFails(setDoc(photoOf('ayse'), profilePhoto({ contentType: 'image/png' })));
@@ -305,7 +307,7 @@ describe('profile_photos koleksiyonu', () => {
 });
 
 describe('reports koleksiyonu', () => {
-  test('misafir haritadaki bildirimleri ve fotoğrafı görür, bildirim gönderemez', async () => {
+  test('AC-4.2 misafir haritadaki bildirimleri ve fotoğrafı görür, bildirim gönderemez', async () => {
     await existingReport();
     const guest = env.unauthenticatedContext().firestore();
     await assertSucceeds(getDocs(collection(guest, 'reports')));
@@ -314,11 +316,11 @@ describe('reports koleksiyonu', () => {
     await assertFails(setDoc(doc(guest, 'reports/x'), newReport('misafir', 'a')));
   });
 
-  test('vatandaş bildirimini fotoğrafı ve işlem kaydıyla gönderir', async () => {
+  test('AC-9.6 vatandaş bildirimini fotoğrafı ve işlem kaydıyla gönderir', async () => {
     await assertSucceeds(sendReport('ayse'));
   });
 
-  test('eksik ya da değiştirilmiş bildirim kabul edilmez', async () => {
+  test('AC-9.6 eksik ya da değiştirilmiş bildirim kabul edilmez', async () => {
     await assertFails(sendReport('ayse', { skip: ['photo'] }));
     await assertFails(sendReport('ayse', { skip: ['activity'] }));
     await assertFails(sendReport('ayse', { report: { ownerId: 'can' } }));
@@ -333,24 +335,24 @@ describe('reports koleksiyonu', () => {
     await assertFails(sendReport('ayse', { image: { data: Bytes.fromUint8Array(new Uint8Array(701 * 1024)) } }));
   });
 
-  test('personel ve pasif hesap bildirim gönderemez', async () => {
+  test('AC-4.2 personel ve pasif hesap bildirim gönderemez', async () => {
     await assertFails(sendReport('zeynep'));
     await assertFails(sendReport('pasif'));
   });
 
-  test('birim yöneticisi kendi biriminin talebini atar, başka birimin talebine dokunamaz', async () => {
+  test('AC-4.2 birim yöneticisi kendi biriminin talebini atar, başka birimin talebine dokunamaz', async () => {
     await existingReport();
     await assertFails(advance('hakan', 'assigned', 'assigned'));
     await assertSucceeds(advance('zeynep', 'assigned', 'assigned', { notice: {} }));
   });
 
-  test('atama başka bir birime yapılabilir ama var olan bir birim olmalıdır', async () => {
+  test('AC-4.2 atama başka bir birime yapılabilir ama var olan bir birim olmalıdır', async () => {
     await existingReport();
     await assertFails(advance('zeynep', 'assigned', 'assigned', { report: { departmentId: 'olmayan' } }));
     await assertSucceeds(advance('zeynep', 'assigned', 'assigned', { report: { departmentId: 'elektrik-aydinlatma' }, notice: {} }));
   });
 
-  test('saha ekibi yalnızca kendi biriminin görevini başlatır ve onaya gönderir', async () => {
+  test('AC-4.2 saha ekibi yalnızca kendi biriminin görevini başlatır ve onaya gönderir', async () => {
     await existingReport({ status: 'assigned' });
     await assertFails(advance('ali', 'inProgress', 'started'));
     await assertFails(advance('zeynep', 'inProgress', 'started'));
@@ -362,13 +364,13 @@ describe('reports koleksiyonu', () => {
     await assertSucceeds(advance('emre', 'awaitingApproval', 'submitted', { report: { hasAfterPhoto: true }, log: { note: 'Bitti' }, afterPhoto: true }));
   });
 
-  test('geri gönderilen işin çalışma fotoğrafı yenilenebilir', async () => {
+  test('AC-4.2 geri gönderilen işin çalışma fotoğrafı yenilenebilir', async () => {
     await existingReport({ status: 'inProgress', hasAfterPhoto: true });
     await env.withSecurityRulesDisabled((context) => setDoc(doc(context.firestore(), 'report_photos/r1_after'), photo('r1', 'after', 'emre')));
     await assertSucceeds(advance('emre', 'awaitingApproval', 'submitted', { report: { hasAfterPhoto: true }, log: { note: 'Düzeltildi' }, afterPhoto: true }));
   });
 
-  test('işi yönetici onaylar ya da notla geri gönderir; saha ekibi onaylayamaz', async () => {
+  test('AC-4.2 işi yönetici onaylar ya da notla geri gönderir; saha ekibi onaylayamaz', async () => {
     const approval = { report: { completedAt: serverTimestamp(), resolutionNote: 'Taş yenilendi.' }, notice: { kind: 'requestStatus', title: 'Bildiriminiz çözüldü' } };
     await existingReport({ status: 'awaitingApproval' });
     await assertFails(advance('emre', 'completed', 'approved', approval));
@@ -376,12 +378,12 @@ describe('reports koleksiyonu', () => {
     await assertSucceeds(advance('zeynep', 'completed', 'approved', approval));
   });
 
-  test('yönetici eksik işi notuyla ekibe geri gönderir', async () => {
+  test('AC-4.2 yönetici eksik işi notuyla ekibe geri gönderir', async () => {
     await existingReport({ status: 'awaitingApproval' });
     await assertSucceeds(advance('zeynep', 'assigned', 'returned', { log: { note: 'Kenarı açık kalmış.' } }));
   });
 
-  test('adım atlanamaz, tamamlanan talep yeniden açılamaz', async () => {
+  test('AC-4.2 adım atlanamaz, tamamlanan talep yeniden açılamaz', async () => {
     await existingReport();
     await assertFails(advance('zeynep', 'completed', 'approved', { report: { completedAt: serverTimestamp(), resolutionNote: '' } }));
     await assertFails(advance('emre', 'inProgress', 'started'));
@@ -389,7 +391,7 @@ describe('reports koleksiyonu', () => {
     await assertFails(advance('zeynep', 'assigned', 'assigned'));
   });
 
-  test('işlem kaydı olmadan ya da yanlış kayıtla durum değişmez', async () => {
+  test('AC-4.3 işlem kaydı olmadan ya da yanlış kayıtla durum değişmez', async () => {
     await existingReport();
     const db = signedIn('zeynep');
     await assertFails(updateDoc(doc(db, 'reports/r1'), { status: 'assigned', lastActivityId: 'yok', updatedAt: serverTimestamp() }));
@@ -399,7 +401,7 @@ describe('reports koleksiyonu', () => {
     await assertFails(advance('zeynep', 'assigned', 'assigned', { report: { title: 'Değişti' } }));
   });
 
-  test('gözlemci ve vatandaş durum değiştiremez, kimse bildirimi silemez', async () => {
+  test('AC-4.2 gözlemci ve vatandaş durum değiştiremez, kimse bildirimi silemez', async () => {
     await existingReport();
     await assertFails(advance('selin', 'assigned', 'assigned'));
     await assertFails(advance('ayse', 'assigned', 'assigned'));
@@ -407,7 +409,7 @@ describe('reports koleksiyonu', () => {
     await assertFails(deleteDoc(doc(signedIn('admin'), 'reports/r1')));
   });
 
-  test('vatandaş kendi bildirimini ekip atanmadan önce iptal eder', async () => {
+  test('AC-4.5 vatandaş kendi bildirimini ekip atanmadan önce iptal eder', async () => {
     await existingReport();
     await assertFails(advance('can', 'cancelled', 'cancelled'));
     await assertFails(advance('zeynep', 'cancelled', 'cancelled'));
@@ -418,14 +420,14 @@ describe('reports koleksiyonu', () => {
     await assertSucceeds(advance('ayse', 'cancelled', 'cancelled'));
   });
 
-  test('ekip atanan ya da çözülen bildirim iptal edilemez', async () => {
+  test('AC-4.5 ekip atanan ya da çözülen bildirim iptal edilemez', async () => {
     for (const status of ['assigned', 'inProgress', 'awaitingApproval', 'completed']) {
       await existingReport({ status });
       await assertFails(advance('ayse', 'cancelled', 'cancelled'));
     }
   });
 
-  test('iptal edilen bildirim atanamaz ve yeniden açılamaz', async () => {
+  test('AC-4.5 iptal edilen bildirim atanamaz ve yeniden açılamaz', async () => {
     await existingReport({ status: 'cancelled' });
     await assertFails(advance('zeynep', 'assigned', 'assigned'));
     await assertFails(advance('admin', 'assigned', 'assigned'));
@@ -433,12 +435,12 @@ describe('reports koleksiyonu', () => {
     await assertFails(advance('ayse', 'cancelled', 'cancelled'));
   });
 
-  test('Sistem Yöneticisi her birimin talebini atayabilir', async () => {
+  test('AC-4.2 Sistem Yöneticisi her birimin talebini atayabilir', async () => {
     await existingReport({ departmentId: 'elektrik-aydinlatma' });
     await assertSucceeds(advance('admin', 'assigned', 'assigned', { report: { departmentId: 'elektrik-aydinlatma' }, notice: {} }));
   });
 
-  test('bildirim fotoğrafı sonradan değiştirilemez, bildirimsiz fotoğraf yazılamaz', async () => {
+  test('AC-9.6 bildirim fotoğrafı sonradan değiştirilemez, bildirimsiz fotoğraf yazılamaz', async () => {
     await assertSucceeds(sendReport('ayse'));
     await assertFails(setDoc(doc(signedIn('ayse'), 'report_photos/yeni_before'), photo('yeni', 'before', 'ayse')));
     await assertFails(setDoc(doc(signedIn('ayse'), 'report_photos/yok_before'), photo('yok', 'before', 'ayse')));
@@ -458,7 +460,7 @@ describe('report_supports koleksiyonu', () => {
     return batch.commit();
   }
 
-  test('vatandaş başkasının açık bildirimini bir kez destekler ve geri alır', async () => {
+  test('AC-4.4 vatandaş başkasının açık bildirimini bir kez destekler ve geri alır', async () => {
     await existingReport();
     await assertSucceeds(getDoc(doc(signedIn('can'), 'report_supports/r1_can_support')));
     await assertSucceeds(react('can', 'support', 1));
@@ -466,7 +468,7 @@ describe('report_supports koleksiyonu', () => {
     await assertSucceeds(react('can', 'support', -1));
   });
 
-  test('sayaç şişirilemez, belge olmadan değişmez', async () => {
+  test('AC-4.4 sayaç şişirilemez, belge olmadan değişmez', async () => {
     await existingReport();
     await assertFails(react('can', 'support', 1, { count: 5 }));
     await assertFails(react('can', 'support', 1, { id: 'r1_can2_support' }));
@@ -474,7 +476,7 @@ describe('report_supports koleksiyonu', () => {
     await assertFails(setDoc(doc(signedIn('can'), 'report_supports/r1_can_support'), { reportId: 'r1', userId: 'can', kind: 'support', createdAt: serverTimestamp() }));
   });
 
-  test('kişi kendi açık bildirimini destekleyemez, çözülen bildirimini beğenebilir', async () => {
+  test('AC-4.4 kişi kendi açık bildirimini destekleyemez, çözülen bildirimini beğenebilir', async () => {
     await existingReport();
     await assertFails(react('ayse', 'support', 1));
     await assertFails(react('can', 'like', 1));
@@ -485,7 +487,7 @@ describe('report_supports koleksiyonu', () => {
     await assertFails(react('can', 'support', 1));
   });
 
-  test('personel destek veremez, kimse başkasının tepkisini göremez', async () => {
+  test('AC-4.4 personel destek veremez, kimse başkasının tepkisini göremez', async () => {
     await existingReport();
     await assertFails(react('zeynep', 'support', 1));
     await assertSucceeds(react('can', 'support', 1));
@@ -500,7 +502,7 @@ describe('ticket_activities koleksiyonu', () => {
     ? query(collection(db, 'ticket_activities'), where('departmentId', '==', departmentId), orderBy('createdAt', 'desc'))
     : query(collection(db, 'ticket_activities'), orderBy('createdAt', 'desc')));
 
-  test('personel yalnızca görebildiği birimin geçmişini okur', async () => {
+  test('AC-4.2 personel yalnızca görebildiği birimin geçmişini okur', async () => {
     await existingReport();
     await assertSucceeds(history(signedIn('zeynep'), 'fen-isleri'));
     await assertSucceeds(history(signedIn('emre'), 'fen-isleri'));
@@ -511,7 +513,7 @@ describe('ticket_activities koleksiyonu', () => {
     await assertFails(history(signedIn('ayse'), 'fen-isleri'));
   });
 
-  test('geçmişe tek başına kayıt eklenemez, kayıt değiştirilemez ve silinemez', async () => {
+  test('AC-4.3 geçmişe tek başına kayıt eklenemez, kayıt değiştirilemez ve silinemez', async () => {
     await existingReport();
     const db = signedIn('zeynep');
     await assertFails(setDoc(doc(db, 'ticket_activities/sahte'), activity('r1', 'assigned', 'zeynep')));
@@ -521,7 +523,7 @@ describe('ticket_activities koleksiyonu', () => {
 });
 
 describe('notifications koleksiyonu', () => {
-  test('bildirim yalnızca işlemi yapan personelce, bildirimin sahibine yazılır', async () => {
+  test('AC-4.9 bildirim yalnızca işlemi yapan personelce, bildirimin sahibine yazılır', async () => {
     await existingReport();
     await assertFails(advance('zeynep', 'assigned', 'assigned', { notice: { userId: 'can' } }));
     await assertFails(setDoc(doc(signedIn('zeynep'), 'notifications/r1-a0'), {
@@ -530,7 +532,7 @@ describe('notifications koleksiyonu', () => {
     await assertSucceeds(advance('zeynep', 'assigned', 'assigned', { notice: {} }));
   });
 
-  test('vatandaş yalnızca kendi bildirimini okur ve okundu işaretler', async () => {
+  test('AC-4.9 vatandaş yalnızca kendi bildirimini okur ve okundu işaretler', async () => {
     await existingReport();
     await advance('zeynep', 'assigned', 'assigned', { notice: {} });
     const own = signedIn('ayse');
@@ -543,7 +545,7 @@ describe('notifications koleksiyonu', () => {
 });
 
 describe('report_categories koleksiyonu', () => {
-  test('oturum açan okur, uygulamadan kimse değiştiremez', async () => {
+  test('AC-4.7 oturum açan okur, uygulamadan kimse değiştiremez', async () => {
     await assertSucceeds(getDocs(collection(signedIn('ayse'), 'report_categories')));
     await assertFails(getDocs(collection(env.unauthenticatedContext().firestore(), 'report_categories')));
     await assertFails(updateDoc(doc(signedIn('admin'), 'report_categories/aydinlatma'), { name: 'Lamba' }));
@@ -604,7 +606,7 @@ function removeNotice(uid, paths = [noticePath, gravePath]) {
 describe('death_notices koleksiyonu', () => {
   const list = (db, ...rest) => getDocs(query(collection(db, 'death_notices'), where('listedAt', '>=', new Date(0)), orderBy('listedAt', 'desc'), ...rest));
 
-  test('vatandaşın bildirimi onay beklemeden herkese açık duyuru olur', async () => {
+  test('AC-4.10 vatandaşın bildirimi onay beklemeden herkese açık duyuru olur', async () => {
     await assertSucceeds(publish('ayse', { ...program(), condolence: 'Lale Sokak No: 12' }));
     const guest = env.unauthenticatedContext().firestore();
     await assertSucceeds(getDoc(doc(guest, noticePath)));
@@ -612,22 +614,22 @@ describe('death_notices koleksiyonu', () => {
     await assertFails(list(guest));
   });
 
-  test('program belli değilken de vefat bildirilir', async () => {
+  test('AC-4.10 program belli değilken de vefat bildirilir', async () => {
     await assertSucceeds(publish('ayse'));
   });
 
-  test('vatandaş kendi bildirimlerini listeler', async () => {
+  test('AC-4.10 vatandaş kendi bildirimlerini listeler', async () => {
     await existingNotice();
     await assertSucceeds(getDocs(query(collection(signedIn('ayse'), 'death_notices'), where('ownerId', '==', 'ayse'), limit(100))));
   });
 
-  test('misafir, personel, pasif hesap ve başkası adına bildirim kabul edilmez', async () => {
+  test('AC-4.10 misafir, personel, pasif hesap ve başkası adına bildirim kabul edilmez', async () => {
     await assertFails(setDoc(doc(env.unauthenticatedContext().firestore(), noticePath), notice('misafir')));
     for (const uid of ['admin', 'zeynep', 'emre', 'selin', 'pasif']) await assertFails(publish(uid));
     await assertFails(publish('ayse', { ownerId: 'can' }));
   });
 
-  test('duyuruya kişisel bilgi ya da hazır mezar yeri eklenemez', async () => {
+  test('AC-4.10 duyuruya kişisel bilgi ya da hazır mezar yeri eklenemez', async () => {
     await assertFails(publish('ayse', { phone: '0555 123 45 67' }));
     await assertFails(publish('ayse', { relationship: 'Çocuğu' }));
     await assertFails(publish('ayse', { name: '' }));
@@ -635,7 +637,7 @@ describe('death_notices koleksiyonu', () => {
     await assertFails(publish('ayse', { ...program(), graveLocation: graveSpot }));
   });
 
-  test('program eksik ya da uydurma olamaz', async () => {
+  test('AC-4.10 program eksik ya da uydurma olamaz', async () => {
     const broken = [
       { ceremonyAt: daysLater(1) },
       { mosque: 'Merkez Camii' },
@@ -652,7 +654,7 @@ describe('death_notices koleksiyonu', () => {
     for (const extra of broken) await assertFails(publish('ayse', extra));
   });
 
-  test('programı sonradan yalnızca bildiren vatandaş ekler ve değiştirir', async () => {
+  test('AC-4.10 programı sonradan yalnızca bildiren vatandaş ekler ve değiştirir', async () => {
     await existingNotice();
     for (const uid of ['can', 'admin', 'zeynep', 'selin']) await assertFails(editNotice(uid, program()));
     await assertSucceeds(editNotice('ayse', { ...program(), condolence: 'Gül Caddesi No: 4' }));
@@ -660,13 +662,13 @@ describe('death_notices koleksiyonu', () => {
     await assertFails(editNotice('ayse', program(daysLater(2), { cemetery: 'Başka Mezarlık' })));
   });
 
-  test('geçen günün programı eklenebilir, bildirimden önceki gün eklenemez', async () => {
+  test('AC-4.10 geçen günün programı eklenebilir, bildirimden önceki gün eklenemez', async () => {
     await existingNotice();
     await assertSucceeds(editNotice('ayse', program(daysLater(-1))));
     await assertFails(editNotice('ayse', program(daysLater(-5))));
   });
 
-  test('adı, sahibi ve bildirim tarihi değiştirilemez', async () => {
+  test('AC-4.10 adı, sahibi ve bildirim tarihi değiştirilemez', async () => {
     await existingNotice(program());
     await assertFails(editNotice('ayse', { name: 'Başka Kişi' }));
     await assertFails(editNotice('ayse', { ownerId: 'can' }));
@@ -674,7 +676,7 @@ describe('death_notices koleksiyonu', () => {
     await assertFails(editNotice('ayse', { listedAt: daysLater(20) }));
   });
 
-  test('duyuruyu bildiren vatandaş ve Sistem Yöneticisi kaldırır', async () => {
+  test('AC-4.10 duyuruyu bildiren vatandaş ve Sistem Yöneticisi kaldırır', async () => {
     for (const uid of ['ayse', 'admin']) {
       await existingNotice(program());
       for (const other of ['can', 'zeynep', 'emre', 'selin', 'pasif']) await assertFails(removeNotice(other, [noticePath]));
@@ -687,33 +689,33 @@ describe('death_notices koleksiyonu', () => {
 describe('mezar yerinin kaydedilmesi', () => {
   const buried = daysLater(-1);
 
-  test('bildiren vatandaş mezarı haritada işaretler, kayıt herkesçe aranır', async () => {
+  test('AC-4.6 bildiren vatandaş mezarı haritada işaretler, kayıt herkesçe aranır', async () => {
     await existingNotice(program(buried));
     for (const uid of ['can', 'admin', 'zeynep', 'emre']) await assertFails(markGrave(uid, buried));
     await assertSucceeds(markGrave('ayse', buried));
     await assertSucceeds(getDoc(doc(env.unauthenticatedContext().firestore(), gravePath)));
   });
 
-  test('yanlış işaretlenen yer düzeltilir', async () => {
+  test('AC-4.6 yanlış işaretlenen yer düzeltilir', async () => {
     await existingNotice({ ...program(buried), graveLocation: cemeteryPoint }, graveRecord(buried, { location: cemeteryPoint }));
     await assertFails(markGrave('can', buried));
     await assertSucceeds(markGrave('ayse', buried));
   });
 
-  test('programsız ya da cenaze günü gelmeden kaydedilemez', async () => {
+  test('AC-4.6 programsız ya da cenaze günü gelmeden kaydedilemez', async () => {
     await existingNotice();
     await assertFails(markGrave('ayse', buried));
     await existingNotice(program(daysLater(3)));
     await assertFails(markGrave('ayse', daysLater(3)));
   });
 
-  test('mezarlığın dışındaki bir yer kabul edilmez', async () => {
+  test('AC-4.6 mezarlığın dışındaki bir yer kabul edilmez', async () => {
     await existingNotice(program(buried));
     const far = new GeoPoint(karsiyaka.latitude + 0.05, karsiyaka.longitude);
     await assertFails(markGrave('ayse', buried, { update: { graveLocation: far }, grave: { location: far } }));
   });
 
-  test('duyuru ile mezar kaydı birlikte ve aynı bilgilerle yazılır', async () => {
+  test('AC-4.6 duyuru ile mezar kaydı birlikte ve aynı bilgilerle yazılır', async () => {
     await existingNotice(program(buried));
     await assertFails(markGrave('ayse', buried, { withGrave: false }));
     await assertFails(setDoc(doc(signedIn('ayse'), gravePath), graveRecord(buried)));
@@ -726,7 +728,7 @@ describe('mezar yerinin kaydedilmesi', () => {
     await assertFails(markGrave('ayse', buried, { update: { mosque: 'Başka Cami' } }));
   });
 
-  test('mezar yeri kaydedilince program değişmez, duyuru mezar kaydıyla kaldırılır', async () => {
+  test('AC-4.6 mezar yeri kaydedilince program değişmez, duyuru mezar kaydıyla kaldırılır', async () => {
     await existingNotice({ ...program(buried), graveLocation: graveSpot }, graveRecord(buried));
     await assertFails(editNotice('ayse', program(daysLater(1))));
     await assertFails(editNotice('ayse', { ...program(daysLater(1)), graveLocation: null }));
@@ -736,7 +738,7 @@ describe('mezar yerinin kaydedilmesi', () => {
     await assertSucceeds(removeNotice('ayse'));
   });
 
-  test('Sistem Yöneticisi duyuruyu mezar kaydıyla birlikte kaldırır, birini tek başına kaldıramaz', async () => {
+  test('AC-4.6 Sistem Yöneticisi duyuruyu mezar kaydıyla birlikte kaldırır, birini tek başına kaldıramaz', async () => {
     await existingNotice({ ...program(buried), graveLocation: graveSpot }, graveRecord(buried));
     await assertFails(removeNotice('admin', [noticePath]));
     await assertFails(removeNotice('admin', [gravePath]));
@@ -748,7 +750,7 @@ describe('mezar yerinin kaydedilmesi', () => {
 describe('cemeteries ve graves koleksiyonları', () => {
   const search = (db, key, ...rest) => getDocs(query(collection(db, 'graves'), where('searchKeys', 'array-contains', key), ...rest));
 
-  test('misafir mezarlıkları okur ve mezar arar, tüm kayıtları indiremez', async () => {
+  test('AC-4.7 misafir mezarlıkları okur ve mezar arar, tüm kayıtları indiremez', async () => {
     const guest = env.unauthenticatedContext().firestore();
     await assertSucceeds(getDocs(collection(guest, 'cemeteries')));
     await assertSucceeds(search(guest, 'mehmet', limit(50)));
@@ -756,7 +758,7 @@ describe('cemeteries ve graves koleksiyonları', () => {
     await assertFails(getDocs(collection(guest, 'graves')));
   });
 
-  test('mezarlıklar ve hazır mezar kayıtları uygulamadan değiştirilemez', async () => {
+  test('AC-4.7 mezarlıklar ve hazır mezar kayıtları uygulamadan değiştirilemez', async () => {
     for (const uid of ['admin', 'zeynep', 'ayse']) {
       await assertFails(updateDoc(doc(signedIn(uid), 'cemeteries/karsiyaka'), { name: 'x' }));
       await assertFails(updateDoc(doc(signedIn(uid), 'graves/ornek-mezar-01'), { name: 'x' }));
@@ -766,7 +768,7 @@ describe('cemeteries ve graves koleksiyonları', () => {
 });
 
 describe('transit_stops ve transit_lines koleksiyonları', () => {
-  test('misafir durakları ve hatları okur, uygulamadan kimse değiştiremez', async () => {
+  test('AC-4.7 misafir durakları ve hatları okur, uygulamadan kimse değiştiremez', async () => {
     const guest = env.unauthenticatedContext().firestore();
     await assertSucceeds(getDocs(query(collection(guest, 'transit_stops'), orderBy('name'))));
     await assertSucceeds(getDocs(query(collection(guest, 'transit_lines'), orderBy('number'))));
@@ -800,7 +802,7 @@ const topUp = (amount, { uid = 'ayse', id = 'yukleme-1', balance = amount, card 
 };
 
 describe('transit_cards koleksiyonu', () => {
-  test('vatandaş kartını ekler, yalnızca kendisi görür', async () => {
+  test('AC-4.9 vatandaş kartını ekler, yalnızca kendisi görür', async () => {
     const db = signedIn('ayse');
     await assertSucceeds(getDoc(doc(db, cardPath())));
     await assertSucceeds(addCard());
@@ -812,7 +814,7 @@ describe('transit_cards koleksiyonu', () => {
     await assertFails(getDoc(doc(env.unauthenticatedContext().firestore(), cardPath())));
   });
 
-  test('hazır bakiyeli, hatalı numaralı ya da başkası adına kart eklenemez', async () => {
+  test('AC-4.9 hazır bakiyeli, hatalı numaralı ya da başkası adına kart eklenemez', async () => {
     await assertFails(addCard('ayse', { balance: 5000 }));
     await assertFails(addCard('ayse', { number: '5406' }, 'transit_cards/ayse_5406'));
     await assertFails(addCard('ayse', { number: '4111111111111111' }, 'transit_cards/ayse_4111111111111111'));
@@ -822,7 +824,7 @@ describe('transit_cards koleksiyonu', () => {
     await assertFails(addCard('ayse', { bankCard: '4111' }));
   });
 
-  test('kart kaldırılır ve yeniden eklenir, belgesi silinmez', async () => {
+  test('AC-4.9 kart kaldırılır ve yeniden eklenir, belgesi silinmez', async () => {
     await assertSucceeds(addCard());
     const ref = doc(signedIn('ayse'), cardPath());
     await assertSucceeds(updateDoc(ref, { active: false, updatedAt: serverTimestamp() }));
@@ -834,7 +836,7 @@ describe('transit_cards koleksiyonu', () => {
 });
 
 describe('card_transactions koleksiyonu', () => {
-  test('bakiye yalnızca yükleme kaydıyla ve kayıttaki tutar kadar artar', async () => {
+  test('AC-4.4 bakiye yalnızca yükleme kaydıyla ve kayıttaki tutar kadar artar', async () => {
     await assertSucceeds(addCard());
     await assertFails(topUp(5000, { skipRecord: true }));
     await assertFails(topUp(5000, { skipCard: true }));
@@ -846,14 +848,14 @@ describe('card_transactions koleksiyonu', () => {
     await assertSucceeds(topUp(2000, { id: 'yukleme-2', balance: 7000 }));
   });
 
-  test('tutar sınırları ve en yüksek bakiye korunur', async () => {
+  test('AC-4.4 tutar sınırları ve en yüksek bakiye korunur', async () => {
     await assertSucceeds(addCard());
     for (const amount of [0, -5000, 999, 100001, 1000.5]) await assertFails(topUp(amount));
     for (let i = 1; i <= 5; i++) await assertSucceeds(topUp(100000, { id: `y-${i}`, balance: i * 100000 }));
     await assertFails(topUp(1000, { id: 'y-6', balance: 501000 }));
   });
 
-  test('biniş kaydı uydurulamaz, başkasının ya da kaldırılmış karta yüklenemez', async () => {
+  test('AC-4.4 biniş kaydı uydurulamaz, başkasının ya da kaldırılmış karta yüklenemez', async () => {
     await assertSucceeds(addCard());
     await assertFails(topUp(5000, { record: { type: 'ride' }, balance: -5000 }));
     await assertFails(topUp(5000, { record: { line: '101 · Ulus' } }));
@@ -863,7 +865,7 @@ describe('card_transactions koleksiyonu', () => {
     await assertFails(topUp(5000));
   });
 
-  test('hareketleri yalnızca kart sahibi okur, kimse değiştiremez', async () => {
+  test('AC-4.9 hareketleri yalnızca kart sahibi okur, kimse değiştiremez', async () => {
     await assertSucceeds(addCard());
     await assertSucceeds(topUp(5000));
     const history = (uid, ...rest) => getDocs(query(collection(signedIn(uid), 'card_transactions'),
@@ -882,7 +884,7 @@ describe('news, city_stories, pharmacies, duty_pharmacies, city_places ve help_a
   const [story] = demoStoryDocuments({ now: new Date() });
   const contents = [['news', news[0], 'publishedAt'], ['city_stories', story, 'publishedAt'], ['pharmacies', pharmacies[0], 'order'], ['duty_pharmacies', dutyRosters[0], 'weekday'], ['city_places', cityPlaces[0], 'order'], ['help_articles', helpArticles[0], 'order']];
 
-  test('misafir dahil herkes okur, yönetici dahil kimse uygulamadan yazamaz', async () => {
+  test('AC-4.7 misafir dahil herkes okur, yönetici dahil kimse uygulamadan yazamaz', async () => {
     const guest = env.unauthenticatedContext().firestore();
     for (const [name, { id, ...item }, order] of contents) {
       await env.withSecurityRulesDisabled((context) => setDoc(doc(context.firestore(), `${name}/${id}`), item));

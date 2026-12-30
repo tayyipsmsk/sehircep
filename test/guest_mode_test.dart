@@ -1,3 +1,5 @@
+// Doğrulanan kriterler: AC-6.6, AC-6.11
+
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:sehircep/app.dart';
@@ -24,41 +26,45 @@ void main() {
     await tester.pumpAndSettle();
   }
 
-  testWidgets('Misafir giriş yapmadan ana sayfaya girer', (tester) async {
+  testWidgets('AC-6.6 Misafir giriş yapmadan ana sayfaya girer', (
+    tester,
+  ) async {
     await enterAsGuest(tester);
     expect(find.byType(CitizenHomeScreen), findsOneWidget);
     expect(SessionStore.instance.isGuest, isTrue);
     expect(find.text('Hoş geldiniz'), findsOneWidget);
   });
 
-  testWidgets('Misafir arıza bildirimi yapamaz, giriş penceresi açılır', (
-    tester,
-  ) async {
-    await enterAsGuest(tester);
-    await tester.tap(find.byIcon(Icons.add_rounded));
-    await tester.pumpAndSettle();
-    expect(find.text('Bu işlem için giriş yapın'), findsOneWidget);
-    expect(find.byType(InfrastructureReportScreen), findsNothing);
+  testWidgets(
+    'AC-6.6 Misafir arıza bildirimi yapamaz, giriş penceresi açılır',
+    (tester) async {
+      await enterAsGuest(tester);
+      await tester.tap(find.byIcon(Icons.add_rounded));
+      await tester.pumpAndSettle();
+      expect(find.text('Bu işlem için giriş yapın'), findsOneWidget);
+      expect(find.byType(InfrastructureReportScreen), findsNothing);
 
-    await tester.tap(find.text('Şimdi değil'));
-    await tester.pumpAndSettle();
-    expect(find.text('Bu işlem için giriş yapın'), findsNothing);
-    expect(find.byType(CitizenHomeScreen), findsOneWidget);
-  });
+      await tester.tap(find.text('Şimdi değil'));
+      await tester.pumpAndSettle();
+      expect(find.text('Bu işlem için giriş yapın'), findsNothing);
+      expect(find.byType(CitizenHomeScreen), findsOneWidget);
+    },
+  );
 
-  testWidgets('Misafir İşlemlerim yerine giriş ekranına yönlendirilebilir', (
-    tester,
-  ) async {
-    await enterAsGuest(tester);
-    await tester.tap(find.text('İşlemlerim'));
-    await tester.pumpAndSettle();
-    expect(find.byType(MyRequestsScreen), findsNothing);
-    await tester.tap(find.widgetWithText(FilledButton, 'Giriş yap'));
-    await tester.pumpAndSettle();
-    expect(find.byType(LoginScreen), findsOneWidget);
-  });
+  testWidgets(
+    'AC-6.6 Misafir İşlemlerim yerine giriş ekranına yönlendirilebilir',
+    (tester) async {
+      await enterAsGuest(tester);
+      await tester.tap(find.text('İşlemlerim'));
+      await tester.pumpAndSettle();
+      expect(find.byType(MyRequestsScreen), findsNothing);
+      await tester.tap(find.widgetWithText(FilledButton, 'Giriş yap'));
+      await tester.pumpAndSettle();
+      expect(find.byType(LoginScreen), findsOneWidget);
+    },
+  );
 
-  testWidgets('Giriş penceresinden kayıt ekranı açılır', (tester) async {
+  testWidgets('AC-6.6 Giriş penceresinden kayıt ekranı açılır', (tester) async {
     await enterAsGuest(tester);
     await tester.tap(find.byTooltip('Profil'));
     await tester.pumpAndSettle();
@@ -68,7 +74,7 @@ void main() {
   });
 
   testWidgets(
-    'Misafir herkese açık ulaşım bilgilerini görür, kartını göremez',
+    'AC-6.6 Misafir herkese açık ulaşım bilgilerini görür, kartını göremez',
     (tester) async {
       await tester.pumpWidget(
         MaterialApp(
@@ -86,7 +92,7 @@ void main() {
     },
   );
 
-  testWidgets('Giriş yapan vatandaş korunan işlemleri doğrudan açar', (
+  testWidgets('AC-6.6 Giriş yapan vatandaş korunan işlemleri doğrudan açar', (
     tester,
   ) async {
     SessionStore.instance.signInCitizen(
@@ -105,7 +111,7 @@ void main() {
     expect(find.byType(InfrastructureReportScreen), findsOneWidget);
   });
 
-  testWidgets('Çıkış yapınca oturum kapanır', (tester) async {
+  testWidgets('AC-6.11 Çıkış yapınca oturum kapanır', (tester) async {
     SessionStore.instance.signInCitizen(email: 'vatandas@demo.com');
     await tester.pumpWidget(const MaterialApp(home: CitizenHomeScreen()));
     await tester.tap(find.byTooltip('Menüyü aç'));

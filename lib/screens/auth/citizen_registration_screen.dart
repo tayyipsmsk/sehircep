@@ -1,3 +1,5 @@
+// P-6.7 – Vatandaş kaydı
+
 import 'package:flutter/gestures.dart';
 import 'package:flutter/material.dart';
 

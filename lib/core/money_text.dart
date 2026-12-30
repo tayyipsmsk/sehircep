@@ -1,3 +1,5 @@
+// P-1.5 – Ortak yardımcılar
+
 /// Kuruş cinsinden tutarın ekrandaki yazımı: 125000 → "1.250,00 ₺". Tutarlar
 /// yuvarlama hatası olmasın diye her yerde tam sayı kuruş olarak tutulur.
 String liraText(int kurus) {

@@ -1,3 +1,5 @@
+// P-15.5 – Ulaşım Kartım
+
 import 'package:flutter/material.dart';
 
 import 'package:sehircep/core/date_texts.dart';
@@ -8,6 +10,7 @@ import 'package:sehircep/repositories/transit_card_repository.dart';
 import 'package:sehircep/screens/transport/transit_card_sheets.dart';
 import 'package:sehircep/screens/transport/transport_widgets.dart';
 import 'package:sehircep/widgets/app_surfaces.dart';
+import 'package:sehircep/widgets/empty_image_box.dart';
 import 'package:sehircep/widgets/empty_state_view.dart';
 import 'package:sehircep/widgets/state_views.dart';
 import 'package:sehircep/widgets/transit_card_visual.dart';
@@ -129,6 +132,14 @@ class _EmptyCard extends StatelessWidget {
               'assets/images/transit_card_empty.png',
               height: 180,
               fit: BoxFit.contain,
+              errorBuilder: (_, _, _) => ClipRRect(
+                borderRadius: BorderRadius.circular(18),
+                child: const SizedBox(
+                  width: 270,
+                  height: 180,
+                  child: EmptyImageBox(),
+                ),
+              ),
             ),
             const SizedBox(height: 24),
             const Text(

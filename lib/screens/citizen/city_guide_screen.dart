@@ -1,3 +1,5 @@
+// P-7.5 – Kent Rehberi, Şehrimizi Keşfet, Tesisler
+
 import 'package:flutter/material.dart';
 
 import 'package:sehircep/core/search_text.dart';

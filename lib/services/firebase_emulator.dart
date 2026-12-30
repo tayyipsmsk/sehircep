@@ -1,3 +1,5 @@
+// P-1.3 – Firebase ve platform ayarları
+
 import 'package:flutter/foundation.dart';
 
 /// `--dart-define=USE_FIREBASE_EMULATOR=true` ile derlenirse uygulama canlı

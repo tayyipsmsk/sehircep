@@ -1,3 +1,5 @@
+// P-14.4 – Cenaze Duyuruları ve duyuru ayrıntısı
+
 import 'package:flutter/material.dart';
 
 import 'package:sehircep/core/date_texts.dart';

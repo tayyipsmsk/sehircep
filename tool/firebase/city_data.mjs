@@ -1,3 +1,5 @@
+// P-5.3 – Mezarlıklar, duraklar, hatlar
+
 // Şehir verisi: mezarlıklar, hazır mezar kayıtları, duraklar ve hatlar. Yeni
 // mezar kayıtlarını uygulamada, vefatı bildiren yakınları ekler. Bu dosyadaki
 // kayıtlar başlangıç içindir; gerçek kurulumda belediyenin kayıtlarıyla

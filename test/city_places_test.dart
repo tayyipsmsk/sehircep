@@ -1,3 +1,5 @@
+// Doğrulanan kriterler: AC-7.6, AC-7.8, AC-7.9, AC-8.4
+
 import 'package:cloud_firestore/cloud_firestore.dart' show GeoPoint;
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -31,27 +33,30 @@ void main() {
 
   Finder pin(String id) => find.byKey(ValueKey('place-$id'));
 
-  testWidgets('Menüde Keşfet, Kent Rehberi ve Tesisler ayrı ayrı açılır', (
+  testWidgets(
+    'AC-8.4 Menüde Keşfet, Kent Rehberi ve Tesisler ayrı ayrı açılır',
+    (tester) async {
+      for (final (item, screen) in [
+        (discoverTitle, CityPlacesScreen),
+        (guideTitle, CityGuideScreen),
+        (facilitiesTitle, CityPlacesScreen),
+      ]) {
+        await show(tester, const CitizenHomeScreen());
+        await tester.tap(find.byTooltip('Menüyü aç'));
+        await tester.pumpAndSettle();
+        final tile = find.widgetWithText(ListTile, item);
+        await tester.ensureVisible(tile);
+        await tester.tap(tile);
+        await tester.pumpAndSettle();
+        expect(find.byType(screen), findsOneWidget, reason: item);
+        expect(find.widgetWithText(AppBar, item), findsOneWidget);
+      }
+    },
+  );
+
+  testWidgets('AC-8.4 Menüdeki her madde aynı adlı sayfayı açar', (
     tester,
   ) async {
-    for (final (item, screen) in [
-      (discoverTitle, CityPlacesScreen),
-      (guideTitle, CityGuideScreen),
-      (facilitiesTitle, CityPlacesScreen),
-    ]) {
-      await show(tester, const CitizenHomeScreen());
-      await tester.tap(find.byTooltip('Menüyü aç'));
-      await tester.pumpAndSettle();
-      final tile = find.widgetWithText(ListTile, item);
-      await tester.ensureVisible(tile);
-      await tester.tap(tile);
-      await tester.pumpAndSettle();
-      expect(find.byType(screen), findsOneWidget, reason: item);
-      expect(find.widgetWithText(AppBar, item), findsOneWidget);
-    }
-  });
-
-  testWidgets('Menüdeki her madde aynı adlı sayfayı açar', (tester) async {
     Finder items() => find.descendant(
       of: find.descendant(
         of: find.byType(Drawer),
@@ -109,32 +114,33 @@ void main() {
     }
   });
 
-  testWidgets('Menü küçük telefonda ve büyük yazıda taşmaz, kaydırılır', (
-    tester,
-  ) async {
-    await show(
-      tester,
-      const CitizenHomeScreen(),
-      size: const Size(320, 568),
-      textScale: 1.6,
-    );
-    await tester.tap(find.byTooltip('Menüyü aç'));
-    await tester.pumpAndSettle();
-    expect(tester.takeException(), isNull);
-    expect(find.text('Giriş Yap / Kayıt Ol').hitTestable(), findsOneWidget);
-    await tester.scrollUntilVisible(
-      find.text(facilitiesTitle),
-      100,
-      scrollable: find.descendant(
-        of: find.byType(Drawer),
-        matching: find.byType(Scrollable),
-      ),
-    );
-    await tester.pumpAndSettle();
-    expect(find.text(facilitiesTitle).hitTestable(), findsOneWidget);
-  });
+  testWidgets(
+    'AC-8.4 Menü küçük telefonda ve büyük yazıda taşmaz, kaydırılır',
+    (tester) async {
+      await show(
+        tester,
+        const CitizenHomeScreen(),
+        size: const Size(320, 568),
+        textScale: 1.6,
+      );
+      await tester.tap(find.byTooltip('Menüyü aç'));
+      await tester.pumpAndSettle();
+      expect(tester.takeException(), isNull);
+      expect(find.text('Giriş Yap / Kayıt Ol').hitTestable(), findsOneWidget);
+      await tester.scrollUntilVisible(
+        find.text(facilitiesTitle),
+        100,
+        scrollable: find.descendant(
+          of: find.byType(Drawer),
+          matching: find.byType(Scrollable),
+        ),
+      );
+      await tester.pumpAndSettle();
+      expect(find.text(facilitiesTitle).hitTestable(), findsOneWidget);
+    },
+  );
 
-  testWidgets('Keşfet yalnızca görülecek yerleri, türe göre gösterir', (
+  testWidgets('AC-7.6 Keşfet yalnızca görülecek yerleri, türe göre gösterir', (
     tester,
   ) async {
     await show(tester, const CityPlacesScreen(PlaceGroup.sight));
@@ -148,7 +154,7 @@ void main() {
     expect(find.text('Kuğulu Örnek Parkı'), findsOneWidget);
   });
 
-  testWidgets('Tesisler yalnızca tesisleri, çalışma saatiyle gösterir', (
+  testWidgets('AC-7.6 Tesisler yalnızca tesisleri, çalışma saatiyle gösterir', (
     tester,
   ) async {
     await show(tester, const CityPlacesScreen(PlaceGroup.facility));
@@ -158,7 +164,7 @@ void main() {
     expect(find.text('Örnek Kalesi'), findsNothing);
   });
 
-  testWidgets('Yerin ayrıntısından yol tarifi açılır', (tester) async {
+  testWidgets('AC-7.6 Yerin ayrıntısından yol tarifi açılır', (tester) async {
     await show(tester, const CityPlacesScreen(PlaceGroup.sight));
     await tester.tap(find.text('Örnek Kalesi'));
     await tester.pumpAndSettle();
@@ -177,7 +183,7 @@ void main() {
     expect(FakeBackend.directions.opened, [testPlaces.first.location]);
   });
 
-  testWidgets('Haritada tesisler ve görülecek yerler birlikte görünür', (
+  testWidgets('AC-7.6 Haritada tesisler ve görülecek yerler birlikte görünür', (
     tester,
   ) async {
     await show(tester, const CityGuideScreen());
@@ -192,23 +198,24 @@ void main() {
     expect(pin('kale'), findsNothing);
   });
 
-  testWidgets('Haritadaki yere dokununca kartı, oradan ayrıntısı açılır', (
-    tester,
-  ) async {
-    await show(tester, const CityGuideScreen());
-    expect(find.text('Örnek Kalesi'), findsNothing);
-    await tester.tap(pin('kale'));
-    await tester.pumpAndSettle();
-    expect(find.text('Örnek Kalesi'), findsOneWidget);
+  testWidgets(
+    'AC-7.6 Haritadaki yere dokununca kartı, oradan ayrıntısı açılır',
+    (tester) async {
+      await show(tester, const CityGuideScreen());
+      expect(find.text('Örnek Kalesi'), findsNothing);
+      await tester.tap(pin('kale'));
+      await tester.pumpAndSettle();
+      expect(find.text('Örnek Kalesi'), findsOneWidget);
 
-    await tester.tap(find.text('Yol Tarifi'));
-    expect(FakeBackend.directions.opened, [testPlaces.first.location]);
-    await tester.tap(find.text('Ayrıntılar'));
-    await tester.pumpAndSettle();
-    expect(find.byType(PlaceDetailScreen), findsOneWidget);
-  });
+      await tester.tap(find.text('Yol Tarifi'));
+      expect(FakeBackend.directions.opened, [testPlaces.first.location]);
+      await tester.tap(find.text('Ayrıntılar'));
+      await tester.pumpAndSettle();
+      expect(find.byType(PlaceDetailScreen), findsOneWidget);
+    },
+  );
 
-  testWidgets('Haritada yer adı, tür ve mahalle aranır', (tester) async {
+  testWidgets('AC-7.6 Haritada yer adı, tür ve mahalle aranır', (tester) async {
     await show(tester, const CityGuideScreen());
     await tester.enterText(find.byType(TextField), 'kugulu');
     await tester.pumpAndSettle();
@@ -225,7 +232,7 @@ void main() {
     expect(find.text('Aramanıza uyan yer bulunamadı.'), findsOneWidget);
   });
 
-  testWidgets('Listedeki Haritada Gör, haritayı aynı bölümle açar', (
+  testWidgets('AC-7.6 Listedeki Haritada Gör, haritayı aynı bölümle açar', (
     tester,
   ) async {
     await show(tester, const CityPlacesScreen(PlaceGroup.sight));
@@ -236,7 +243,7 @@ void main() {
     expect(pin('kutuphane'), findsNothing);
   });
 
-  testWidgets('Yer yokken ve bağlantı kesikken ekranlar bunu bildirir', (
+  testWidgets('AC-7.6 Yer yokken ve bağlantı kesikken ekranlar bunu bildirir', (
     tester,
   ) async {
     FakeBackend.content.places.clear();
@@ -256,7 +263,9 @@ void main() {
     expect(find.text('Örnek Kalesi'), findsOneWidget);
   });
 
-  testWidgets('Küçük ekranda ve büyük yazıda taşma olmaz', (tester) async {
+  testWidgets('AC-7.9 Küçük ekranda ve büyük yazıda taşma olmaz', (
+    tester,
+  ) async {
     const size = Size(320, 568);
     await show(
       tester,
@@ -282,7 +291,7 @@ void main() {
     );
   });
 
-  test('Konumu ya da türü eksik kayıt gösterilmez', () {
+  test('AC-7.8 Konumu ya da türü eksik kayıt gösterilmez', () {
     CityPlace? read(Map<String, dynamic> data) =>
         FirestoreCityContentRepository.placeFrom('yer', {
           'name': 'Yer',

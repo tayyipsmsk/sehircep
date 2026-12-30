@@ -1,3 +1,5 @@
+// P-6.3 – Yetki tablosu, birimler ve roller
+
 import 'package:flutter/foundation.dart';
 
 import 'package:sehircep/models/user_role.dart';

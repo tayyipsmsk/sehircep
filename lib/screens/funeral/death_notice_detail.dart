@@ -1,3 +1,5 @@
+// P-14.4 – Cenaze Duyuruları ve duyuru ayrıntısı
+
 import 'package:flutter/material.dart';
 
 import 'package:sehircep/core/access/access_rules.dart';
@@ -5,6 +7,7 @@ import 'package:sehircep/core/auth_gate.dart';
 import 'package:sehircep/core/date_texts.dart';
 import 'package:sehircep/core/theme/app_brand.dart';
 import 'package:sehircep/providers/live_data.dart';
+import 'package:sehircep/providers/session_store.dart';
 import 'package:sehircep/repositories/death_notice_repository.dart';
 import 'package:sehircep/screens/citizen/location_picker_screen.dart';
 import 'package:sehircep/screens/funeral/death_notice_plan.dart';
@@ -15,8 +18,9 @@ import 'package:sehircep/widgets/empty_state_view.dart';
 import 'package:sehircep/widgets/report_status_chip.dart';
 import 'package:sehircep/widgets/state_views.dart';
 
-/// Vatandaşın kendi vefat bildirimi. Belli olmayan cenaze programı ve defin
-/// sonrası mezar yeri buradan eklenir; duyuru buradan kaldırılır.
+/// Cenaze duyurusunun ayrıntısı. Bildiren kişi, belli olmayan cenaze programını
+/// ve defin sonrası mezar yerini buradan ekler, duyuruyu buradan kaldırır;
+/// başkası yalnızca okur ve paylaşır.
 class DeathNoticeDetailScreen extends StatefulWidget {
   const DeathNoticeDetailScreen({
     super.key,
@@ -67,6 +71,10 @@ class _DeathNoticeDetailScreenState extends State<DeathNoticeDetailScreen> {
     if (mounted) setState(() => _busy = false);
     return succeeded;
   }
+
+  /// Duyuruyu yalnızca bildiren kişi değiştirir.
+  static bool _isMine(DeathNotice? notice) =>
+      notice != null && notice.ownerId == SessionStore.instance.user?.id;
 
   /// Duyuruyu değiştiren her işlem bildirim yetkisi ister.
   void _guarded(VoidCallback action) => requireSignIn(
@@ -128,7 +136,9 @@ class _DeathNoticeDetailScreenState extends State<DeathNoticeDetailScreen> {
       final notice = _live.value ?? (waiting ? widget.initial : null);
       return Scaffold(
         backgroundColor: AppBrand.background,
-        appBar: screenAppBar('Vefat Bildirimi'),
+        appBar: screenAppBar(
+          _isMine(notice) ? 'Vefat Bildirimi' : 'Cenaze Duyurusu',
+        ),
         body: SafeArea(
           bottom: false,
           child: Center(
@@ -147,7 +157,7 @@ class _DeathNoticeDetailScreenState extends State<DeathNoticeDetailScreen> {
 
   Widget _placeholder() {
     if (_live.loading) {
-      return const LoadingView(message: 'Bildiriminiz yükleniyor…');
+      return const LoadingView(message: 'Duyuru yükleniyor…');
     }
     if (_live.error case final message?) {
       return ErrorRetryView(message: message, onRetry: _live.retry);
@@ -159,10 +169,13 @@ class _DeathNoticeDetailScreenState extends State<DeathNoticeDetailScreen> {
     );
   }
 
-  /// Sıradaki adımın düğmesi ve paylaşma.
+  /// Bildirene sıradaki adımın düğmesi, herkese paylaşma.
   Widget _actions(DeathNotice notice) {
+    final mine = _isMine(notice);
     final plan = notice.plan;
-    final next = plan == null
+    final next = !mine
+        ? null
+        : plan == null
         ? (
             Icons.event_available_outlined,
             'Programı Ekle',
@@ -187,7 +200,10 @@ class _DeathNoticeDetailScreenState extends State<DeathNoticeDetailScreen> {
           child: Column(
             mainAxisSize: MainAxisSize.min,
             children: [
-              if (plan != null && notice.graveLocation == null && next == null)
+              if (mine &&
+                  plan != null &&
+                  notice.graveLocation == null &&
+                  next == null)
                 Padding(
                   padding: const EdgeInsets.only(bottom: 10),
                   child: Row(
@@ -261,6 +277,7 @@ class _DeathNoticeDetailScreenState extends State<DeathNoticeDetailScreen> {
   }
 
   Widget _content(DeathNotice notice) {
+    final mine = _isMine(notice);
     final plan = notice.plan;
     final grave = notice.graveLocation;
     return ListView(
@@ -283,16 +300,18 @@ class _DeathNoticeDetailScreenState extends State<DeathNoticeDetailScreen> {
           ),
         ),
         const SizedBox(height: 4),
-        const Text(
-          'Duyuru, $noticesTitle ekranında herkese açık.',
-          style: TextStyle(color: AppBrand.muted),
+        Text(
+          mine
+              ? 'Duyuru, $noticesTitle ekranında herkese açık.'
+              : 'Bu duyuruyu vefat edenin yakınları yayımladı.',
+          style: const TextStyle(color: AppBrand.muted),
         ),
         const SizedBox(height: 16),
         if (plan != null && grave != null) ...[
           GravePlacePanel(
             location: grave,
             cemetery: plan.cemetery,
-            onEdit: _busy
+            onEdit: _busy || !mine
                 ? null
                 : () => _guarded(() => _markGrave(notice, plan.cemetery)),
           ),
@@ -302,19 +321,21 @@ class _DeathNoticeDetailScreenState extends State<DeathNoticeDetailScreen> {
           FuneralPlanPanel(
             plan: plan,
             showMap: grave == null,
-            onEdit: grave == null ? () => _editPlan(notice) : null,
+            onEdit: mine && grave == null ? () => _editPlan(notice) : null,
           )
         else
-          const AppPanel(
+          AppPanel(
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                FuneralPanelTitle('Cenaze Programı'),
-                SizedBox(height: 6),
+                const FuneralPanelTitle('Cenaze Programı'),
+                const SizedBox(height: 6),
                 Text(
-                  'Henüz belli değil. Namazın saati ve yeri kesinleşince '
-                  'ekleyin; duyurunuz hemen yenilenir.',
-                  style: TextStyle(color: AppBrand.muted, height: 1.4),
+                  mine
+                      ? 'Henüz belli değil. Namazın saati ve yeri kesinleşince '
+                            'ekleyin; duyurunuz hemen yenilenir.'
+                      : 'Henüz belli değil. Belli olunca burada yazacak.',
+                  style: const TextStyle(color: AppBrand.muted, height: 1.4),
                 ),
               ],
             ),
@@ -330,61 +351,70 @@ class _DeathNoticeDetailScreenState extends State<DeathNoticeDetailScreen> {
             ),
           ),
         ],
-        const SizedBox(height: 24),
-        const Text(
-          'Süreç Takibi',
-          style: TextStyle(
-            color: AppBrand.ink,
-            fontSize: 18,
-            fontWeight: FontWeight.w800,
-          ),
-        ),
-        const SizedBox(height: 14),
-        AppPanel(
-          padding: const EdgeInsets.fromLTRB(14, 16, 14, 2),
-          child: Column(
-            children: [
-              _TimelineStep(
-                title: 'Duyuru Yayımlandı',
-                subtitle: dateAndTime(notice.createdAt),
-                done: true,
-                lineDone: plan != null,
-                last: false,
-              ),
-              _TimelineStep(
-                title: 'Cenaze Programı',
-                subtitle: plan == null
-                    ? 'Belli olunca siz ekleyeceksiniz.'
-                    : dateAndTime(plan.at),
-                done: plan != null,
-                lineDone: grave != null,
-                last: false,
-              ),
-              _TimelineStep(
-                title: 'Mezar Yeri',
-                subtitle: grave != null
-                    ? 'Haritada işaretlendi, Mezar Yeri Bul ekranında aranabilir.'
-                    : plan == null
-                    ? 'Program eklendikten sonra, cenaze günü işaretlersiniz.'
-                    : 'Cenaze gününden itibaren haritada siz işaretlersiniz.',
-                done: grave != null,
-                lineDone: false,
-                last: true,
-              ),
-            ],
-          ),
-        ),
-        const SizedBox(height: 12),
-        Center(
-          child: TextButton.icon(
-            onPressed: _busy ? null : () => _guarded(() => _remove(notice)),
-            style: TextButton.styleFrom(foregroundColor: noticeRemoveColor),
-            icon: const Icon(Icons.delete_outline_rounded, size: 19),
-            label: const Text('Duyuruyu Kaldır'),
-          ),
-        ),
+        if (mine) ..._ownerSection(notice),
       ],
     );
+  }
+
+  /// Bildirenin süreç takibi ve duyuruyu kaldırma düğmesi.
+  List<Widget> _ownerSection(DeathNotice notice) {
+    final plan = notice.plan;
+    final grave = notice.graveLocation;
+    return [
+      const SizedBox(height: 24),
+      const Text(
+        'Süreç Takibi',
+        style: TextStyle(
+          color: AppBrand.ink,
+          fontSize: 18,
+          fontWeight: FontWeight.w800,
+        ),
+      ),
+      const SizedBox(height: 14),
+      AppPanel(
+        padding: const EdgeInsets.fromLTRB(14, 16, 14, 2),
+        child: Column(
+          children: [
+            _TimelineStep(
+              title: 'Duyuru Yayımlandı',
+              subtitle: dateAndTime(notice.createdAt),
+              done: true,
+              lineDone: plan != null,
+              last: false,
+            ),
+            _TimelineStep(
+              title: 'Cenaze Programı',
+              subtitle: plan == null
+                  ? 'Belli olunca siz ekleyeceksiniz.'
+                  : dateAndTime(plan.at),
+              done: plan != null,
+              lineDone: grave != null,
+              last: false,
+            ),
+            _TimelineStep(
+              title: 'Mezar Yeri',
+              subtitle: grave != null
+                  ? 'Haritada işaretlendi, Mezar Yeri Bul ekranında aranabilir.'
+                  : plan == null
+                  ? 'Program eklendikten sonra, cenaze günü işaretlersiniz.'
+                  : 'Cenaze gününden itibaren haritada siz işaretlersiniz.',
+              done: grave != null,
+              lineDone: false,
+              last: true,
+            ),
+          ],
+        ),
+      ),
+      const SizedBox(height: 12),
+      Center(
+        child: TextButton.icon(
+          onPressed: _busy ? null : () => _guarded(() => _remove(notice)),
+          style: TextButton.styleFrom(foregroundColor: noticeRemoveColor),
+          icon: const Icon(Icons.delete_outline_rounded, size: 19),
+          label: const Text('Duyuruyu Kaldır'),
+        ),
+      ),
+    ];
   }
 }
 

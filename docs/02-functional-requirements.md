@@ -69,7 +69,7 @@ Bu belge ŞehirCep'in yaptığı işleri ve bu işlerin kurallarını tanımlar.
 | FR-6.4 | Cenaze gününden itibaren bildiren kişi mezar yerini haritada işaretler (BR-6). |
 | FR-6.5 | Mezar yeri adla aranır, haritada gösterilir ve yol tarifi alınır. |
 | FR-6.6 | Nakil aracı, taziye çadırı, masa ve sandalye için Cenaze Hizmetleri Hattı aranır. |
-| FR-6.7 | Duyuru telefondaki uygulamalarla paylaşılır; bildiren kişi ya da Sistem Yöneticisi tarafından kaldırılır. |
+| FR-6.7 | Duyuru telefondaki uygulamalarla paylaşılır; bildiren kişi ya da Sistem Yöneticisi tarafından kaldırılır. Başkası duyuruyu yalnızca okur. |
 
 ## 7. Ulaşım
 

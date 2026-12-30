@@ -1,3 +1,5 @@
+// P-10.3 – Bildirim ayrıntısı
+
 import 'package:flutter/material.dart';
 
 import 'package:sehircep/core/access/access_rules.dart';

@@ -1,3 +1,5 @@
+// P-6.3 – Yetki tablosu, birimler ve roller
+
 import 'package:sehircep/models/app_user.dart';
 import 'package:sehircep/models/operation_ticket.dart';
 import 'package:sehircep/providers/access_control.dart';

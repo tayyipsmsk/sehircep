@@ -1,3 +1,6 @@
+// Doğrulanan kriterler: AC-3.4, AC-7.5, AC-16.1, AC-16.2, AC-16.3, AC-16.4,
+//   AC-16.5, AC-16.6
+
 import 'package:cloud_firestore/cloud_firestore.dart' show GeoPoint;
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -26,31 +29,32 @@ void main() {
 
   Finder pharmacies() => find.textContaining('Eczanesi');
 
-  testWidgets('Gündüz açık eczaneler, mesai bitince nöbetçiler listelenir', (
-    tester,
-  ) async {
-    await show(tester);
-    expect(find.text('Açık eczaneler'), findsOneWidget);
-    expect(find.text('10 Haziran Çarşamba 09.00 – 19.00'), findsOneWidget);
-    expect(pharmacies(), findsNWidgets(4));
-    expect(
-      find.text('Nöbetçi eczaneler bugün saat 19.00 itibarıyla görünür.'),
-      findsOneWidget,
-    );
+  testWidgets(
+    'AC-16.1 Gündüz açık eczaneler, mesai bitince nöbetçiler listelenir',
+    (tester) async {
+      await show(tester);
+      expect(find.text('Açık eczaneler'), findsOneWidget);
+      expect(find.text('10 Haziran Çarşamba 09.00 – 19.00'), findsOneWidget);
+      expect(pharmacies(), findsNWidgets(4));
+      expect(
+        find.text('Nöbetçi eczaneler bugün saat 19.00 itibarıyla görünür.'),
+        findsOneWidget,
+      );
 
-    // Sayfa açıkken saat ilerleyince liste kendiliğinden değişir.
-    now = DateTime(2026, 6, 10, 19);
-    await tester.pump(const Duration(seconds: 15));
-    expect(find.text('Açık eczaneler'), findsNothing);
-    expect(find.text('Nöbetçi eczaneler'), findsOneWidget);
-    expect(pharmacies(), findsNWidgets(3));
+      // Sayfa açıkken saat ilerleyince liste kendiliğinden değişir.
+      now = DateTime(2026, 6, 10, 19);
+      await tester.pump(const Duration(seconds: 15));
+      expect(find.text('Açık eczaneler'), findsNothing);
+      expect(find.text('Nöbetçi eczaneler'), findsOneWidget);
+      expect(pharmacies(), findsNWidgets(3));
 
-    now = DateTime(2026, 6, 11, 9);
-    await tester.pump(const Duration(seconds: 15));
-    expect(find.text('Açık eczaneler'), findsOneWidget);
-  });
+      now = DateTime(2026, 6, 11, 9);
+      await tester.pump(const Duration(seconds: 15));
+      expect(find.text('Açık eczaneler'), findsOneWidget);
+    },
+  );
 
-  testWidgets('Pazar günü yalnızca o gün açık olan eczane listelenir', (
+  testWidgets('AC-16.1 Pazar günü yalnızca o gün açık olan eczane listelenir', (
     tester,
   ) async {
     now = DateTime(2026, 6, 14, 12);
@@ -59,7 +63,7 @@ void main() {
     expect(find.text('Örnek Eczanesi'), findsOneWidget);
   });
 
-  testWidgets('Gündüz de en yakın eczane üstte, uzaklığıyla görünür', (
+  testWidgets('AC-16.2 Gündüz de en yakın eczane üstte, uzaklığıyla görünür', (
     tester,
   ) async {
     FakeBackend.location.allowed = true;
@@ -70,38 +74,39 @@ void main() {
     expect(find.textContaining('uzağınızda'), findsNWidgets(4));
   });
 
-  testWidgets('Arama düğmesi ada ve adrese göre süzer, kapanınca liste döner', (
-    tester,
-  ) async {
-    FakeBackend.location.allowed = true;
-    await show(tester);
-    expect(find.byType(TextField), findsNothing);
-    await tester.tap(find.byTooltip('Eczane ara'));
-    await tester.pumpAndSettle();
+  testWidgets(
+    'AC-16.3 Arama düğmesi ada ve adrese göre süzer, kapanınca liste döner',
+    (tester) async {
+      FakeBackend.location.allowed = true;
+      await show(tester);
+      expect(find.byType(TextField), findsNothing);
+      await tester.tap(find.byTooltip('Eczane ara'));
+      await tester.pumpAndSettle();
 
-    await tester.enterText(find.byType(TextField), 'DEMO CADDESI');
-    await tester.pumpAndSettle();
-    expect(pharmacies(), findsOneWidget);
-    expect(find.text('Demo Eczanesi'), findsOneWidget);
-    // Aramada kalan tek eczane, en yakın eczane sayılmaz.
-    expect(find.text('Size en yakın'), findsNothing);
+      await tester.enterText(find.byType(TextField), 'DEMO CADDESI');
+      await tester.pumpAndSettle();
+      expect(pharmacies(), findsOneWidget);
+      expect(find.text('Demo Eczanesi'), findsOneWidget);
+      // Aramada kalan tek eczane, en yakın eczane sayılmaz.
+      expect(find.text('Size en yakın'), findsNothing);
 
-    await tester.enterText(find.byType(TextField), 'cinar');
-    await tester.pumpAndSettle();
-    expect(find.text('Çınar Örnek Eczanesi'), findsOneWidget);
-    expect(find.text('Size en yakın'), findsOneWidget);
+      await tester.enterText(find.byType(TextField), 'cinar');
+      await tester.pumpAndSettle();
+      expect(find.text('Çınar Örnek Eczanesi'), findsOneWidget);
+      expect(find.text('Size en yakın'), findsOneWidget);
 
-    await tester.enterText(find.byType(TextField), 'yok böyle bir yer');
-    await tester.pumpAndSettle();
-    expect(find.text('Aramanıza uyan sonuç bulunamadı.'), findsOneWidget);
+      await tester.enterText(find.byType(TextField), 'yok böyle bir yer');
+      await tester.pumpAndSettle();
+      expect(find.text('Aramanıza uyan sonuç bulunamadı.'), findsOneWidget);
 
-    await tester.tap(find.byTooltip('Aramayı kapat'));
-    await tester.pumpAndSettle();
-    expect(find.byType(TextField), findsNothing);
-    expect(pharmacies(), findsNWidgets(4));
-  });
+      await tester.tap(find.byTooltip('Aramayı kapat'));
+      await tester.pumpAndSettle();
+      expect(find.byType(TextField), findsNothing);
+      expect(pharmacies(), findsNWidgets(4));
+    },
+  );
 
-  testWidgets('Ara düğmesi eczanenin numarasını açar', (tester) async {
+  testWidgets('AC-16.4 Ara düğmesi eczanenin numarasını açar', (tester) async {
     await show(tester);
     // Telefonu yazılmamış eczanede düğme yoktur.
     expect(find.text('Ara'), findsNWidgets(3));
@@ -118,7 +123,9 @@ void main() {
     );
   });
 
-  testWidgets('Yükleniyor, hata ve boş durumları gösterilir', (tester) async {
+  testWidgets('AC-7.5 Yükleniyor, hata ve boş durumları gösterilir', (
+    tester,
+  ) async {
     FakeBackend.content.streamFailure = const AppFailure('Bağlantı yok.');
     await tester.pumpWidget(const MaterialApp(home: PharmaciesScreen()));
     expect(find.byType(CircularProgressIndicator), findsOneWidget);
@@ -137,7 +144,7 @@ void main() {
     expect(find.text('Şu an açık eczane yok'), findsOneWidget);
   });
 
-  test('Eczane yalnızca çalıştığı gün ve saatlerde açıktır', () {
+  test('AC-3.4 Eczane yalnızca çalıştığı gün ve saatlerde açıktır', () {
     final pharmacy = testPharmacies.last;
     expect(pharmacy.isOpen(DateTime(2026, 6, 10, 8, 59)), isFalse);
     expect(pharmacy.isOpen(DateTime(2026, 6, 10, 9)), isTrue);
@@ -146,7 +153,7 @@ void main() {
     expect(pharmacy.isOpen(DateTime(2026, 6, 14, 12)), isFalse);
   });
 
-  test('Eczane belgesi okunur, saati yazılmamış belge listelenmez', () {
+  test('AC-16.5 Eczane belgesi okunur, saati yazılmamış belge listelenmez', () {
     final data = {
       'name': 'Örnek Eczanesi',
       'address': 'Adres',
@@ -169,27 +176,28 @@ void main() {
     );
   });
 
-  testWidgets('Gündüz listesi ve arama dar ekranda, büyük yazıda taşmaz', (
-    tester,
-  ) async {
-    FakeBackend.location.allowed = true;
-    tester.view.physicalSize = const Size(320, 640);
-    tester.view.devicePixelRatio = 1;
-    addTearDown(tester.view.reset);
-    await tester.pumpWidget(
-      MaterialApp(
-        builder: (context, child) => MediaQuery(
-          data: MediaQuery.of(context)
-              .copyWith(textScaler: const TextScaler.linear(1.6)),
-          child: child!,
+  testWidgets(
+    'AC-16.6 Gündüz listesi ve arama dar ekranda, büyük yazıda taşmaz',
+    (tester) async {
+      FakeBackend.location.allowed = true;
+      tester.view.physicalSize = const Size(320, 640);
+      tester.view.devicePixelRatio = 1;
+      addTearDown(tester.view.reset);
+      await tester.pumpWidget(
+        MaterialApp(
+          builder: (context, child) => MediaQuery(
+            data: MediaQuery.of(context)
+                .copyWith(textScaler: const TextScaler.linear(1.6)),
+            child: child!,
+          ),
+          home: const PharmaciesScreen(),
         ),
-        home: const PharmaciesScreen(),
-      ),
-    );
-    await tester.pumpAndSettle();
-    expect(tester.takeException(), isNull);
-    await tester.tap(find.byTooltip('Eczane ara'));
-    await tester.pumpAndSettle();
-    expect(tester.takeException(), isNull);
-  });
+      );
+      await tester.pumpAndSettle();
+      expect(tester.takeException(), isNull);
+      await tester.tap(find.byTooltip('Eczane ara'));
+      await tester.pumpAndSettle();
+      expect(tester.takeException(), isNull);
+    },
+  );
 }

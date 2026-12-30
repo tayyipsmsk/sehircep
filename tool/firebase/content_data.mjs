@@ -1,3 +1,5 @@
+// P-5.4 – Haberler, eczaneler, yardım soruları
+
 // Belediyenin yayımladığı içerik: haberler, eczane nöbet çizelgesi ve yardım
 // soruları. Haberlerdeki yer ve tarihler ile eczaneler kurgudur
 // (`sample: true`); uygulama bunu ekranda belirtir. Gerçek kurulumda içerik

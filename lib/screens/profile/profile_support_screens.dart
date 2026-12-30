@@ -1,3 +1,5 @@
+// P-17.4 – Şifre, gizlilik ve yardım
+
 import 'package:flutter/material.dart';
 
 import 'package:sehircep/core/search_text.dart';
@@ -9,6 +11,7 @@ import 'package:sehircep/services/auth_service.dart';
 import 'package:sehircep/widgets/app_surfaces.dart';
 import 'package:sehircep/widgets/empty_state_view.dart';
 import 'package:sehircep/widgets/legal_text_sheet.dart';
+import 'package:sehircep/widgets/phone_call.dart';
 import 'package:sehircep/widgets/state_views.dart';
 
 /// Profil ekranındaki ortak düzen: sola hizalı başlık, ortalanmış liste.
@@ -418,7 +421,7 @@ class _HelpSupportScreenState extends State<HelpSupportScreen> {
                       crossAxisAlignment: CrossAxisAlignment.start,
                       children: [
                         Text(
-                          'Destek ekibine yazın',
+                          'Belediye Çağrı Merkezi',
                           style: TextStyle(
                             color: AppBrand.ink,
                             fontSize: 15.5,
@@ -427,7 +430,7 @@ class _HelpSupportScreenState extends State<HelpSupportScreen> {
                         ),
                         SizedBox(height: 3),
                         Text(
-                          'Sorunuzun yanıtını bulamadıysanız bize ulaşın.',
+                          'Sorunuzun yanıtını bulamadıysanız bizi arayın.',
                           style: TextStyle(
                             color: AppBrand.muted,
                             fontSize: 12.5,
@@ -441,30 +444,19 @@ class _HelpSupportScreenState extends State<HelpSupportScreen> {
               ),
               const SizedBox(height: 16),
               FilledButton.icon(
-                onPressed: () => showProfileInfo(
+                onPressed: () => callPhone(
                   context,
-                  'Canlı destek, destek altyapısı bağlandığında kullanılabilecek.',
+                  AppBrand.callCenter,
+                  name: 'Belediye Çağrı Merkezi',
                 ),
                 style: FilledButton.styleFrom(
                   backgroundColor: AppBrand.primary,
                   minimumSize: const Size.fromHeight(48),
                 ),
-                icon: const Icon(Icons.chat_bubble_outline_rounded),
-                label: const Text('Canlı Destek'),
-              ),
-              const SizedBox(height: 10),
-              OutlinedButton.icon(
-                onPressed: () => showProfileInfo(
-                  context,
-                  'E-posta desteği, destek altyapısı bağlandığında kullanılabilecek.',
+                icon: const Icon(Icons.call_rounded),
+                label: const Text(
+                  'Çağrı Merkezini Ara (${AppBrand.callCenter})',
                 ),
-                style: OutlinedButton.styleFrom(
-                  foregroundColor: AppBrand.primaryDark,
-                  side: const BorderSide(color: AppBrand.cardBorder),
-                  minimumSize: const Size.fromHeight(48),
-                ),
-                icon: const Icon(Icons.mail_outline_rounded),
-                label: const Text('E-posta Gönder'),
               ),
             ],
           ),

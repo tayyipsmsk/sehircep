@@ -1,3 +1,5 @@
+// P-8.2 – Hava durumu ve kur kartları
+
 import 'package:flutter/material.dart';
 
 import 'package:sehircep/core/date_texts.dart';

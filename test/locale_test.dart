@@ -1,3 +1,5 @@
+// Doğrulanan kriterler: AC-1.1
+
 import 'package:flutter/cupertino.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -5,7 +7,9 @@ import 'package:sehircep/app.dart';
 import 'package:sehircep/screens/auth/login_screen.dart';
 
 void main() {
-  testWidgets('Uygulama Türkçe sistem yazılarıyla açılır', (tester) async {
+  testWidgets('AC-1.1 Uygulama Türkçe sistem yazılarıyla açılır', (
+    tester,
+  ) async {
     await tester.pumpWidget(const SmartCityApp());
     await tester.pumpAndSettle();
     final context = tester.element(find.byType(LoginScreen));
@@ -19,7 +23,7 @@ void main() {
     expect(CupertinoLocalizations.of(context).pasteButtonLabel, 'Yapıştır');
   });
 
-  testWidgets('Metin alanındaki seçim menüsü Türkçedir', (tester) async {
+  testWidgets('AC-1.1 Metin alanındaki seçim menüsü Türkçedir', (tester) async {
     tester.view.physicalSize = const Size(390, 844);
     tester.view.devicePixelRatio = 1;
     addTearDown(tester.view.reset);

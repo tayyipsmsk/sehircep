@@ -1,3 +1,5 @@
+// P-6.7 – Vatandaş kaydı
+
 import 'package:flutter/services.dart';
 
 /// Yazılırken numarayı "0 5XX XXX XX XX" biçimine getirir; yalnızca rakam alır.

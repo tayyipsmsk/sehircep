@@ -1,3 +1,5 @@
+// P-3.1 – Kullanıcı, rol ve yetki
+
 import 'package:flutter/foundation.dart';
 
 /// Vatandaşın bildirim almak isteyebileceği konular.

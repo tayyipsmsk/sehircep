@@ -1,3 +1,5 @@
+// Doğrulanan kriterler: AC-6.11, AC-10.8, AC-15.4
+
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:sehircep/core/demo_accounts.dart';
@@ -35,33 +37,36 @@ Future<void> _addRequestsOf(String email) async {
 void main() {
   tearDown(SessionStore.instance.signOut);
 
-  testWidgets('Vatandaş çıkış yapınca talepleri personel tarafında kalır', (
+  testWidgets(
+    'AC-6.11 Vatandaş çıkış yapınca talepleri personel tarafında kalır',
+    (tester) async {
+      _signIn(_ayse);
+      await _addRequestsOf(_ayse);
+      await tester.pumpWidget(const MaterialApp(home: CitizenHomeScreen()));
+      await tester.tap(find.byTooltip('Menüyü aç'));
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('Çıkış Yap'));
+      await tester.pumpAndSettle();
+      expect(find.byType(LoginScreen), findsOneWidget);
+      expect(SessionStore.instance.isGuest, isTrue);
+
+      // Çıkışta canlı izleme kapanır; giriş yapan personel talepleri görür.
+      expect(OperationsStore.instance.tickets, isEmpty);
+      await SessionStore.instance.signInWithEmail(
+        email: 'admin@demo.com',
+        password: demoAccountPassword,
+      );
+      await tester.pump();
+      expect(
+        OperationsStore.instance.tickets.map((ticket) => ticket.address),
+        contains('Deneme sokak 5'),
+      );
+    },
+  );
+
+  testWidgets('AC-10.8 İşlemlerim yalnızca talebin sahibine görünür', (
     tester,
   ) async {
-    _signIn(_ayse);
-    await _addRequestsOf(_ayse);
-    await tester.pumpWidget(const MaterialApp(home: CitizenHomeScreen()));
-    await tester.tap(find.byTooltip('Menüyü aç'));
-    await tester.pumpAndSettle();
-    await tester.tap(find.text('Çıkış Yap'));
-    await tester.pumpAndSettle();
-    expect(find.byType(LoginScreen), findsOneWidget);
-    expect(SessionStore.instance.isGuest, isTrue);
-
-    // Çıkışta canlı izleme kapanır; giriş yapan personel talepleri görür.
-    expect(OperationsStore.instance.tickets, isEmpty);
-    await SessionStore.instance.signInWithEmail(
-      email: 'admin@demo.com',
-      password: demoAccountPassword,
-    );
-    await tester.pump();
-    expect(
-      OperationsStore.instance.tickets.map((ticket) => ticket.address),
-      contains('Deneme sokak 5'),
-    );
-  });
-
-  testWidgets('İşlemlerim yalnızca talebin sahibine görünür', (tester) async {
     tester.view.physicalSize = const Size(390, 844);
     tester.view.devicePixelRatio = 1;
     addTearDown(tester.view.reset);
@@ -94,7 +99,7 @@ void main() {
     expect(find.textContaining('Deneme kişi'), findsOneWidget);
   });
 
-  testWidgets('Ulaşım kartı onu ekleyen hesaba aittir', (tester) async {
+  testWidgets('AC-15.4 Ulaşım kartı onu ekleyen hesaba aittir', (tester) async {
     tester.view.physicalSize = const Size(390, 900);
     tester.view.devicePixelRatio = 1;
     addTearDown(tester.view.reset);

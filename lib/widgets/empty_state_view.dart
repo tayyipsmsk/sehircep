@@ -1,3 +1,5 @@
+// P-2.4 – Ekran durumları
+
 import 'package:flutter/material.dart';
 
 import 'package:sehircep/core/theme/app_brand.dart';

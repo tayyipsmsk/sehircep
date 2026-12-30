@@ -1,3 +1,5 @@
+// P-6.7 – Vatandaş kaydı
+
 import 'package:flutter/material.dart';
 
 import 'package:sehircep/core/theme/app_brand.dart';

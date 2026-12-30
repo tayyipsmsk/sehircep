@@ -1,3 +1,5 @@
+// P-1.5 – Ortak yardımcılar
+
 /// Tarih ve saatle ilgili kullanıcıya gösterilen Türkçe metinler.
 library;
 

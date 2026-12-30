@@ -1,3 +1,5 @@
+// Doğrulanan kriterler: AC-6.10
+
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:sehircep/core/access/access_rules.dart';
@@ -63,7 +65,7 @@ void main() {
         ),
       ),
     ]) {
-      testWidgets('$name arıza formunu açmaz', (tester) async {
+      testWidgets('AC-6.10 $name arıza formunu açmaz', (tester) async {
         close(Permission.createRequests);
         await show(tester, screen);
         await expectClosed(tester, find.byIcon(Icons.add_rounded));
@@ -71,14 +73,14 @@ void main() {
       });
     }
 
-    testWidgets('vefat bildirimi formu açılmaz', (tester) async {
+    testWidgets('AC-6.10 vefat bildirimi formu açılmaz', (tester) async {
       close(Permission.createRequests);
       await show(tester, const FuneralServicesScreen());
       await expectClosed(tester, find.text('Vefat Bildir'));
       expect(find.byType(DeathNoticeFormScreen), findsNothing);
     });
 
-    testWidgets('kendi bildirimi iptal edilmez, duyurusu değişmez', (
+    testWidgets('AC-6.10 kendi bildirimi iptal edilmez, duyurusu değişmez', (
       tester,
     ) async {
       final id = await FakeBackend.reports.create(
@@ -108,7 +110,7 @@ void main() {
       expect(FakeBackend.notices.notices, hasLength(1));
     });
 
-    testWidgets('destekleme açık kalır', (tester) async {
+    testWidgets('AC-6.10 destekleme açık kalır', (tester) async {
       close(Permission.createRequests);
       await show(
         tester,
@@ -122,7 +124,7 @@ void main() {
   });
 
   group('Destekleme kapalıyken', () {
-    testWidgets('bildirim desteklenmez, sayı değişmez', (tester) async {
+    testWidgets('AC-6.10 bildirim desteklenmez, sayı değişmez', (tester) async {
       close(Permission.supportReports);
       await show(
         tester,
@@ -132,7 +134,9 @@ void main() {
       expect(FakeBackend.reports.byId('demo-infrastructure-2').supportCount, 9);
     });
 
-    testWidgets('benzer bildirim uyarısı desteklemeyi önermez', (tester) async {
+    testWidgets('AC-6.10 benzer bildirim uyarısı desteklemeyi önermez', (
+      tester,
+    ) async {
       close(Permission.supportReports);
       FakeBackend.location.point = FakeBackend.reports
           .byId('demo-infrastructure-2')

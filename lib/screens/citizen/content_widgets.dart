@@ -1,7 +1,10 @@
+// P-7.4 – Haberler
+
 import 'package:flutter/material.dart';
 
 import 'package:sehircep/core/theme/app_brand.dart';
 import 'package:sehircep/models/city_content.dart';
+import 'package:sehircep/widgets/empty_image_box.dart';
 
 /// Haberlerin, ana sayfadaki durumların ve şehirdeki yerlerin ortak görselleri,
 /// simgeleri ve bilgi listeleri.
@@ -64,7 +67,8 @@ extension NewsCategoryLook on NewsCategory {
   };
 }
 
-/// Uygulamadaki hazır görsel; adı bilinmiyorsa [fallback] gösterilir.
+/// Uygulamadaki hazır görsel. Adı yoksa ya da bilinmiyorsa [fallback], dosyası
+/// yoksa boş görsel kutusu gösterilir.
 class ContentImage extends StatelessWidget {
   const ContentImage(this.name, {super.key, required this.fallback});
 
@@ -81,7 +85,7 @@ class ContentImage extends StatelessWidget {
       fit: BoxFit.cover,
       alignment: alignment,
       excludeFromSemantics: true,
-      errorBuilder: (_, _, _) => fallback,
+      errorBuilder: (_, _, _) => const EmptyImageBox(),
     );
   }
 }

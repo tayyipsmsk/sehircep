@@ -1,3 +1,5 @@
+// P-6.1 – Kimlik doğrulama servisi
+
 import 'dart:math';
 
 import 'package:firebase_auth/firebase_auth.dart';

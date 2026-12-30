@@ -1,3 +1,5 @@
+// P-18.1 – Yönetici paneli ve ortak bileşenler
+
 import 'package:flutter/material.dart';
 
 import 'package:sehircep/core/access/access_rules.dart';

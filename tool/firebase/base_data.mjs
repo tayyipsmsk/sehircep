@@ -1,3 +1,5 @@
+// P-5.2 – Birimler, rol yetkileri, kategoriler
+
 // Başlangıç verisi: birimler, rol yetkileri ve arıza kategorileri. Birimler ve
 // yetkiler uygulamadaki varsayılanlarla aynıdır
 // (lib/providers/organization_store.dart ve access_control.dart).

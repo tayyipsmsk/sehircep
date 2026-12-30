@@ -1,3 +1,5 @@
+// P-3.1 – Kullanıcı, rol ve yetki
+
 import 'package:flutter/foundation.dart';
 
 import 'package:sehircep/models/user_role.dart';
@@ -22,7 +24,7 @@ class AppUser {
   final UserRole role;
 
   /// Birim Yöneticisi için yönettiği birim, Saha Ekibi için bağlı olduğu ekip.
-  /// Saha ekibinde `null` olması yalnızca demo amaçlı "tüm ekipler" görünümüdür.
+  /// Birimi olmayan saha görevlisi bütün ekiplerin görevlerini görür.
   final String? department;
   final bool active;
 

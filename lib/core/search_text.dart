@@ -1,3 +1,5 @@
+// P-1.5 – Ortak yardımcılar
+
 /// Türkçe harf ve büyük/küçük harf farkını yok sayan arama anahtarı;
 /// "ŞEHİR" ile "sehir" aynı sonucu verir.
 String searchKey(String text) {

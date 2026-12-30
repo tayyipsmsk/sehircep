@@ -1,3 +1,5 @@
+// P-6.3 – Yetki tablosu, birimler ve roller
+
 import 'package:cloud_firestore/cloud_firestore.dart';
 
 import 'package:sehircep/core/app_failure.dart';

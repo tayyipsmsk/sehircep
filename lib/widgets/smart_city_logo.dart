@@ -1,3 +1,5 @@
+// P-2.2 – Logo
+
 import 'package:flutter/material.dart';
 
 /// ŞehirCep logosu: dış hattı konum iğnesi olan şehir silueti, gün doğumu ve

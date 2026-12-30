@@ -1,3 +1,6 @@
+// Doğrulanan kriterler: AC-1.2, AC-8.6, AC-13.1, AC-13.2, AC-13.3, AC-13.4,
+//   AC-13.5
+
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:sehircep/core/date_texts.dart';
@@ -12,7 +15,7 @@ import 'support/fake_backend.dart';
 
 void main() {
   group('Tarih metinleri', () {
-    test('Selamlama günün saatine göre değişir', () {
+    test('AC-1.2 Selamlama günün saatine göre değişir', () {
       expect(greetingFor(DateTime(2026, 12, 18, 8)), 'Günaydın');
       expect(greetingFor(DateTime(2026, 12, 18, 13)), 'İyi günler');
       expect(greetingFor(DateTime(2026, 12, 18, 19)), 'İyi akşamlar');
@@ -20,12 +23,12 @@ void main() {
       expect(greetingFor(DateTime(2026, 12, 18, 3)), 'İyi geceler');
     });
 
-    test('Uzun tarih Türkçe ay ve gün adıyla yazılır', () {
+    test('AC-1.2 Uzun tarih Türkçe ay ve gün adıyla yazılır', () {
       expect(longDate(DateTime(2026, 12, 18)), '18 Aralık Cuma');
       expect(longDate(DateTime(2026, 1, 5)), '5 Ocak Pazartesi');
     });
 
-    test('Göreli zaman ve gün grupları', () {
+    test('AC-1.2 Göreli zaman ve gün grupları', () {
       final now = DateTime(2026, 12, 18, 15, 0);
       expect(
         relativeTime(now.subtract(const Duration(minutes: 5)), now),
@@ -52,17 +55,18 @@ void main() {
     );
     tearDown(SessionStore.instance.signOut);
 
-    testWidgets('Selamlama, tarih ve il adı görünür; bozuk "--" değer yok', (
-      tester,
-    ) async {
-      await tester.pumpWidget(const MaterialApp(home: CitizenHomeScreen()));
-      await tester.pumpAndSettle();
-      final now = DateTime.now();
-      expect(find.text('${greetingFor(now)}, Ayşe'), findsOneWidget);
-      expect(find.text(longDate(now)), findsOneWidget);
-      expect(find.textContaining('--'), findsNothing);
-      expect(find.text('Çevre'), findsOneWidget);
-    });
+    testWidgets(
+      'AC-8.6 Selamlama, tarih ve il adı görünür; bozuk "--" değer yok',
+      (tester) async {
+        await tester.pumpWidget(const MaterialApp(home: CitizenHomeScreen()));
+        await tester.pumpAndSettle();
+        final now = DateTime.now();
+        expect(find.text('${greetingFor(now)}, Ayşe'), findsOneWidget);
+        expect(find.text(longDate(now)), findsOneWidget);
+        expect(find.textContaining('--'), findsNothing);
+        expect(find.text('Çevre'), findsOneWidget);
+      },
+    );
   });
 
   group('Bildirimler', () {
@@ -94,34 +98,37 @@ void main() {
       await tester.pumpAndSettle();
     }
 
-    testWidgets('Bildirimler gün gruplarıyla ve türleriyle listelenir', (
+    testWidgets(
+      'AC-13.1 Bildirimler gün gruplarıyla ve türleriyle listelenir',
+      (tester) async {
+        send(
+          'n1',
+          kind: NotificationKind.announcement,
+          title: 'Eski duyuru',
+          ago: const Duration(days: 4),
+        );
+        send(
+          'n2',
+          kind: NotificationKind.requestStatus,
+          title: 'Yeni durum',
+          ago: const Duration(minutes: 3),
+        );
+        await open(tester);
+        expect(find.text('Daha önce'), findsOneWidget);
+        expect(find.text('Duyuru'), findsOneWidget);
+        expect(find.text('Talep'), findsOneWidget);
+        // En yeni bildirim en üstte.
+        expect(
+          tester.getTopLeft(find.text('Yeni durum')).dy,
+          lessThan(tester.getTopLeft(find.text('Eski duyuru')).dy),
+        );
+        expect(find.text('Bildirimi aç ›'), findsOneWidget);
+      },
+    );
+
+    testWidgets('AC-13.2 Talep bildirimi okundu sayılır ve kaydı açar', (
       tester,
     ) async {
-      send(
-        'n1',
-        kind: NotificationKind.announcement,
-        title: 'Eski duyuru',
-        ago: const Duration(days: 4),
-      );
-      send(
-        'n2',
-        kind: NotificationKind.requestStatus,
-        title: 'Yeni durum',
-        ago: const Duration(minutes: 3),
-      );
-      await open(tester);
-      expect(find.text('Daha önce'), findsOneWidget);
-      expect(find.text('Duyuru'), findsOneWidget);
-      expect(find.text('Talep'), findsOneWidget);
-      // En yeni bildirim en üstte.
-      expect(
-        tester.getTopLeft(find.text('Yeni durum')).dy,
-        lessThan(tester.getTopLeft(find.text('Eski duyuru')).dy),
-      );
-      expect(find.text('Bildirimi aç ›'), findsOneWidget);
-    });
-
-    testWidgets('Talep bildirimi okundu sayılır ve kaydı açar', (tester) async {
       send(
         'n1',
         kind: NotificationKind.fieldTeam,
@@ -137,7 +144,9 @@ void main() {
       expect(CitizenFeedStore.instance.unreadCount, 0);
     });
 
-    testWidgets('Okunmamış sayısı ana sayfadaki zilde görünür', (tester) async {
+    testWidgets('AC-13.3 Okunmamış sayısı ana sayfadaki zilde görünür', (
+      tester,
+    ) async {
       await tester.pumpWidget(const MaterialApp(home: CitizenHomeScreen()));
       await tester.pumpAndSettle();
       expect(find.byTooltip('Bildirimler'), findsOneWidget);
@@ -159,7 +168,7 @@ void main() {
       expect(find.text('Tümünü okundu say'), findsNothing);
     });
 
-    testWidgets('Profilde kapatılan konunun bildirimi gösterilmez', (
+    testWidgets('AC-13.4 Profilde kapatılan konunun bildirimi gösterilmez', (
       tester,
     ) async {
       send(
@@ -180,7 +189,7 @@ void main() {
       expect(find.text('Yeni durum'), findsNothing);
     });
 
-    testWidgets('Bildirim yoksa boş durum gösterilir', (tester) async {
+    testWidgets('AC-13.5 Bildirim yoksa boş durum gösterilir', (tester) async {
       await open(tester);
       expect(find.text('Henüz bildiriminiz yok'), findsOneWidget);
     });

@@ -1,3 +1,5 @@
+// P-17.2 – Profil ve Ayarlar ekranı
+
 import 'package:flutter/material.dart';
 
 import 'package:sehircep/core/access/access_rules.dart';
@@ -418,7 +420,7 @@ class _NotificationPreferencesScreen extends StatelessWidget {
                   ),
                   const SizedBox(height: 14),
                   const SampleNote(
-                    'Bildirim gönderimi, altyapı bağlandığında bu tercihlere göre başlayacak.',
+                    'Kapattığınız konuların bildirimleri, Bildirimler ekranında gösterilmez.',
                   ),
                 ],
               );

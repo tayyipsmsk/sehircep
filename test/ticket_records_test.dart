@@ -1,3 +1,5 @@
+// Doğrulanan kriterler: AC-11.3
+
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:sehircep/core/access/access_rules.dart';
@@ -57,7 +59,7 @@ void main() {
 
   String newestId() => OperationsStore.instance.activities.first.ticketId;
 
-  testWidgets('Yönetici kategoriden önerilen birimi değiştirebilir', (
+  testWidgets('AC-11.3 Yönetici kategoriden önerilen birimi değiştirebilir', (
     tester,
   ) async {
     await showDetail(tester, 'demo-infrastructure-2');
@@ -77,7 +79,7 @@ void main() {
     expect(ticket.status, OperationStatus.assigned);
   });
 
-  testWidgets('Atama sonrası bilgi verilir ve düğme ekibi değiştirmeye döner', (
+  testWidgets('AC-11.3 Atama sonrası bilgi verilir ve düğme ekibi değiştirmeye döner', (
     tester,
   ) async {
     await showDetail(tester, 'demo-infrastructure-2');
@@ -91,7 +93,7 @@ void main() {
     expect(find.text('Ekip Görevlendir'), findsNothing);
   });
 
-  testWidgets('Yönetici saha notunu görür ve tamamlanmayı onaylar', (
+  testWidgets('AC-11.3 Yönetici saha notunu görür ve tamamlanmayı onaylar', (
     tester,
   ) async {
     final store = OperationsStore.instance;
@@ -112,7 +114,7 @@ void main() {
   });
 
   testWidgets(
-    'Kayıt aramasında Türkçe harf farkı gözetilmez ve ekip adı da aranır',
+    'AC-11.3 Kayıt aramasında Türkçe harf farkı gözetilmez ve ekip adı da aranır',
     (tester) async {
       await showRecords(tester);
       await tester.enterText(find.byType(TextField), 'YAGMUR');
@@ -132,7 +134,7 @@ void main() {
     },
   );
 
-  testWidgets('Kayıt sayfasında yalnızca arama bulunur', (
+  testWidgets('AC-11.3 Kayıt sayfasında yalnızca arama bulunur', (
     tester,
   ) async {
     await showRecords(tester, status: OperationStatus.received);
@@ -143,7 +145,7 @@ void main() {
     expect(find.text('Sokak lambası çalışmıyor'), findsNothing);
   });
 
-  testWidgets('Durum listesi işlemler ilerledikçe güncellenir', (tester) async {
+  testWidgets('AC-11.3 Durum listesi işlemler ilerledikçe güncellenir', (tester) async {
     final store = OperationsStore.instance;
     await showRecords(tester, status: OperationStatus.inProgress);
     expect(find.text('3 talep'), findsOneWidget);
@@ -153,7 +155,7 @@ void main() {
     expect(find.text('Kırık kaldırım taşı'), findsNothing);
   });
 
-  testWidgets('Vatandaş arıza ayrıntısındaki kaydedilen alanlar görünür', (
+  testWidgets('AC-11.3 Vatandaş arıza ayrıntısındaki kaydedilen alanlar görünür', (
     tester,
   ) async {
     await FakeBackend.reports.create(

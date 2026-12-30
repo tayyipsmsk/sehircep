@@ -1,3 +1,5 @@
+// P-1.6 – Cihaz ve internet servisleri
+
 import 'package:url_launcher/url_launcher.dart';
 
 /// Telefonun arama ekranını numara yazılı olarak açar; aramayı kişi başlatır.

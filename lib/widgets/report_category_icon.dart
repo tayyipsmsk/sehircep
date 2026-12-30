@@ -1,3 +1,5 @@
+// P-9.4 – Arıza Bildir ekranı
+
 import 'package:flutter/material.dart';
 
 /// Kategori simgesi. Kimlikler `report_categories` belgeleriyle aynıdır;

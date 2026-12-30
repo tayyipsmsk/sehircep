@@ -1,3 +1,5 @@
+// P-3.1 – Kullanıcı, rol ve yetki
+
 import 'package:flutter/foundation.dart';
 
 /// Belediye birimi. Firestore'daki `departments` koleksiyonunda belge kimliği

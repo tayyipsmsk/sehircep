@@ -1,3 +1,5 @@
+// Doğrulanan kriterler: AC-17.1, AC-17.2, AC-17.3, AC-17.4, AC-17.5
+
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:sehircep/core/app_failure.dart';
@@ -35,7 +37,7 @@ void main() {
     ),
   );
 
-  testWidgets('Profil gruplu ayarları ve hesap bilgisini gösterir', (
+  testWidgets('AC-17.1 Profil gruplu ayarları ve hesap bilgisini gösterir', (
     tester,
   ) async {
     useNarrowPhone(tester);
@@ -60,7 +62,9 @@ void main() {
     expect(find.text('Çıkış Yap'), findsOneWidget);
   });
 
-  testWidgets('Kişisel bilgiler kaydedilir ve hesaba yansır', (tester) async {
+  testWidgets('AC-17.1 Kişisel bilgiler kaydedilir ve hesaba yansır', (
+    tester,
+  ) async {
     useNarrowPhone(tester);
     await tester.pumpWidget(profile());
     await tester.tap(find.text('Kişisel Bilgiler'));
@@ -98,7 +102,9 @@ void main() {
     expect(find.text('0 532 123 45 67'), findsOneWidget);
   });
 
-  testWidgets('Değişen ad ana sayfaya ve menüye hemen yansır', (tester) async {
+  testWidgets('AC-17.1 Değişen ad ana sayfaya ve menüye hemen yansır', (
+    tester,
+  ) async {
     tester.view.physicalSize = const Size(390, 844);
     tester.view.devicePixelRatio = 1;
     addTearDown(tester.view.reset);
@@ -140,7 +146,7 @@ void main() {
     expect(find.byType(LoginScreen), findsOneWidget);
   });
 
-  testWidgets('Bildirim tercihleri profilden çıkınca da korunur', (
+  testWidgets('AC-17.2 Bildirim tercihleri profilden çıkınca da korunur', (
     tester,
   ) async {
     useNarrowPhone(tester);
@@ -159,7 +165,7 @@ void main() {
     expect(find.text('2 bildirim türü açık'), findsOneWidget);
   });
 
-  testWidgets('Çıkış yapınca oturum kapanır ve giriş ekranı açılır', (
+  testWidgets('AC-17.3 Çıkış yapınca oturum kapanır ve giriş ekranı açılır', (
     tester,
   ) async {
     tester.view.physicalSize = const Size(400, 900);
@@ -175,7 +181,7 @@ void main() {
     expect(SessionStore.instance.isGuest, isTrue);
   });
 
-  testWidgets('Şifre değiştirme yeni şifrenin farklı olmasını ister', (
+  testWidgets('AC-17.4 Şifre değiştirme yeni şifrenin farklı olmasını ister', (
     tester,
   ) async {
     useNarrowPhone(tester);
@@ -193,7 +199,7 @@ void main() {
     );
   });
 
-  testWidgets('Gizlilik ekranı yasal metinleri açar', (tester) async {
+  testWidgets('AC-17.5 Gizlilik ekranı yasal metinleri açar', (tester) async {
     useNarrowPhone(tester);
     await tester.pumpWidget(
       const MaterialApp(home: PrivacyPermissionsScreen()),
@@ -216,7 +222,9 @@ void main() {
     expect(find.textContaining('6698 sayılı'), findsNothing);
   });
 
-  testWidgets('Yardım soruları yüklenemezse yeniden denenir', (tester) async {
+  testWidgets('AC-17.5 Yardım soruları yüklenemezse yeniden denenir', (
+    tester,
+  ) async {
     useNarrowPhone(tester);
     FakeBackend.content.streamFailure = const AppFailure('Bağlantı yok.');
     await tester.pumpWidget(const MaterialApp(home: HelpSupportScreen()));
@@ -236,11 +244,13 @@ void main() {
     expect(find.text('Henüz soru eklenmedi'), findsOneWidget);
   });
 
-  testWidgets('Yardım araması Türkçe harf farkını önemsemez', (tester) async {
+  testWidgets('AC-17.5 Yardım araması Türkçe harf farkını önemsemez', (
+    tester,
+  ) async {
     useNarrowPhone(tester);
     await tester.pumpWidget(const MaterialApp(home: HelpSupportScreen()));
     expect(find.text('Sorular yükleniyor…'), findsOneWidget);
-    expect(find.text('Canlı Destek'), findsOneWidget);
+    expect(find.text('Belediye Çağrı Merkezi'), findsOneWidget);
     await tester.pump();
     expect(find.byType(ExpansionTile), findsNWidgets(3));
 
@@ -256,11 +266,30 @@ void main() {
     await tester.tap(find.byTooltip('Aramayı temizle'));
     await tester.pump();
     expect(find.byType(ExpansionTile), findsNWidgets(3));
+  });
+
+  testWidgets('AC-17.5 Yardım ekranından belediyenin çağrı merkezi aranır', (
+    tester,
+  ) async {
+    useNarrowPhone(tester);
+    await tester.pumpWidget(const MaterialApp(home: HelpSupportScreen()));
+    await tester.pump();
+    final call = find.text('Çağrı Merkezini Ara (153)');
     await tester.scrollUntilVisible(
-      find.text('E-posta Gönder'),
+      call,
       200,
       scrollable: find.byType(Scrollable).first,
     );
-    expect(find.text('Canlı Destek'), findsOneWidget);
+    await tester.tap(call);
+    await tester.pump();
+    expect(FakeBackend.phone.dialed, ['153']);
+
+    FakeBackend.phone.works = false;
+    await tester.tap(call);
+    await tester.pump();
+    expect(
+      find.text('Arama ekranı açılamadı. Belediye Çağrı Merkezi: 153'),
+      findsOneWidget,
+    );
   });
 }

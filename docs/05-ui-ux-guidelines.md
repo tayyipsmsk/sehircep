@@ -50,7 +50,7 @@ flowchart TD
 | # | Ekran | İçerik |
 |---|---|---|
 | 1 | Açılış | Logo, önceki oturumun açılması |
-| 2 | Giriş | E-posta ve şifre, şifre sıfırlama, misafir girişi, demo düğmeleri |
+| 2 | Giriş | E-posta ve şifre, şifre sıfırlama, misafir girişi |
 | 3 | Kayıt | Vatandaş hesabı oluşturma |
 
 **Vatandaş** – `lib/screens/citizen/`
@@ -81,7 +81,7 @@ flowchart TD
 | 20 | Cenaze Hizmetleri | Hizmetler, hat, kendi duyuruları |
 | 21 | Vefat Bildir | Duyuru bilgileri ve cenaze programı |
 | 22 | Cenaze programı | Programı sonradan ekleme ya da değiştirme |
-| 23 | Vefat Bildirimi | Duyuru detayı, mezar yeri, paylaşma, kaldırma |
+| 23 | Vefat Bildirimi | Duyuru detayı, mezar yeri, paylaşma, kaldırma; başkasına salt okunur |
 | 24 | Cenaze Duyuruları | Yayındaki duyurular |
 | 25 | Mezar Yeri Bul | Adla arama, harita, yol tarifi |
 

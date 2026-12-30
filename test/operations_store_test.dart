@@ -1,3 +1,5 @@
+// Doğrulanan kriterler: AC-11.1
+
 import 'package:flutter_test/flutter_test.dart';
 import 'package:sehircep/core/access/access_rules.dart';
 import 'package:sehircep/core/demo_accounts.dart';
@@ -21,7 +23,7 @@ void main() {
     ownerId: 'u-citizen',
   );
 
-  test('Vatandaşın bildirimi atanır, yapılır ve onaylanır', () async {
+  test('AC-11.1 Vatandaşın bildirimi atanır, yapılır ve onaylanır', () async {
     final id = await sendReport();
     expect(store.ticketById(id)!.address, 'Örnek adres');
     expect(store.ticketById(id)!.assignedTeam, isEmpty);
@@ -49,7 +51,7 @@ void main() {
     expect(report.completedAt, isNotNull);
   });
 
-  test('Durum değiştikçe bildirimin sahibine bildirim gider', () async {
+  test('AC-11.1 Durum değiştikçe bildirimin sahibine bildirim gider', () async {
     final id = await sendReport();
     await store.assign(id, 'Elektrik ve Aydınlatma');
     await store.start(id);
@@ -70,7 +72,7 @@ void main() {
     expect(sent.every((entry) => entry.$2.reportId == id), isTrue);
   });
 
-  test('Yönetici incelemeden görevi açıklamayla sahaya döndürebilir', () async {
+  test('AC-11.1 Yönetici incelemeden görevi açıklamayla sahaya döndürebilir', () async {
     const id = 'demo-infrastructure-1';
     expect(await store.start(id), isNull);
     expect(await store.submitForApproval(id, 'Kontrol edildi'), isNull);
@@ -85,7 +87,7 @@ void main() {
   });
 
   test(
-    'Kaydedilemeyen işlem durumu değiştirmez ve nedenini bildirir',
+    'AC-11.1 Kaydedilemeyen işlem durumu değiştirmez ve nedenini bildirir',
     () async {
       FakeBackend.reports.failNext = const AppFailure('Bağlantı yok.');
       expect(
@@ -99,7 +101,7 @@ void main() {
     },
   );
 
-  test('Personel yalnızca yetkisinin olduğu bildirimleri izler', () async {
+  test('AC-11.1 Personel yalnızca yetkisinin olduğu bildirimleri izler', () async {
     Future<Set<String>> departmentsOf(String userId) async {
       store.connect(account(userId));
       expect(store.loading, isTrue);
@@ -121,7 +123,7 @@ void main() {
   });
 
   test(
-    'Vatandaşın iptal ettiği bildirim personel listelerinden kalkar',
+    'AC-11.1 Vatandaşın iptal ettiği bildirim personel listelerinden kalkar',
     () async {
       final id = await sendReport();
       expect(store.ticketById(id), isNotNull);
@@ -136,7 +138,7 @@ void main() {
     },
   );
 
-  test('Okuma hatası bildirilir, tekrar denenince talepler gelir', () async {
+  test('AC-11.1 Okuma hatası bildirilir, tekrar denenince talepler gelir', () async {
     FakeBackend.reports.streamFailure = const AppFailure('İnternet yok.');
     store.connect(account('u-admin'));
     await pumpEventQueue();

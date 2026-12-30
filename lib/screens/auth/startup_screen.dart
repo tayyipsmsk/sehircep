@@ -1,3 +1,5 @@
+// P-6.5 – Açılış ekranı
+
 import 'package:flutter/material.dart';
 
 import 'package:sehircep/core/theme/app_brand.dart';

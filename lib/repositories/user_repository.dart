@@ -1,3 +1,5 @@
+// P-6.2 – Kullanıcı deposu
+
 import 'package:cloud_firestore/cloud_firestore.dart';
 
 import 'package:sehircep/core/app_failure.dart';

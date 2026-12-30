@@ -1,3 +1,5 @@
+// Doğrulanan kriterler: AC-19.1, AC-19.2, AC-19.3, AC-19.4
+
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:sehircep/core/access/access_rules.dart';
@@ -78,31 +80,32 @@ void main() {
     expect(await store.approve('demo-infrastructure-1'), isNull);
   }
 
-  testWidgets('Gözlemci selamlanır, unvanı ve belediye geneli görünür', (
-    tester,
-  ) async {
-    await launch(tester);
-    expect(find.textContaining(', Selin'), findsOneWidget);
-    expect(find.text('Tüm birimler'), findsOneWidget);
-    expect(find.text('İzleme alanınız'), findsOneWidget);
-    expect(find.text(AppBrand.appName), findsOneWidget);
-    expect(find.text('Personel'), findsNothing);
-    expect(
-      find.descendant(
-        of: find.byKey(const ValueKey('staff-role-title')),
-        matching: find.text('Gözlemci'),
-      ),
-      findsOneWidget,
-    );
-    expect(find.text('Belediye genelinde ${total()} talep'), findsOneWidget);
-    expect(valueIn('observer-open', '${total()}'), findsOneWidget);
-    expect(valueIn('observer-completed', '0'), findsOneWidget);
-    await tapKey(tester, 'observer-open');
-    expect(find.widgetWithText(AppBar, 'Açık Talepler'), findsOneWidget);
-    expect(find.text('${total()} talep'), findsOneWidget);
-  });
+  testWidgets(
+    'AC-19.1 Gözlemci selamlanır, unvanı ve belediye geneli görünür',
+    (tester) async {
+      await launch(tester);
+      expect(find.textContaining(', Selin'), findsOneWidget);
+      expect(find.text('Tüm birimler'), findsOneWidget);
+      expect(find.text('İzleme alanınız'), findsOneWidget);
+      expect(find.text(AppBrand.appName), findsOneWidget);
+      expect(find.text('Personel'), findsNothing);
+      expect(
+        find.descendant(
+          of: find.byKey(const ValueKey('staff-role-title')),
+          matching: find.text('Gözlemci'),
+        ),
+        findsOneWidget,
+      );
+      expect(find.text('Belediye genelinde ${total()} talep'), findsOneWidget);
+      expect(valueIn('observer-open', '${total()}'), findsOneWidget);
+      expect(valueIn('observer-completed', '0'), findsOneWidget);
+      await tapKey(tester, 'observer-open');
+      expect(find.widgetWithText(AppBar, 'Açık Talepler'), findsOneWidget);
+      expect(find.text('${total()} talep'), findsOneWidget);
+    },
+  );
 
-  testWidgets('Aşama şeridi açık talepleri sayar ve listeyi açar', (
+  testWidgets('AC-19.1 Aşama şeridi açık talepleri sayar ve listeyi açar', (
     tester,
   ) async {
     await launch(tester);
@@ -116,7 +119,7 @@ void main() {
     expect(find.text('Sokak lambası çalışmıyor'), findsNothing);
   });
 
-  testWidgets('Panel diğer rollerin işlemleriyle anında güncellenir', (
+  testWidgets('AC-19.1 Panel diğer rollerin işlemleriyle anında güncellenir', (
     tester,
   ) async {
     await launch(tester);
@@ -128,7 +131,9 @@ void main() {
     expect(find.text('Tamamlanma onaylandı'), findsWidgets);
   });
 
-  testWidgets('Raporlar süreç dağılımını oranlarıyla gösterir', (tester) async {
+  testWidgets('AC-19.2 Raporlar süreç dağılımını oranlarıyla gösterir', (
+    tester,
+  ) async {
     await launch(tester);
     await openTab(tester, 'Raporlar');
     expect(
@@ -145,7 +150,7 @@ void main() {
     expect(find.text('3 talep'), findsOneWidget);
   });
 
-  testWidgets('Raporlar birimleri en yoğundan sıralar ve birimi açar', (
+  testWidgets('AC-19.2 Raporlar birimleri en yoğundan sıralar ve birimi açar', (
     tester,
   ) async {
     await launch(tester);
@@ -169,7 +174,9 @@ void main() {
     expect(find.text('Kaldırım onarımı'), findsOneWidget);
   });
 
-  testWidgets('Raporlar kategorileri sayar ve kategoriyi açar', (tester) async {
+  testWidgets('AC-19.2 Raporlar kategorileri sayar ve kategoriyi açar', (
+    tester,
+  ) async {
     await launch(tester);
     await openTab(tester, 'Raporlar');
     await tapKey(tester, 'report-category-Yol & Kaldırım');
@@ -184,7 +191,7 @@ void main() {
     expect(valueIn('report-categories', '4 kategori'), findsOneWidget);
   });
 
-  testWidgets('Talepler salt okunurdur; detayda işlem düğmesi yoktur', (
+  testWidgets('AC-19.3 Talepler salt okunurdur; detayda işlem düğmesi yoktur', (
     tester,
   ) async {
     await launch(tester);
@@ -209,72 +216,78 @@ void main() {
     expect(find.text('Tamamlanmayı Onayla'), findsNothing);
   });
 
-  testWidgets('Son işlemlerden talep açılır, Tüm Talepler sekmeye gider', (
-    tester,
-  ) async {
-    await launch(tester);
-    await tapKey(tester, 'observer-activity-0');
-    expect(find.text('Talep Detayı'), findsOneWidget);
-    expect(find.text('Ekip Görevlendir'), findsNothing);
-    await tester.pageBack();
-    await tester.pumpAndSettle();
-    await tester.tap(find.text('Tüm Talepler'));
-    await tester.pumpAndSettle();
-    expect(find.text('Talep, kategori, adres veya ekip ara'), findsOneWidget);
-  });
+  testWidgets(
+    'AC-19.1 Son işlemlerden talep açılır, Tüm Talepler sekmeye gider',
+    (tester) async {
+      await launch(tester);
+      await tapKey(tester, 'observer-activity-0');
+      expect(find.text('Talep Detayı'), findsOneWidget);
+      expect(find.text('Ekip Görevlendir'), findsNothing);
+      await tester.pageBack();
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('Tüm Talepler'));
+      await tester.pumpAndSettle();
+      expect(find.text('Talep, kategori, adres veya ekip ara'), findsOneWidget);
+    },
+  );
 
-  testWidgets('Hesabım sekmesi yalnızca görüntüleme yetkilerini gösterir', (
-    tester,
-  ) async {
-    final loggedOut = await launch(tester);
-    await openTab(tester, 'Hesabım');
-    expect(find.text('Selin T.'), findsOneWidget);
-    expect(find.text('Tüm talepleri görüntüleme'), findsOneWidget);
-    expect(
-      find.text('Operasyon özeti ve istatistikleri görüntüleme'),
-      findsOneWidget,
-    );
-    expect(find.text('Talebi ekibe atama'), findsNothing);
-    final logout = find.text('Çıkış Yap');
-    await tester.scrollUntilVisible(
-      logout,
-      200,
-      scrollable: find.byType(Scrollable).last,
-    );
-    await tester.pumpAndSettle();
-    await tester.tap(logout);
-    await tester.pumpAndSettle();
-    expect(loggedOut, hasLength(1));
-  });
+  testWidgets(
+    'AC-19.3 Hesabım sekmesi yalnızca görüntüleme yetkilerini gösterir',
+    (tester) async {
+      final loggedOut = await launch(tester);
+      await openTab(tester, 'Hesabım');
+      expect(find.text('Selin T.'), findsOneWidget);
+      expect(find.text('Tüm talepleri görüntüleme'), findsOneWidget);
+      expect(
+        find.text('Operasyon özeti ve istatistikleri görüntüleme'),
+        findsOneWidget,
+      );
+      expect(find.text('Talebi ekibe atama'), findsNothing);
+      final logout = find.text('Çıkış Yap');
+      await tester.scrollUntilVisible(
+        logout,
+        200,
+        scrollable: find.byType(Scrollable).last,
+      );
+      await tester.pumpAndSettle();
+      await tester.tap(logout);
+      await tester.pumpAndSettle();
+      expect(loggedOut, hasLength(1));
+    },
+  );
 
-  testWidgets('İstatistik yetkisi kapalıysa Raporlar ve özet sayılar çıkmaz', (
-    tester,
-  ) async {
-    AccessControl.instance.setPermission(
-      UserRole.observer,
-      Permission.viewStatistics,
-      false,
-    );
-    await launch(tester);
-    expect(find.text('Raporlar'), findsNothing);
-    expect(find.byKey(const ValueKey('observer-open')), findsNothing);
-    expect(find.byKey(const ValueKey('observer-stage-received')), findsNothing);
-    // Talepleri görme yetkisi sürdüğü için kayıtlar ve son işlemler kalır.
-    expect(find.byKey(const ValueKey('observer-activity-0')), findsOneWidget);
-    await tester.tap(find.text('Tüm Talepler'));
-    await tester.pumpAndSettle();
-    expect(find.text('Talep, kategori, adres veya ekip ara'), findsOneWidget);
-    expect(find.text('${total()} talep'), findsOneWidget);
-    await tester.tap(find.byTooltip('Hesabım'));
-    await tester.pumpAndSettle();
-    expect(find.text('Tüm talepleri görüntüleme'), findsOneWidget);
-    expect(
-      find.text('Operasyon özeti ve istatistikleri görüntüleme'),
-      findsNothing,
-    );
-  });
+  testWidgets(
+    'AC-19.4 İstatistik yetkisi kapalıysa Raporlar ve özet sayılar çıkmaz',
+    (tester) async {
+      AccessControl.instance.setPermission(
+        UserRole.observer,
+        Permission.viewStatistics,
+        false,
+      );
+      await launch(tester);
+      expect(find.text('Raporlar'), findsNothing);
+      expect(find.byKey(const ValueKey('observer-open')), findsNothing);
+      expect(
+        find.byKey(const ValueKey('observer-stage-received')),
+        findsNothing,
+      );
+      // Talepleri görme yetkisi sürdüğü için kayıtlar ve son işlemler kalır.
+      expect(find.byKey(const ValueKey('observer-activity-0')), findsOneWidget);
+      await tester.tap(find.text('Tüm Talepler'));
+      await tester.pumpAndSettle();
+      expect(find.text('Talep, kategori, adres veya ekip ara'), findsOneWidget);
+      expect(find.text('${total()} talep'), findsOneWidget);
+      await tester.tap(find.byTooltip('Hesabım'));
+      await tester.pumpAndSettle();
+      expect(find.text('Tüm talepleri görüntüleme'), findsOneWidget);
+      expect(
+        find.text('Operasyon özeti ve istatistikleri görüntüleme'),
+        findsNothing,
+      );
+    },
+  );
 
-  testWidgets('Yetki panel açıkken değişirse açık sekme korunur', (
+  testWidgets('AC-19.4 Yetki panel açıkken değişirse açık sekme korunur', (
     tester,
   ) async {
     void setStatistics(bool enabled) => AccessControl.instance.setPermission(
@@ -299,32 +312,33 @@ void main() {
     expect(find.textContaining(', Selin'), findsOneWidget);
   });
 
-  testWidgets('Panel ve raporlar küçük ekranda ve büyük yazıda taşmaz', (
-    tester,
-  ) async {
-    for (final (size, scale) in [
-      (const Size(320, 568), 1.0),
-      (const Size(320, 568), 1.3),
-      (const Size(360, 640), 1.0),
-      (const Size(390, 700), 1.0),
-      (const Size(402, 780), 1.0),
-      (const Size(390, 844), 1.3),
-      (const Size(402, 874), 1.0),
-    ]) {
-      final reason = '$size × $scale';
-      await launch(tester, size: size, textScale: scale);
-      expect(tester.takeException(), isNull, reason: reason);
-      expect(find.textContaining(', Selin'), findsOneWidget, reason: reason);
-      for (final tab in ['Raporlar', 'Talepler', 'Hesabım', 'Ana sayfa']) {
-        await openTab(tester, tab);
-        expect(tester.takeException(), isNull, reason: '$reason $tab');
+  testWidgets(
+    'AC-19.1 Panel ve raporlar küçük ekranda ve büyük yazıda taşmaz',
+    (tester) async {
+      for (final (size, scale) in [
+        (const Size(320, 568), 1.0),
+        (const Size(320, 568), 1.3),
+        (const Size(360, 640), 1.0),
+        (const Size(390, 700), 1.0),
+        (const Size(402, 780), 1.0),
+        (const Size(390, 844), 1.3),
+        (const Size(402, 874), 1.0),
+      ]) {
+        final reason = '$size × $scale';
+        await launch(tester, size: size, textScale: scale);
+        expect(tester.takeException(), isNull, reason: reason);
+        expect(find.textContaining(', Selin'), findsOneWidget, reason: reason);
+        for (final tab in ['Raporlar', 'Talepler', 'Hesabım', 'Ana sayfa']) {
+          await openTab(tester, tab);
+          expect(tester.takeException(), isNull, reason: '$reason $tab');
+        }
+        await openTab(tester, 'Raporlar');
+        await tapKey(tester, 'report-category-Park & Bahçe');
+        expect(tester.takeException(), isNull, reason: '$reason kategori');
+        await tester.pageBack();
+        await tester.pumpAndSettle();
+        await openTab(tester, 'Ana sayfa');
       }
-      await openTab(tester, 'Raporlar');
-      await tapKey(tester, 'report-category-Park & Bahçe');
-      expect(tester.takeException(), isNull, reason: '$reason kategori');
-      await tester.pageBack();
-      await tester.pumpAndSettle();
-      await openTab(tester, 'Ana sayfa');
-    }
-  });
+    },
+  );
 }

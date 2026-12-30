@@ -1,3 +1,5 @@
+// P-3.2 – Bildirim ve talep
+
 import 'package:flutter/material.dart';
 
 /// Vatandaşa gönderilen bildirimin türü; simgesi ve rengi buna göre seçilir.

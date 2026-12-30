@@ -1,3 +1,6 @@
+// Doğrulanan kriterler: AC-3.5, AC-5.1, AC-6.7, AC-6.9, AC-6.11, AC-18.2,
+//   AC-18.4, AC-18.5
+
 import 'dart:io';
 
 import 'package:flutter/material.dart';
@@ -23,7 +26,7 @@ void main() {
   );
 
   group('Oturum açılırken Firestore verisi', () {
-    test('rol yetkileri ve birimler Firestore\'dan okunur', () async {
+    test('AC-6.9 rol yetkileri ve birimler Firestore\'dan okunur', () async {
       FakeBackend.organization.roles[UserRole.unitManager]!.remove(
         Permission.assignTickets,
       );
@@ -37,7 +40,7 @@ void main() {
     });
 
     test(
-      'Sistem Yöneticisi rolü Firestore\'da kısılsa da tam yetkilidir',
+      'AC-6.9 Sistem Yöneticisi rolü Firestore\'da kısılsa da tam yetkilidir',
       () async {
         FakeBackend.organization.roles[UserRole.systemAdmin] = {};
         final admin = await signIn('admin@demo.com');
@@ -46,7 +49,7 @@ void main() {
     );
 
     test(
-      'kullanıcı listesini yalnızca yönetici yükler, çıkışta silinir',
+      'AC-6.11 kullanıcı listesini yalnızca yönetici yükler, çıkışta silinir',
       () async {
         org.clearUsers();
         await signIn('usta@demo.com');
@@ -60,7 +63,7 @@ void main() {
       },
     );
 
-    test('birimler okunamazsa oturum açılmaz', () async {
+    test('AC-6.7 birimler okunamazsa oturum açılmaz', () async {
       FakeBackend.organization.failNext = const AppFailure(
         'Sunucuya ulaşılamadı.',
       );
@@ -80,7 +83,7 @@ void main() {
     );
 
     test(
-      'yeni personele hesap açılır, belge yazılır ve e-posta gider',
+      'AC-18.2 yeni personele hesap açılır, belge yazılır ve e-posta gider',
       () async {
         expect(await org.addUser(draft), isNull);
         const email = 'deniz.aksoy@belediye.gov.tr';
@@ -94,7 +97,7 @@ void main() {
       },
     );
 
-    test('belge yazılamazsa açılan hesap geri silinir', () async {
+    test('AC-18.2 belge yazılamazsa açılan hesap geri silinir', () async {
       FakeBackend.organization.failNext = const AppFailure(
         'Bu işlem için yetkiniz yok.',
       );
@@ -107,7 +110,7 @@ void main() {
       expect(FakeBackend.auth.resetRequests, isEmpty);
     });
 
-    test('pasif yapılan personel artık giriş yapamaz', () async {
+    test('AC-18.2 pasif yapılan personel artık giriş yapamaz', () async {
       final usta = org.userByEmail('usta@demo.com')!;
       expect(await org.updateUser(usta.copyWith(active: false)), isNull);
       await expectLater(
@@ -122,7 +125,7 @@ void main() {
       );
     });
 
-    test('kaydedilemeyen değişiklik listeye yansımaz', () async {
+    test('AC-18.2 kaydedilemeyen değişiklik listeye yansımaz', () async {
       final usta = org.userByEmail('usta@demo.com')!;
       FakeBackend.organization.failNext = const AppFailure(
         'Sunucuya ulaşılamadı.',
@@ -134,7 +137,7 @@ void main() {
       expect(org.userByEmail('usta@demo.com')!.name, 'Emre K.');
     });
 
-    test('e-posta adresi düzenlemede değişmez', () async {
+    test('AC-18.2 e-posta adresi düzenlemede değişmez', () async {
       final usta = org.userByEmail('usta@demo.com')!;
       expect(
         await org.updateUser(
@@ -148,7 +151,7 @@ void main() {
   });
 
   group('Rol yetkileri ve birimler', () {
-    test('yetki değişikliği kaydedilir', () async {
+    test('AC-18.4 yetki değişikliği kaydedilir', () async {
       expect(
         await org.setPermission(
           UserRole.observer,
@@ -163,7 +166,7 @@ void main() {
       );
     });
 
-    test('kaydedilemeyen yetki değişikliği geri alınır', () async {
+    test('AC-18.4 kaydedilemeyen yetki değişikliği geri alınır', () async {
       FakeBackend.organization.failNext = const AppFailure(
         'Sunucuya ulaşılamadı.',
       );
@@ -178,7 +181,7 @@ void main() {
       expect(access.can(UserRole.citizen, Permission.supportReports), isTrue);
     });
 
-    test('yeni birim kalıcı kimlikle kaydedilir', () async {
+    test('AC-18.5 yeni birim kalıcı kimlikle kaydedilir', () async {
       expect(await org.addDepartment('Zabıta Müdürlüğü'), isNull);
       expect(
         FakeBackend.organization.departments.map((d) => d.id),
@@ -188,7 +191,7 @@ void main() {
       expect(await org.addDepartment('zabıta müdürlüğü'), isNotNull);
     });
 
-    test('birim kimliği Türkçe harfleri sadeleştirir', () {
+    test('AC-3.5 birim kimliği Türkçe harfleri sadeleştirir', () {
       expect(departmentSlug('Fen İşleri'), 'fen-isleri');
       expect(departmentSlug('Elektrik ve Aydınlatma'), 'elektrik-aydinlatma');
       expect(departmentSlug('Su ve Kanalizasyon'), 'su-kanalizasyon');
@@ -198,86 +201,91 @@ void main() {
     });
   });
 
-  test('başlangıç verisi betiği uygulamadaki varsayılanlarla aynıdır', () {
-    final source = File('tool/firebase/base_data.mjs').readAsStringSync();
-    final departments = [
-      for (final m in RegExp(
-        r"\{ id: '([^']+)', name: '([^']+)' \}",
-      ).allMatches(source))
-        (m.group(1)!, m.group(2)!),
-    ];
-    expect(
-      departments.map((d) => d.$2).toList(),
-      org.departments,
-      reason: 'birim adları ve sırası',
-    );
-    for (final (id, name) in departments) {
-      expect(departmentSlug(name), id, reason: name);
-    }
-    // Testlerdeki kategoriler de sunucuya yazılanlarla aynı kalsın.
-    final categories = [
-      for (final m in RegExp(
-        r"\{ id: '([^']+)', name: '([^']+)', description: '([^']+)', "
-        r"departmentId: '([^']+)' \}",
-      ).allMatches(source))
-        (m.group(1)!, m.group(2)!, m.group(3)!, m.group(4)!),
-    ];
-    expect(categories, [
-      for (final c in FakeReportRepository.categories)
-        (c.id, c.name, c.description, c.departmentId),
-    ]);
-    for (final (_, _, _, departmentId) in categories) {
-      expect(departments.map((d) => d.$1), contains(departmentId));
-    }
-    for (final role in UserRole.values) {
-      final match = RegExp('${role.name}: \\[([^\\]]*)\\]').firstMatch(source);
-      expect(match, isNotNull, reason: role.name);
-      final names = RegExp(r"'(\w+)'")
-          .allMatches(match!.group(1)!)
-          .map((m) => m.group(1))
-          .toSet();
+  test(
+    'AC-5.1 başlangıç verisi betiği uygulamadaki varsayılanlarla aynıdır',
+    () {
+      final source = File('tool/firebase/base_data.mjs').readAsStringSync();
+      final departments = [
+        for (final m in RegExp(
+          r"\{ id: '([^']+)', name: '([^']+)' \}",
+        ).allMatches(source))
+          (m.group(1)!, m.group(2)!),
+      ];
       expect(
-        names,
-        AccessControl.defaultsOf(role).map((p) => p.name).toSet(),
-        reason: role.name,
+        departments.map((d) => d.$2).toList(),
+        org.departments,
+        reason: 'birim adları ve sırası',
       );
-    }
-  });
+      for (final (id, name) in departments) {
+        expect(departmentSlug(name), id, reason: name);
+      }
+      // Testlerdeki kategoriler de sunucuya yazılanlarla aynı kalsın.
+      final categories = [
+        for (final m in RegExp(
+          r"\{ id: '([^']+)', name: '([^']+)', description: '([^']+)', "
+          r"departmentId: '([^']+)' \}",
+        ).allMatches(source))
+          (m.group(1)!, m.group(2)!, m.group(3)!, m.group(4)!),
+      ];
+      expect(categories, [
+        for (final c in FakeReportRepository.categories)
+          (c.id, c.name, c.description, c.departmentId),
+      ]);
+      for (final (_, _, _, departmentId) in categories) {
+        expect(departments.map((d) => d.$1), contains(departmentId));
+      }
+      for (final role in UserRole.values) {
+        final match = RegExp('${role.name}: \\[([^\\]]*)\\]')
+            .firstMatch(source);
+        expect(match, isNotNull, reason: role.name);
+        final names = RegExp(r"'(\w+)'")
+            .allMatches(match!.group(1)!)
+            .map((m) => m.group(1))
+            .toSet();
+        expect(
+          names,
+          AccessControl.defaultsOf(role).map((p) => p.name).toSet(),
+          reason: role.name,
+        );
+      }
+    },
+  );
 
-  testWidgets('düzenlemede e-posta kilitlidir ve şifre bağlantısı gönderilir', (
-    tester,
-  ) async {
-    tester.view.physicalSize = const Size(400, 1400);
-    tester.view.devicePixelRatio = 1;
-    addTearDown(tester.view.resetPhysicalSize);
-    addTearDown(tester.view.resetDevicePixelRatio);
-    final admin = org.userByEmail('admin@demo.com')!;
-    await tester.pumpWidget(
-      MaterialApp(
-        home: UserFormScreen(
-          actor: admin,
-          editing: org.userByEmail('usta@demo.com'),
+  testWidgets(
+    'AC-18.2 düzenlemede e-posta kilitlidir ve şifre bağlantısı gönderilir',
+    (tester) async {
+      tester.view.physicalSize = const Size(400, 1400);
+      tester.view.devicePixelRatio = 1;
+      addTearDown(tester.view.resetPhysicalSize);
+      addTearDown(tester.view.resetDevicePixelRatio);
+      final admin = org.userByEmail('admin@demo.com')!;
+      await tester.pumpWidget(
+        MaterialApp(
+          home: UserFormScreen(
+            actor: admin,
+            editing: org.userByEmail('usta@demo.com'),
+          ),
         ),
-      ),
-    );
-    await tester.pumpAndSettle();
-    final email = tester.widget<TextField>(
-      find.descendant(
-        of: find.byKey(const ValueKey('user-email-field')),
-        matching: find.byType(TextField),
-      ),
-    );
-    expect(email.readOnly, isTrue);
-    expect(find.text('Giriş adresi değiştirilemez.'), findsOneWidget);
+      );
+      await tester.pumpAndSettle();
+      final email = tester.widget<TextField>(
+        find.descendant(
+          of: find.byKey(const ValueKey('user-email-field')),
+          matching: find.byType(TextField),
+        ),
+      );
+      expect(email.readOnly, isTrue);
+      expect(find.text('Giriş adresi değiştirilemez.'), findsOneWidget);
 
-    await tester.tap(find.byKey(const ValueKey('user-password-link')));
-    await tester.pumpAndSettle();
-    expect(FakeBackend.auth.resetRequests, ['usta@demo.com']);
-    expect(
-      find.text(
-        'usta@demo.com adresine şifre belirleme bağlantısı gönderildi.',
-      ),
-      findsOneWidget,
-    );
-  });
+      await tester.tap(find.byKey(const ValueKey('user-password-link')));
+      await tester.pumpAndSettle();
+      expect(FakeBackend.auth.resetRequests, ['usta@demo.com']);
+      expect(
+        find.text(
+          'usta@demo.com adresine şifre belirleme bağlantısı gönderildi.',
+        ),
+        findsOneWidget,
+      );
+    },
+  );
 }

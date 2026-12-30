@@ -1,3 +1,5 @@
+// P-5.5 – Görülecek yerler ve tesisler
+
 // Şehirdeki yerler (`city_places`): Kent Rehberi haritası, Şehrimizi Keşfet ve
 // Tesisler bölümleri bu kayıtları gösterir. Yerlerin adı ile konumu
 // OpenStreetMap'tendir. Tesislerin çalışma saatleri örnektir (`sample: true`);

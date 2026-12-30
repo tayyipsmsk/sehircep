@@ -1,3 +1,5 @@
+// Doğrulanan kriterler: AC-6.1, AC-6.7
+
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:sehircep/app.dart';
@@ -50,7 +52,7 @@ void main() {
   });
 
   testWidgets(
-    'Sistem Yöneticisi kendi panelini açar, yönetime girer ve çıkar',
+    'AC-6.1 Sistem Yöneticisi kendi panelini açar, yönetime girer ve çıkar',
     (tester) async {
       await tapRole(tester, 'Sistem Yöneticisi');
       expect(find.byType(AdminPanel), findsOneWidget);
@@ -80,7 +82,7 @@ void main() {
   );
 
   testWidgets(
-    'Birim Yöneticisi yalnızca kendi birimini görür, yönetime giremez',
+    'AC-6.1 Birim Yöneticisi yalnızca kendi birimini görür, yönetime giremez',
     (tester) async {
       await tapRole(tester, 'Birim Yöneticisi');
       expect(find.byType(UnitManagerPanel), findsOneWidget);
@@ -96,7 +98,7 @@ void main() {
     },
   );
 
-  testWidgets('Saha Ekibi kendi panelini açar ve adıyla selamlanır', (
+  testWidgets('AC-6.1 Saha Ekibi kendi panelini açar ve adıyla selamlanır', (
     tester,
   ) async {
     await tapRole(tester, 'Saha Ekibi');
@@ -105,7 +107,9 @@ void main() {
     expect(find.text('Fen İşleri'), findsOneWidget);
   });
 
-  testWidgets('Gözlemci kendi salt okunur paneline girer', (tester) async {
+  testWidgets('AC-6.1 Gözlemci kendi salt okunur paneline girer', (
+    tester,
+  ) async {
     await tapRole(tester, 'Gözlemci');
     expect(find.byType(ObserverPanel), findsOneWidget);
     expect(find.textContaining(', Selin'), findsOneWidget);
@@ -118,7 +122,7 @@ void main() {
     expect(find.byType(CitizenHomeScreen), findsOneWidget);
   });
 
-  testWidgets('Pasif hesap e-postayla giriş yapamaz', (tester) async {
+  testWidgets('AC-6.7 Pasif hesap e-postayla giriş yapamaz', (tester) async {
     // Firestore'daki kullanıcı belgesinde hesap pasif.
     final profile = FakeBackend.users.profiles['u-field-fen']!;
     FakeBackend.users.profiles['u-field-fen'] = (

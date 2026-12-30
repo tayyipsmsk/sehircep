@@ -1,4 +1,9 @@
+// P-15.5 – Ulaşım Kartım
+
 import 'package:flutter/material.dart';
+
+import 'package:sehircep/core/theme/app_brand.dart';
+import 'package:sehircep/widgets/empty_image_box.dart';
 
 /// Ulaşım kartının görünümü: numarasının sonu ve bakiyesi.
 class TransitCardVisual extends StatelessWidget {
@@ -27,7 +32,14 @@ class TransitCardVisual extends StatelessWidget {
         child: Stack(
           fit: StackFit.expand,
           children: [
-            Image.asset('assets/images/transit_card_bg.png', fit: BoxFit.cover),
+            Image.asset(
+              'assets/images/transit_card_bg.png',
+              fit: BoxFit.cover,
+              errorBuilder: (_, _, _) => const EmptyImageBox(
+                color: AppBrand.primaryDark,
+                iconColor: Colors.white38,
+              ),
+            ),
             Padding(
               padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 9),
               child: Column(

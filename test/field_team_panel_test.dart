@@ -1,3 +1,5 @@
+// Doğrulanan kriterler: AC-12.1, AC-12.2
+
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:sehircep/core/access/access_rules.dart';
@@ -69,145 +71,153 @@ void main() {
     await tester.pumpAndSettle();
   }
 
-  testWidgets('Saha görevlisi adıyla selamlanır, şu anki görevi öne çıkar', (
-    tester,
-  ) async {
-    await launch(tester);
-    expect(find.textContaining(', Emre'), findsOneWidget);
-    expect(find.text('Fen İşleri'), findsOneWidget);
-    expect(find.text('Ekibiniz'), findsOneWidget);
-    expect(find.text(AppBrand.appName), findsOneWidget);
-    expect(find.text('Personel'), findsNothing);
-    expect(
-      find.descendant(
-        of: find.byKey(const ValueKey('staff-role-title')),
-        matching: find.text('Saha Ekibi'),
-      ),
-      findsOneWidget,
-    );
-    expect(inFocus('Şu anki göreviniz'), findsOneWidget);
-    expect(inFocus('Kaldırım onarımı'), findsOneWidget);
-    expect(inFocus('Güneş Mahallesi, Okul Caddesi'), findsOneWidget);
-    await tester.tap(find.text('Göreve Devam Et'));
-    await tester.pumpAndSettle();
-    expect(find.text('Görev Detayı'), findsOneWidget);
-    expect(find.text('Yönetici Onayına Gönder'), findsOneWidget);
-  });
+  testWidgets(
+    'AC-12.1 Saha görevlisi adıyla selamlanır, şu anki görevi öne çıkar',
+    (tester) async {
+      await launch(tester);
+      expect(find.textContaining(', Emre'), findsOneWidget);
+      expect(find.text('Fen İşleri'), findsOneWidget);
+      expect(find.text('Ekibiniz'), findsOneWidget);
+      expect(find.text(AppBrand.appName), findsOneWidget);
+      expect(find.text('Personel'), findsNothing);
+      expect(
+        find.descendant(
+          of: find.byKey(const ValueKey('staff-role-title')),
+          matching: find.text('Saha Ekibi'),
+        ),
+        findsOneWidget,
+      );
+      expect(inFocus('Şu anki göreviniz'), findsOneWidget);
+      expect(inFocus('Kaldırım onarımı'), findsOneWidget);
+      expect(inFocus('Güneş Mahallesi, Okul Caddesi'), findsOneWidget);
+      await tester.tap(find.text('Göreve Devam Et'));
+      await tester.pumpAndSettle();
+      expect(find.text('Görev Detayı'), findsOneWidget);
+      expect(find.text('Yönetici Onayına Gönder'), findsOneWidget);
+    },
+  );
 
-  testWidgets('Son işlemler görevlerine bağlıdır ve yenisi en üste gelir', (
-    tester,
-  ) async {
-    final store = OperationsStore.instance;
-    await launch(tester, user: allTeams);
-    final feed = find.byKey(const ValueKey('field-recent'));
-    Finder inFeed(String text) =>
-        find.descendant(of: feed, matching: find.text(text));
-    await tester.tap(inFeed('Saha çalışması başlatıldı').first);
-    await tester.pumpAndSettle();
-    expect(find.text('Görev Detayı'), findsOneWidget);
-    expect(find.text('Yağmur ızgarası temizliği'), findsOneWidget);
-    await tester.pageBack();
-    await tester.pumpAndSettle();
-    expect(await store.start('demo-infrastructure-1'), isNull);
-    expect(store.activities.first.ticketId, 'demo-infrastructure-1');
-    expect(store.activities.first.label, 'Saha çalışması başlatıldı');
-  });
+  testWidgets(
+    'AC-12.1 Son işlemler görevlerine bağlıdır ve yenisi en üste gelir',
+    (tester) async {
+      final store = OperationsStore.instance;
+      await launch(tester, user: allTeams);
+      final feed = find.byKey(const ValueKey('field-recent'));
+      Finder inFeed(String text) =>
+          find.descendant(of: feed, matching: find.text(text));
+      await tester.tap(inFeed('Saha çalışması başlatıldı').first);
+      await tester.pumpAndSettle();
+      expect(find.text('Görev Detayı'), findsOneWidget);
+      expect(find.text('Yağmur ızgarası temizliği'), findsOneWidget);
+      await tester.pageBack();
+      await tester.pumpAndSettle();
+      expect(await store.start('demo-infrastructure-1'), isNull);
+      expect(store.activities.first.ticketId, 'demo-infrastructure-1');
+      expect(store.activities.first.label, 'Saha çalışması başlatıldı');
+    },
+  );
 
-  testWidgets('Sıradaki görev başlatılır ve not ile yönetici onayına gider', (
-    tester,
-  ) async {
-    await launch(tester, user: elektrik());
-    expect(inFocus('Sıradaki göreviniz'), findsOneWidget);
-    expect(inFocus('Sokak lambası çalışmıyor'), findsOneWidget);
-    expect(
-      find.descendant(of: find.byType(Badge), matching: find.text('1')),
-      findsOneWidget,
-    );
-    await tester.tap(find.text('Görevi İncele'));
-    await tester.pumpAndSettle();
-    expect(find.text('Görev Detayı'), findsOneWidget);
-    await tester.tap(find.text('Görevi Başlat'));
-    await tester.pumpAndSettle();
-    expect(statusOf('demo-infrastructure-1'), OperationStatus.inProgress);
-    expect(find.text('Görev başlatıldı. Kolay gelsin!'), findsOneWidget);
+  testWidgets(
+    'AC-12.2 Sıradaki görev başlatılır ve not ile yönetici onayına gider',
+    (tester) async {
+      await launch(tester, user: elektrik());
+      expect(inFocus('Sıradaki göreviniz'), findsOneWidget);
+      expect(inFocus('Sokak lambası çalışmıyor'), findsOneWidget);
+      expect(
+        find.descendant(of: find.byType(Badge), matching: find.text('1')),
+        findsOneWidget,
+      );
+      await tester.tap(find.text('Görevi İncele'));
+      await tester.pumpAndSettle();
+      expect(find.text('Görev Detayı'), findsOneWidget);
+      await tester.tap(find.text('Görevi Başlat'));
+      await tester.pumpAndSettle();
+      expect(statusOf('demo-infrastructure-1'), OperationStatus.inProgress);
+      expect(find.text('Görev başlatıldı. Kolay gelsin!'), findsOneWidget);
 
-    await tester.tap(find.text('Yönetici Onayına Gönder'));
-    await tester.pumpAndSettle();
-    expect(
-      find.text('Lütfen yapılan iş için kısa bir not ekleyin.'),
-      findsOneWidget,
-    );
-    expect(statusOf('demo-infrastructure-1'), OperationStatus.inProgress);
+      await tester.tap(find.text('Yönetici Onayına Gönder'));
+      await tester.pumpAndSettle();
+      expect(
+        find.text('Lütfen yapılan iş için kısa bir not ekleyin.'),
+        findsOneWidget,
+      );
+      expect(statusOf('demo-infrastructure-1'), OperationStatus.inProgress);
 
-    final note = find.byKey(const ValueKey('field-work-note'));
-    await scrollTo(tester, note);
-    await tester.enterText(note, 'Lamba ve sigorta değiştirildi.');
-    await tester.tap(find.text('Yönetici Onayına Gönder'));
-    await tester.pumpAndSettle();
-    await tester.tap(find.text('Gönder'));
-    await tester.pumpAndSettle();
-    expect(statusOf('demo-infrastructure-1'), OperationStatus.awaitingApproval);
-    expect(find.text('Görev yönetici onayına gönderildi.'), findsOneWidget);
-    expect(find.text('Yönetici onayı bekleniyor.'), findsOneWidget);
-    expect(find.text('Yönetici Onayına Gönder'), findsNothing);
-    expect(
-      OperationsStore.instance.ticketById('demo-infrastructure-1')!.staffNote,
-      'Lamba ve sigorta değiştirildi.',
-    );
+      final note = find.byKey(const ValueKey('field-work-note'));
+      await scrollTo(tester, note);
+      await tester.enterText(note, 'Lamba ve sigorta değiştirildi.');
+      await tester.tap(find.text('Yönetici Onayına Gönder'));
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('Gönder'));
+      await tester.pumpAndSettle();
+      expect(
+        statusOf('demo-infrastructure-1'),
+        OperationStatus.awaitingApproval,
+      );
+      expect(find.text('Görev yönetici onayına gönderildi.'), findsOneWidget);
+      expect(find.text('Yönetici onayı bekleniyor.'), findsOneWidget);
+      expect(find.text('Yönetici Onayına Gönder'), findsNothing);
+      expect(
+        OperationsStore.instance.ticketById('demo-infrastructure-1')!.staffNote,
+        'Lamba ve sigorta değiştirildi.',
+      );
 
-    await tester.pageBack();
-    await tester.pumpAndSettle();
-    expect(inFocus('Bekleyen göreviniz yok'), findsOneWidget);
-  });
+      await tester.pageBack();
+      await tester.pumpAndSettle();
+      expect(inFocus('Bekleyen göreviniz yok'), findsOneWidget);
+    },
+  );
 
-  testWidgets('Çalışma sonrası fotoğraf eklenip notla birlikte gönderilir', (
-    tester,
-  ) async {
-    await launch(tester);
-    await tester.tap(find.text('Göreve Devam Et'));
-    await tester.pumpAndSettle();
-    final add = find.byKey(const ValueKey('field-add-photo'));
-    await scrollTo(tester, add);
-    await tester.tap(add);
-    await tester.pumpAndSettle();
-    await tester.tap(find.text('Fotoğraf çek'));
-    await tester.pumpAndSettle();
-    expect(FakeBackend.photoPicker.picked, [PhotoSource.camera]);
-    expect(find.text('Çalışma sonrası fotoğraf eklendi'), findsOneWidget);
-    final note = find.byKey(const ValueKey('field-work-note'));
-    await tester.ensureVisible(note);
-    await tester.enterText(note, 'Taşlar yenilendi.');
-    await tester.tap(find.text('Yönetici Onayına Gönder'));
-    await tester.pumpAndSettle();
-    await tester.tap(find.text('Gönder'));
-    await tester.pumpAndSettle();
-    expect(statusOf('demo-pavement'), OperationStatus.awaitingApproval);
-    expect(FakeBackend.reports.byId('demo-pavement').hasAfterPhoto, isTrue);
-    await tester.fling(
-      find.byType(Scrollable).first,
-      const Offset(0, 900),
-      3000,
-    );
-    await tester.pumpAndSettle();
-    await scrollTo(tester, find.text('Sonrası'));
-    expect(find.text('Öncesi'), findsOneWidget);
-  });
+  testWidgets(
+    'AC-12.2 Çalışma sonrası fotoğraf eklenip notla birlikte gönderilir',
+    (tester) async {
+      await launch(tester);
+      await tester.tap(find.text('Göreve Devam Et'));
+      await tester.pumpAndSettle();
+      final add = find.byKey(const ValueKey('field-add-photo'));
+      await scrollTo(tester, add);
+      await tester.tap(add);
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('Fotoğraf çek'));
+      await tester.pumpAndSettle();
+      expect(FakeBackend.photoPicker.picked, [PhotoSource.camera]);
+      expect(find.text('Çalışma sonrası fotoğraf eklendi'), findsOneWidget);
+      final note = find.byKey(const ValueKey('field-work-note'));
+      await tester.ensureVisible(note);
+      await tester.enterText(note, 'Taşlar yenilendi.');
+      await tester.tap(find.text('Yönetici Onayına Gönder'));
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('Gönder'));
+      await tester.pumpAndSettle();
+      expect(statusOf('demo-pavement'), OperationStatus.awaitingApproval);
+      expect(FakeBackend.reports.byId('demo-pavement').hasAfterPhoto, isTrue);
+      await tester.fling(
+        find.byType(Scrollable).first,
+        const Offset(0, 900),
+        3000,
+      );
+      await tester.pumpAndSettle();
+      await scrollTo(tester, find.text('Sonrası'));
+      expect(find.text('Öncesi'), findsOneWidget);
+    },
+  );
 
-  testWidgets('Bağlantı hatasında panel uyarı ve tekrar deneme gösterir', (
-    tester,
-  ) async {
-    FakeBackend.reports.streamFailure = const AppFailure('İnternet yok.');
-    OperationsStore.instance.connect(fen());
-    await launch(tester);
-    expect(find.text('İnternet yok.'), findsOneWidget);
-    FakeBackend.reports.streamFailure = null;
-    await tester.tap(find.text('Tekrar dene'));
-    await tester.pumpAndSettle();
-    expect(find.text('İnternet yok.'), findsNothing);
-    expect(inFocus('Kaldırım onarımı'), findsOneWidget);
-  });
+  testWidgets(
+    'AC-12.1 Bağlantı hatasında panel uyarı ve tekrar deneme gösterir',
+    (tester) async {
+      FakeBackend.reports.streamFailure = const AppFailure('İnternet yok.');
+      OperationsStore.instance.connect(fen());
+      await launch(tester);
+      expect(find.text('İnternet yok.'), findsOneWidget);
+      FakeBackend.reports.streamFailure = null;
+      await tester.tap(find.text('Tekrar dene'));
+      await tester.pumpAndSettle();
+      expect(find.text('İnternet yok.'), findsNothing);
+      expect(inFocus('Kaldırım onarımı'), findsOneWidget);
+    },
+  );
 
-  testWidgets('Geri gönderilen görevde yöneticinin notu öne çıkar', (
+  testWidgets('AC-12.1 Geri gönderilen görevde yöneticinin notu öne çıkar', (
     tester,
   ) async {
     final store = OperationsStore.instance;
@@ -249,119 +259,126 @@ void main() {
     expect(find.text('Düzeltme istendi'), findsOneWidget);
   });
 
-  testWidgets('Görev durumu şeridi grupları doğru sayar ve listeyi açar', (
-    tester,
-  ) async {
-    final store = OperationsStore.instance;
-    await launch(tester);
-    Finder count(String group, String value) => find.descendant(
-      of: find.byKey(ValueKey('field-group-$group')),
-      matching: find.text(value),
-    );
-    expect(count('active', '1'), findsOneWidget);
-    expect(count('approval', '0'), findsOneWidget);
-    expect(count('done', '0'), findsOneWidget);
+  testWidgets(
+    'AC-12.1 Görev durumu şeridi grupları doğru sayar ve listeyi açar',
+    (tester) async {
+      final store = OperationsStore.instance;
+      await launch(tester);
+      Finder count(String group, String value) => find.descendant(
+        of: find.byKey(ValueKey('field-group-$group')),
+        matching: find.text(value),
+      );
+      expect(count('active', '1'), findsOneWidget);
+      expect(count('approval', '0'), findsOneWidget);
+      expect(count('done', '0'), findsOneWidget);
 
-    await tester.tap(find.byKey(const ValueKey('field-group-approval')));
-    await tester.pumpAndSettle();
-    expect(find.text('Onay Bekleyen Görevler'), findsOneWidget);
-    expect(find.text('Bu grupta görev yok'), findsOneWidget);
-    expect(find.byType(ChoiceChip), findsNothing);
-    expect(
-      await store.submitForApproval('demo-pavement', 'Onarım yapıldı.'),
-      isNull,
-    );
-    await tester.pumpAndSettle();
-    expect(find.text('Kaldırım onarımı'), findsOneWidget);
-    expect(await store.approve('demo-pavement'), isNull);
-    await tester.pumpAndSettle();
-    expect(find.text('Bu grupta görev yok'), findsOneWidget);
-    await tester.pageBack();
-    await tester.pumpAndSettle();
-    expect(count('done', '1'), findsOneWidget);
-    expect(inFocus('Bekleyen göreviniz yok'), findsOneWidget);
-    await tester.tap(find.byKey(const ValueKey('field-group-done')));
-    await tester.pumpAndSettle();
-    expect(find.text('Tamamlanan Görevler'), findsOneWidget);
-    await tester.tap(find.text('Kaldırım onarımı'));
-    await tester.pumpAndSettle();
-    expect(
-      find.text('Görev tamamlandı ve yönetici tarafından onaylandı.'),
-      findsOneWidget,
-    );
-    expect(find.text('Görevi Başlat'), findsNothing);
-  });
-
-  testWidgets('Görevlerim sekmesi gruplar, arar ve boş durumu gösterir', (
-    tester,
-  ) async {
-    await launch(tester);
-    await tester.tap(find.text('Görevlerim'));
-    await tester.pumpAndSettle();
-    expect(find.text('Fen İşleri ekibine atanan görevler'), findsOneWidget);
-    expect(find.text('Aktif (1)'), findsOneWidget);
-    expect(find.text('Onayda (0)'), findsOneWidget);
-    expect(find.text('Tamamlanan (0)'), findsOneWidget);
-    expect(find.text('1 görev'), findsOneWidget);
-    expect(find.text('Sokak lambası çalışmıyor'), findsNothing);
-
-    await tester.enterText(find.byType(TextField), 'KALDIRIM');
-    await tester.pumpAndSettle();
-    expect(find.text('Kaldırım onarımı'), findsOneWidget);
-    await tester.enterText(find.byType(TextField), 'bulunmayan görev');
-    await tester.pumpAndSettle();
-    expect(find.text('Görev bulunamadı'), findsOneWidget);
-    await tester.tap(find.byTooltip('Aramayı temizle'));
-    await tester.pumpAndSettle();
-    expect(find.text('1 görev'), findsOneWidget);
-
-    final doneChip = find.byKey(const ValueKey('field-chip-done'));
-    await tester.ensureVisible(doneChip);
-    await tester.pumpAndSettle();
-    await tester.tap(doneChip);
-    await tester.pumpAndSettle();
-    expect(find.text('Bu grupta görev yok'), findsOneWidget);
-    expect(find.text('Onaylanan görevler burada listelenir.'), findsOneWidget);
-  });
-
-  testWidgets('Son işlemlerden görev açılır, Tüm Görevler sekmeye gider', (
-    tester,
-  ) async {
-    await launch(tester);
-    await tester.tap(find.byKey(const ValueKey('field-activity-0')));
-    await tester.pumpAndSettle();
-    expect(find.text('Görev Detayı'), findsOneWidget);
-    await tester.pageBack();
-    await tester.pumpAndSettle();
-    await tester.tap(find.text('Tüm Görevler'));
-    await tester.pumpAndSettle();
-    expect(find.text('Görev, kategori veya adres ara'), findsOneWidget);
-  });
-
-  testWidgets('Hesabım sekmesi saha yetkilerini gösterir ve çıkış yapar', (
-    tester,
-  ) async {
-    final loggedOut = await launch(tester);
-    await tester.tap(find.byTooltip('Hesabım'));
-    await tester.pumpAndSettle();
-    expect(find.text('Emre K.'), findsOneWidget);
-    expect(find.text('Saha Ekibi · Fen İşleri'), findsOneWidget);
-    expect(find.text('Görevi başlatma / onaya gönderme'), findsOneWidget);
-    expect(find.text('Talebi ekibe atama'), findsNothing);
-    final logout = find.text('Çıkış Yap');
-    await tester.scrollUntilVisible(
-      logout,
-      200,
-      scrollable: find.byType(Scrollable).last,
-    );
-    await tester.pumpAndSettle();
-    await tester.tap(logout);
-    await tester.pumpAndSettle();
-    expect(loggedOut, hasLength(1));
-  });
+      await tester.tap(find.byKey(const ValueKey('field-group-approval')));
+      await tester.pumpAndSettle();
+      expect(find.text('Onay Bekleyen Görevler'), findsOneWidget);
+      expect(find.text('Bu grupta görev yok'), findsOneWidget);
+      expect(find.byType(ChoiceChip), findsNothing);
+      expect(
+        await store.submitForApproval('demo-pavement', 'Onarım yapıldı.'),
+        isNull,
+      );
+      await tester.pumpAndSettle();
+      expect(find.text('Kaldırım onarımı'), findsOneWidget);
+      expect(await store.approve('demo-pavement'), isNull);
+      await tester.pumpAndSettle();
+      expect(find.text('Bu grupta görev yok'), findsOneWidget);
+      await tester.pageBack();
+      await tester.pumpAndSettle();
+      expect(count('done', '1'), findsOneWidget);
+      expect(inFocus('Bekleyen göreviniz yok'), findsOneWidget);
+      await tester.tap(find.byKey(const ValueKey('field-group-done')));
+      await tester.pumpAndSettle();
+      expect(find.text('Tamamlanan Görevler'), findsOneWidget);
+      await tester.tap(find.text('Kaldırım onarımı'));
+      await tester.pumpAndSettle();
+      expect(
+        find.text('Görev tamamlandı ve yönetici tarafından onaylandı.'),
+        findsOneWidget,
+      );
+      expect(find.text('Görevi Başlat'), findsNothing);
+    },
+  );
 
   testWidgets(
-    'Son işlemler normal ekranda kendi alanında, kısada sayfayla kayar',
+    'AC-12.1 Görevlerim sekmesi gruplar, arar ve boş durumu gösterir',
+    (tester) async {
+      await launch(tester);
+      await tester.tap(find.text('Görevlerim'));
+      await tester.pumpAndSettle();
+      expect(find.text('Fen İşleri ekibine atanan görevler'), findsOneWidget);
+      expect(find.text('Aktif (1)'), findsOneWidget);
+      expect(find.text('Onayda (0)'), findsOneWidget);
+      expect(find.text('Tamamlanan (0)'), findsOneWidget);
+      expect(find.text('1 görev'), findsOneWidget);
+      expect(find.text('Sokak lambası çalışmıyor'), findsNothing);
+
+      await tester.enterText(find.byType(TextField), 'KALDIRIM');
+      await tester.pumpAndSettle();
+      expect(find.text('Kaldırım onarımı'), findsOneWidget);
+      await tester.enterText(find.byType(TextField), 'bulunmayan görev');
+      await tester.pumpAndSettle();
+      expect(find.text('Görev bulunamadı'), findsOneWidget);
+      await tester.tap(find.byTooltip('Aramayı temizle'));
+      await tester.pumpAndSettle();
+      expect(find.text('1 görev'), findsOneWidget);
+
+      final doneChip = find.byKey(const ValueKey('field-chip-done'));
+      await tester.ensureVisible(doneChip);
+      await tester.pumpAndSettle();
+      await tester.tap(doneChip);
+      await tester.pumpAndSettle();
+      expect(find.text('Bu grupta görev yok'), findsOneWidget);
+      expect(
+        find.text('Onaylanan görevler burada listelenir.'),
+        findsOneWidget,
+      );
+    },
+  );
+
+  testWidgets(
+    'AC-12.1 Son işlemlerden görev açılır, Tüm Görevler sekmeye gider',
+    (tester) async {
+      await launch(tester);
+      await tester.tap(find.byKey(const ValueKey('field-activity-0')));
+      await tester.pumpAndSettle();
+      expect(find.text('Görev Detayı'), findsOneWidget);
+      await tester.pageBack();
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('Tüm Görevler'));
+      await tester.pumpAndSettle();
+      expect(find.text('Görev, kategori veya adres ara'), findsOneWidget);
+    },
+  );
+
+  testWidgets(
+    'AC-12.1 Hesabım sekmesi saha yetkilerini gösterir ve çıkış yapar',
+    (tester) async {
+      final loggedOut = await launch(tester);
+      await tester.tap(find.byTooltip('Hesabım'));
+      await tester.pumpAndSettle();
+      expect(find.text('Emre K.'), findsOneWidget);
+      expect(find.text('Saha Ekibi · Fen İşleri'), findsOneWidget);
+      expect(find.text('Görevi başlatma / onaya gönderme'), findsOneWidget);
+      expect(find.text('Talebi ekibe atama'), findsNothing);
+      final logout = find.text('Çıkış Yap');
+      await tester.scrollUntilVisible(
+        logout,
+        200,
+        scrollable: find.byType(Scrollable).last,
+      );
+      await tester.pumpAndSettle();
+      await tester.tap(logout);
+      await tester.pumpAndSettle();
+      expect(loggedOut, hasLength(1));
+    },
+  );
+
+  testWidgets(
+    'AC-12.1 Son işlemler normal ekranda kendi alanında, kısada sayfayla kayar',
     (tester) async {
       // Her talep listede bir kez yer aldığından beş ayrı görev gerekir.
       final store = OperationsStore.instance;
@@ -401,26 +418,27 @@ void main() {
     },
   );
 
-  testWidgets('Panel ve görev detayı küçük ekranda ve büyük yazıda taşmaz', (
-    tester,
-  ) async {
-    for (final (size, scale) in [
-      (const Size(320, 568), 1.0),
-      (const Size(320, 568), 1.3),
-      (const Size(360, 640), 1.0),
-      (const Size(390, 844), 1.3),
-      (const Size(402, 874), 1.0),
-    ]) {
-      final reason = '$size × $scale';
-      await launch(tester, size: size, textScale: scale);
-      expect(tester.takeException(), isNull, reason: reason);
-      expect(find.textContaining(', Emre'), findsOneWidget, reason: reason);
-      await tester.tap(find.byKey(const ValueKey('field-current')));
-      await tester.pumpAndSettle();
-      expect(tester.takeException(), isNull, reason: '$reason detay');
-      expect(find.text('Yönetici Onayına Gönder'), findsOneWidget);
-      await tester.pageBack();
-      await tester.pumpAndSettle();
-    }
-  });
+  testWidgets(
+    'AC-12.1 Panel ve görev detayı küçük ekranda ve büyük yazıda taşmaz',
+    (tester) async {
+      for (final (size, scale) in [
+        (const Size(320, 568), 1.0),
+        (const Size(320, 568), 1.3),
+        (const Size(360, 640), 1.0),
+        (const Size(390, 844), 1.3),
+        (const Size(402, 874), 1.0),
+      ]) {
+        final reason = '$size × $scale';
+        await launch(tester, size: size, textScale: scale);
+        expect(tester.takeException(), isNull, reason: reason);
+        expect(find.textContaining(', Emre'), findsOneWidget, reason: reason);
+        await tester.tap(find.byKey(const ValueKey('field-current')));
+        await tester.pumpAndSettle();
+        expect(tester.takeException(), isNull, reason: '$reason detay');
+        expect(find.text('Yönetici Onayına Gönder'), findsOneWidget);
+        await tester.pageBack();
+        await tester.pumpAndSettle();
+      }
+    },
+  );
 }

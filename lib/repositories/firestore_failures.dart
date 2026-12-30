@@ -1,3 +1,5 @@
+// P-4.2 – Firestore yardımcıları
+
 import 'dart:async';
 
 import 'package:cloud_firestore/cloud_firestore.dart';

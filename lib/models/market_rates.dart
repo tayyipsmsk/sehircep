@@ -1,3 +1,5 @@
+// P-3.5 – Şehir içeriği
+
 import 'package:flutter/foundation.dart';
 
 /// Döviz ve değerli maden fiyatları; tutarlar kuruştur.

@@ -1,3 +1,5 @@
+// Doğrulanan kriterler: AC-6.1, AC-6.2, AC-6.4, AC-6.5, AC-17.2, AC-17.4
+
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:sehircep/app.dart';
@@ -30,7 +32,7 @@ void main() {
     await tester.pumpAndSettle();
   }
 
-  testWidgets('Yanlış şifreyle giriş yapılamaz, hata mesajı görünür', (
+  testWidgets('AC-6.1 Yanlış şifreyle giriş yapılamaz, hata mesajı görünür', (
     tester,
   ) async {
     useTallPhone(tester);
@@ -44,7 +46,9 @@ void main() {
     expect(SessionStore.instance.isGuest, isTrue);
   });
 
-  testWidgets('Doğru şifreyle giriş rolün paneline açılır', (tester) async {
+  testWidgets('AC-6.1 Doğru şifreyle giriş rolün paneline açılır', (
+    tester,
+  ) async {
     useTallPhone(tester);
     await openApp(tester);
     await tester.enterText(field('E-posta adresi'), 'Admin@Demo.com ');
@@ -55,34 +59,37 @@ void main() {
     expect(SessionStore.instance.user?.id, 'u-admin');
   });
 
-  testWidgets('Kayıt hesap ve kullanıcı belgesi açar, yeni şifreyle girilir', (
+  testWidgets(
+    'AC-6.2 Kayıt hesap ve kullanıcı belgesi açar, yeni şifreyle girilir',
+    (tester) async {
+      useTallPhone(tester);
+      await tester.pumpWidget(
+        const MaterialApp(home: CitizenRegistrationScreen()),
+      );
+      await tester.enterText(field('Ad ve soyad'), 'Mehmet Kaya');
+      await tester.enterText(field('E-posta adresi'), 'Mehmet@Eposta.com');
+      await tester.enterText(field('Telefon numarası'), '05551112233');
+      await tester.enterText(field('Şifre'), 'sehir2026');
+      await tester.enterText(field('Şifre (tekrar)'), 'sehir2026');
+      await tester.tap(find.byType(Checkbox));
+      await tester.tap(find.text('Hesap oluştur'));
+      await tester.pumpAndSettle();
+
+      expect(find.byType(CitizenHomeScreen), findsOneWidget);
+      final saved = FakeBackend.users.profiles['citizen-mehmet@eposta.com']!;
+      expect(saved.user.name, 'Mehmet Kaya');
+      expect(saved.user.email, 'mehmet@eposta.com');
+      expect(saved.details.phone, '0 555 111 22 33');
+      expect(
+        FakeBackend.auth.passwordIs('mehmet@eposta.com', 'sehir2026'),
+        isTrue,
+      );
+    },
+  );
+
+  testWidgets('AC-6.2 Kayıtlı e-postayla ikinci hesap açılamaz', (
     tester,
   ) async {
-    useTallPhone(tester);
-    await tester.pumpWidget(
-      const MaterialApp(home: CitizenRegistrationScreen()),
-    );
-    await tester.enterText(field('Ad ve soyad'), 'Mehmet Kaya');
-    await tester.enterText(field('E-posta adresi'), 'Mehmet@Eposta.com');
-    await tester.enterText(field('Telefon numarası'), '05551112233');
-    await tester.enterText(field('Şifre'), 'sehir2026');
-    await tester.enterText(field('Şifre (tekrar)'), 'sehir2026');
-    await tester.tap(find.byType(Checkbox));
-    await tester.tap(find.text('Hesap oluştur'));
-    await tester.pumpAndSettle();
-
-    expect(find.byType(CitizenHomeScreen), findsOneWidget);
-    final saved = FakeBackend.users.profiles['citizen-mehmet@eposta.com']!;
-    expect(saved.user.name, 'Mehmet Kaya');
-    expect(saved.user.email, 'mehmet@eposta.com');
-    expect(saved.details.phone, '0 555 111 22 33');
-    expect(
-      FakeBackend.auth.passwordIs('mehmet@eposta.com', 'sehir2026'),
-      isTrue,
-    );
-  });
-
-  testWidgets('Kayıtlı e-postayla ikinci hesap açılamaz', (tester) async {
     useTallPhone(tester);
     await tester.pumpWidget(
       const MaterialApp(home: CitizenRegistrationScreen()),
@@ -105,7 +112,9 @@ void main() {
     );
   });
 
-  testWidgets('Profil belgesi yazılamazsa yarım hesap silinir', (tester) async {
+  testWidgets('AC-6.2 Profil belgesi yazılamazsa yarım hesap silinir', (
+    tester,
+  ) async {
     FakeBackend.users.failNext = const AppFailure('Bilgiler kaydedilemedi.');
     await expectLater(
       SessionStore.instance.registerCitizen(
@@ -120,7 +129,9 @@ void main() {
     expect(FakeBackend.auth.currentUserId, isNull);
   });
 
-  testWidgets('Şifremi unuttum yenileme bağlantısı gönderir', (tester) async {
+  testWidgets('AC-6.4 Şifremi unuttum yenileme bağlantısı gönderir', (
+    tester,
+  ) async {
     useTallPhone(tester);
     await openApp(tester);
     await tester.enterText(field('E-posta adresi'), 'vatandas@demo.com');
@@ -136,7 +147,9 @@ void main() {
     expect(find.text('E-postanızı kontrol edin'), findsNothing);
   });
 
-  testWidgets('Şifre değiştirme mevcut şifreyi doğrular', (tester) async {
+  testWidgets('AC-17.4 Şifre değiştirme mevcut şifreyi doğrular', (
+    tester,
+  ) async {
     useTallPhone(tester);
     await SessionStore.instance.signInWithEmail(
       email: 'vatandas@demo.com',
@@ -180,14 +193,16 @@ void main() {
     );
   });
 
-  testWidgets('Önceki oturum açılışta hatırlanır', (tester) async {
+  testWidgets('AC-6.5 Önceki oturum açılışta hatırlanır', (tester) async {
     FakeBackend.auth.restoredUserId = 'u-admin';
     await openApp(tester);
     expect(find.byType(AdminPanel), findsOneWidget);
     expect(find.byType(LoginScreen), findsNothing);
   });
 
-  testWidgets('Açılışta bağlantı hatası tekrar denenebilir', (tester) async {
+  testWidgets('AC-6.5 Açılışta bağlantı hatası tekrar denenebilir', (
+    tester,
+  ) async {
     FakeBackend.auth.restoredUserId = 'u-citizen';
     FakeBackend.users.failNext = const AppFailure(
       'Sunucuya ulaşılamadı. İnternet bağlantınızı kontrol edip tekrar deneyin.',
@@ -202,7 +217,7 @@ void main() {
     expect(find.byType(LoginScreen), findsOneWidget);
   });
 
-  testWidgets('Bildirim tercihi kaydedilemezse eski hâline döner', (
+  testWidgets('AC-17.2 Bildirim tercihi kaydedilemezse eski hâline döner', (
     tester,
   ) async {
     await SessionStore.instance.signInWithEmail(

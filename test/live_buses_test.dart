@@ -1,3 +1,5 @@
+// Doğrulanan kriterler: AC-15.2
+
 import 'package:flutter/material.dart';
 import 'package:flutter_map/flutter_map.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -65,30 +67,31 @@ void main() {
   LatLng cameraCenter(WidgetTester tester) =>
       MapCamera.of(tester.element(find.byType(MarkerLayer).first)).center;
 
-  testWidgets('Hattaki bütün otobüsler haritada ve duraklarda görünür', (
-    tester,
-  ) async {
-    await pump(tester, const TransportLineDetailScreen(line: _busy));
-    // 08.50, 08.55 ve 09.00 seferleri yolda.
-    for (final departure in [at(8, 50), at(8, 55), at(9, 0)]) {
-      expect(bus(departure), findsOneWidget);
-    }
-    expect(find.text('3 otobüs yolda'), findsOneWidget);
-    expect(find.text('Şehir Hastanesi durağına 3 dk'), findsOneWidget);
-    expect(find.text('Şehir Hastanesi durağına 8 dk'), findsOneWidget);
-    expect(find.text('Belediye durağına 5 dk'), findsOneWidget);
+  testWidgets(
+    'AC-15.2 Hattaki bütün otobüsler haritada ve duraklarda görünür',
+    (tester) async {
+      await pump(tester, const TransportLineDetailScreen(line: _busy));
+      // 08.50, 08.55 ve 09.00 seferleri yolda.
+      for (final departure in [at(8, 50), at(8, 55), at(9, 0)]) {
+        expect(bus(departure), findsOneWidget);
+      }
+      expect(find.text('3 otobüs yolda'), findsOneWidget);
+      expect(find.text('Şehir Hastanesi durağına 3 dk'), findsOneWidget);
+      expect(find.text('Şehir Hastanesi durağına 8 dk'), findsOneWidget);
+      expect(find.text('Belediye durağına 5 dk'), findsOneWidget);
 
-    // Geriden gelen otobüs listede öndekinden önce, duraklar arasında yazar.
-    double top(String text) => tester.getTopLeft(find.text(text).last).dy;
-    expect(top('Belediye durağına 5 dk'), lessThan(top('Belediye')));
-    expect(top('Belediye'), lessThan(top('Şehir Hastanesi durağına 8 dk')));
-    expect(
-      top('Şehir Hastanesi durağına 8 dk'),
-      lessThan(top('Şehir Hastanesi durağına 3 dk')),
-    );
-  });
+      // Geriden gelen otobüs listede öndekinden önce, duraklar arasında yazar.
+      double top(String text) => tester.getTopLeft(find.text(text).last).dy;
+      expect(top('Belediye durağına 5 dk'), lessThan(top('Belediye')));
+      expect(top('Belediye'), lessThan(top('Şehir Hastanesi durağına 8 dk')));
+      expect(
+        top('Şehir Hastanesi durağına 8 dk'),
+        lessThan(top('Şehir Hastanesi durağına 3 dk')),
+      );
+    },
+  );
 
-  testWidgets('Otobüsler zamanla ilerler, varan iner, kalkan eklenir', (
+  testWidgets('AC-15.2 Otobüsler zamanla ilerler, varan iner, kalkan eklenir', (
     tester,
   ) async {
     await pump(tester, const TransportLineDetailScreen(line: _busy));
@@ -102,7 +105,7 @@ void main() {
     expect(bus(at(9, 5)), findsOneWidget);
   });
 
-  testWidgets('Otobüse dokununca bir şey olmaz, harita yerinde kalır', (
+  testWidgets('AC-15.2 Otobüse dokununca bir şey olmaz, harita yerinde kalır', (
     tester,
   ) async {
     await pump(tester, const TransportLineDetailScreen(line: _busy));
@@ -115,21 +118,24 @@ void main() {
     expect(find.textContaining('dokunun'), findsNothing);
   });
 
-  testWidgets('Harita kaydırılır, düğme hattın tamamını yeniden gösterir', (
+  testWidgets(
+    'AC-15.2 Harita kaydırılır, düğme hattın tamamını yeniden gösterir',
+    (tester) async {
+      await pump(tester, const TransportLineDetailScreen(line: _busy));
+      final center = cameraCenter(tester);
+      await tester.drag(find.byType(FlutterMap), const Offset(60, 40));
+      await tester.pumpAndSettle();
+      expect(cameraCenter(tester), isNot(center));
+      await tester.tap(find.byTooltip('Hattın tamamını göster'));
+      await tester.pumpAndSettle();
+      expect(cameraCenter(tester).latitude, closeTo(center.latitude, 1e-6));
+      expect(cameraCenter(tester).longitude, closeTo(center.longitude, 1e-6));
+    },
+  );
+
+  testWidgets('AC-15.2 Yön değişince öbür yöndeki otobüsler görünür', (
     tester,
   ) async {
-    await pump(tester, const TransportLineDetailScreen(line: _busy));
-    final center = cameraCenter(tester);
-    await tester.drag(find.byType(FlutterMap), const Offset(60, 40));
-    await tester.pumpAndSettle();
-    expect(cameraCenter(tester), isNot(center));
-    await tester.tap(find.byTooltip('Hattın tamamını göster'));
-    await tester.pumpAndSettle();
-    expect(cameraCenter(tester).latitude, closeTo(center.latitude, 1e-6));
-    expect(cameraCenter(tester).longitude, closeTo(center.longitude, 1e-6));
-  });
-
-  testWidgets('Yön değişince öbür yöndeki otobüsler görünür', (tester) async {
     await pump(tester, const TransportLineDetailScreen(line: _busy));
     await tester.tap(find.text('Dönüş'));
     await tester.pumpAndSettle();
@@ -138,7 +144,7 @@ void main() {
     expect(find.text('3 otobüs yolda'), findsOneWidget);
   });
 
-  testWidgets('Gece yolda otobüs yoksa bu yazar, ilk sefer görünür', (
+  testWidgets('AC-15.2 Gece yolda otobüs yoksa bu yazar, ilk sefer görünür', (
     tester,
   ) async {
     now = DateTime(2026, 6, 10, 3);
@@ -149,42 +155,43 @@ void main() {
     expect(tester.takeException(), isNull);
   });
 
-  testWidgets('Duraklarda biniş durağına yaklaşan bütün otobüsler görünür', (
-    tester,
-  ) async {
-    await pump(tester, const TransportStopsScreen());
-    expect(find.textContaining('durağa gelen otobüsler'), findsOneWidget);
-    await tester.tap(find.byKey(const ValueKey('stop-belediye')));
-    await tester.pumpAndSettle();
-    // Gidişte 09.00; dönüşte 08.55 ve 09.00 seferleri Belediye'ye geliyor.
-    expect(find.text('3 otobüs yaklaşıyor'), findsOneWidget);
-    expect(bus(at(9, 0)), findsOneWidget);
-    expect(bus(at(8, 55), returnTrip: true), findsOneWidget);
-    expect(bus(at(9, 0), returnTrip: true), findsOneWidget);
-    // Durağı geçmiş otobüs gösterilmez.
-    expect(bus(at(8, 50)), findsNothing);
+  testWidgets(
+    'AC-15.2 Duraklarda biniş durağına yaklaşan bütün otobüsler görünür',
+    (tester) async {
+      await pump(tester, const TransportStopsScreen());
+      expect(find.textContaining('durağa gelen otobüsler'), findsOneWidget);
+      await tester.tap(find.byKey(const ValueKey('stop-belediye')));
+      await tester.pumpAndSettle();
+      // Gidişte 09.00; dönüşte 08.55 ve 09.00 seferleri Belediye'ye geliyor.
+      expect(find.text('3 otobüs yaklaşıyor'), findsOneWidget);
+      expect(bus(at(9, 0)), findsOneWidget);
+      expect(bus(at(8, 55), returnTrip: true), findsOneWidget);
+      expect(bus(at(9, 0), returnTrip: true), findsOneWidget);
+      // Durağı geçmiş otobüs gösterilmez.
+      expect(bus(at(8, 50)), findsNothing);
 
-    final approaching = find.text('Sıradaki durak: Belediye');
-    expect(approaching, findsNWidgets(3));
+      final approaching = find.text('Sıradaki durak: Belediye');
+      expect(approaching, findsNWidgets(3));
 
-    // Otobüs durağa varınca haritadan ve listeden çıkar: 9 dakika sonra
-    // yolda yeni kalkan otobüsler vardır, 08.55 seferi yoktur.
-    await pass(tester, const Duration(minutes: 9));
-    expect(bus(at(8, 55), returnTrip: true), findsNothing);
-    expect(bus(at(9, 0)), findsNothing);
-    expect(bus(at(9, 10)), findsOneWidget);
+      // Otobüs durağa varınca haritadan ve listeden çıkar: 9 dakika sonra
+      // yolda yeni kalkan otobüsler vardır, 08.55 seferi yoktur.
+      await pass(tester, const Duration(minutes: 9));
+      expect(bus(at(8, 55), returnTrip: true), findsNothing);
+      expect(bus(at(9, 0)), findsNothing);
+      expect(bus(at(9, 10)), findsOneWidget);
 
-    // Otobüsün satırı da hattın ayrıntısını açar.
-    final row = find.textContaining('Sıradaki durak:').first;
-    await tester.ensureVisible(row);
-    await tester.pumpAndSettle();
-    await tester.tap(row);
-    await tester.pumpAndSettle();
-    expect(find.text('Hat Detayı'), findsOneWidget);
-    expect(tester.takeException(), isNull);
-  });
+      // Otobüsün satırı da hattın ayrıntısını açar.
+      final row = find.textContaining('Sıradaki durak:').first;
+      await tester.ensureVisible(row);
+      await tester.pumpAndSettle();
+      await tester.tap(row);
+      await tester.pumpAndSettle();
+      expect(find.text('Hat Detayı'), findsOneWidget);
+      expect(tester.takeException(), isNull);
+    },
+  );
 
-  testWidgets('Uzaktan gelen otobüs de haritaya sığar', (tester) async {
+  testWidgets('AC-15.2 Uzaktan gelen otobüs de haritaya sığar', (tester) async {
     const far = TransitStop(
       id: 'uzak',
       name: 'Uzak Köy',
@@ -221,7 +228,9 @@ void main() {
     }
   });
 
-  testWidgets('Otobüsün altında kalan durak yine seçilebilir', (tester) async {
+  testWidgets('AC-15.2 Otobüsün altında kalan durak yine seçilebilir', (
+    tester,
+  ) async {
     // 09.06'da gidiş otobüsü tam Belediye durağındadır.
     now = DateTime(2026, 6, 10, 9, 5, 59);
     await pump(tester, const TransportStopsScreen());
@@ -241,7 +250,7 @@ void main() {
     );
   });
 
-  testWidgets('Küçük ekranda ve büyük yazıda taşmaz', (tester) async {
+  testWidgets('AC-15.2 Küçük ekranda ve büyük yazıda taşmaz', (tester) async {
     await pump(
       tester,
       const TransportLineDetailScreen(line: _busy),

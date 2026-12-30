@@ -1,3 +1,5 @@
+// Doğrulanan kriterler: AC-8.1
+
 import 'dart:io';
 
 import 'package:flutter/material.dart';
@@ -73,7 +75,9 @@ void main() {
   };
   for (final MapEntry(key: name, value: (size, top, bottom))
       in phones.entries) {
-    testWidgets('Ana sayfa $name ekranına kaydırmadan sığar', (tester) async {
+    testWidgets('AC-8.1 Ana sayfa $name ekranına kaydırmadan sığar', (
+      tester,
+    ) async {
       if (!fontsLoaded) return markTestSkipped('Roboto bulunamadı');
       final position = await pumpHome(
         tester,
@@ -90,7 +94,9 @@ void main() {
     });
   }
 
-  testWidgets('Uzun selamlama dar ekranda tek satırda kalır', (tester) async {
+  testWidgets('AC-8.1 Uzun selamlama dar ekranda tek satırda kalır', (
+    tester,
+  ) async {
     if (!fontsLoaded) return markTestSkipped('Roboto bulunamadı');
     // Selamlama saate göre değiştiği için en uzun hâli uzun bir adla
     // denenir; böylece test günün her saatinde aynı sonucu verir.
@@ -109,7 +115,7 @@ void main() {
     expect(find.textContaining('Ayşegül'), findsOneWidget);
   });
 
-  testWidgets('Küçük ekranda içerik kesilmez, sayfa kaydırılır', (
+  testWidgets('AC-8.1 Küçük ekranda içerik kesilmez, sayfa kaydırılır', (
     tester,
   ) async {
     if (!fontsLoaded) return markTestSkipped('Roboto bulunamadı');

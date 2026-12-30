@@ -123,12 +123,13 @@ Bu servisler üyelik ya da anahtar istemez. Yol tarifi telefonun harita uygulama
 - Yetki kararı rol adına göre değil, `Permission` listesine göre verilir.
 - Renk, uygulama adı ve slogan `lib/core/theme/app_brand.dart` dosyasından alınır.
 - Depolar ve servisler soyut sınıftır; testler yerlerine sahte nesne koyar.
+- Dosyanın ilk satırı onu üreten promptu (`// P-9.4 – …`), test adı doğruladığı kriteri (`AC-9.4 …`) gösterir.
 
 ## 9. Testler
 
 | Tür | Konum | Kapsam |
 |---|---|---|
-| Birim ve widget testleri | `test/` | Oturum, yetkiler, talep akışı, bütün paneller, ulaşım, cenaze, eczane, şehir içeriği; 355 test |
+| Birim ve widget testleri | `test/` | Oturum, yetkiler, talep akışı, bütün paneller, ulaşım, cenaze, eczane, şehir içeriği; 356 test |
 | Güvenlik kuralı testleri | `tool/firebase/firestore_rules.test.mjs` | Koleksiyonlara izin verilen ve verilmeyen erişimler; 76 test |
 
 Uygulama testleri internete bağlanmaz. Güvenlik kuralı testleri yerel Firestore öykünücüsünde çalışır.

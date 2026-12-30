@@ -1,7 +1,11 @@
+// P-4.3 – Security Rules: yardımcılar, kullanıcı, birim, rol
+// P-4.4 – Security Rules: bildirim ve talep
+// P-4.5 – Security Rules: cenaze, kart ve şehir içeriği
+
 rules_version = '2';
 
 // ŞehirCep Firestore güvenlik kuralları. Kuralı yazılmamış her koleksiyon
-// kapalıdır; yeni koleksiyonlar Firebase'e taşındıkça buraya eklenir.
+// kapalıdır.
 service cloud.firestore {
   match /databases/{database}/documents {
 

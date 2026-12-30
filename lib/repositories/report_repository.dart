@@ -1,3 +1,5 @@
+// P-9.2 – Bildirim ve fotoğraf depoları
+
 import 'package:cloud_firestore/cloud_firestore.dart';
 
 import 'package:sehircep/models/report.dart';

@@ -1,3 +1,5 @@
+// P-20.1 – Test altyapısı
+
 import 'package:sehircep/core/app_failure.dart';
 import 'package:sehircep/models/city_weather.dart';
 import 'package:sehircep/models/market_rates.dart';

@@ -1,23 +1,26 @@
+// P-2.1 – Marka ve tema
+
 import 'package:flutter/material.dart';
 import 'package:latlong2/latlong.dart';
 
-/// Uygulamanın marka bilgileri tek yerde tutulur. İl bazlı özelleştirmede
-/// (renk, ad, slogan, logo) yalnızca bu dosyanın değerleri değişecektir.
+/// Uygulamanın marka bilgileri: ad, slogan, renkler, şehir merkezi ve hatlar.
+/// Hepsi yalnızca burada tutulur; ekranlar bu değerleri okur.
 abstract final class AppBrand {
   static const appName = 'ŞehirCep';
   static const tagline = 'Belediye hizmetleri cebinizde';
 
   /// Uygulamayı kullanan ilin adı; hava durumu gibi yerel bilgilerde görünür.
-  /// İl teması eklendiğinde gerçek il adıyla değiştirilecek.
   static const cityName = 'Şehriniz';
 
-  /// Konum izni verilmediğinde haritanın açıldığı nokta. İl ayarlarıyla
-  /// birlikte uygulamayı kullanan ilin merkezi yazılacak.
+  /// Şehir merkezi: hava durumu buraya göre alınır, konum izni verilmediğinde
+  /// harita burada açılır.
   static const mapCenter = LatLng(39.9208, 32.8541);
 
-  /// Cenaze Hizmetleri Hattı. Birçok belediyenin kullandığı kısa numaradır;
-  /// il ayarlarında uygulamayı kullanan belediyenin numarası yazılır.
+  /// Cenaze Hizmetleri Hattı.
   static const funeralHotline = '188';
+
+  /// Belediye Çağrı Merkezi.
+  static const callCenter = '153';
 
   /// Ana marka rengi: butonlar, seçili alanlar, vurgular.
   static const primary = Color(0xFF0C6E73);

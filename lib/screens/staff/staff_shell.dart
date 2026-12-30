@@ -1,3 +1,5 @@
+// P-11.2 – Personel iskeleti ve talep bileşenleri
+
 import 'package:flutter/material.dart';
 
 import 'package:sehircep/core/access/access_rules.dart';

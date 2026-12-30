@@ -1,3 +1,5 @@
+// Doğrulanan kriterler: AC-15.3
+
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:sehircep/models/transit.dart';
@@ -58,47 +60,50 @@ void main() {
     await tester.pumpAndSettle();
   }
 
-  testWidgets('Tek biniş durağı için gelen hatlar varış süresiyle gösterilir', (
+  testWidgets(
+    'AC-15.3 Tek biniş durağı için gelen hatlar varış süresiyle gösterilir',
+    (tester) async {
+      await openStops(tester);
+      expect(find.byType(CityMap), findsOneWidget);
+      expect(find.text('ŞEHİR'), findsNothing);
+      expect(find.text('Gelen Otobüsler'), findsNothing);
+      await selectPin(tester, 'Merkez Meydanı');
+      // Biniş seçilince sıradaki seçim iniş durağına geçer.
+      expect(
+        find.text('Listeden veya haritadan iniş durağını seçin.'),
+        findsOneWidget,
+      );
+      expect(find.text('Gelen Otobüsler'), findsOneWidget);
+      expect(find.text('Merkez Meydanı durağı'), findsOneWidget);
+      // Liste ayrı bir düğmeye basmadan, haritanın hemen altında çıkar.
+      expect(
+        tester.getTopLeft(find.text('Gelen Otobüsler')).dy,
+        greaterThan(tester.getBottomLeft(find.byType(CityMap)).dy),
+      );
+      expect(find.byType(FilledButton), findsNothing);
+      expect(find.text('Merkez – Üniversite'), findsOneWidget);
+      expect(find.text('Meydan – Hastane'), findsOneWidget);
+      expect(find.text('Üniversite yönü'), findsOneWidget);
+      expect(find.text('Şehir Hastanesi yönü'), findsOneWidget);
+      expect(
+        find.textContaining('sefer saatlerinden hesaplanır'),
+        findsOneWidget,
+      );
+      await tapText(tester, 'Yol Tarifi');
+      expect(FakeBackend.directions.opened, [meydan.location]);
+
+      // Biniş durağı temizlenince liste de kalkar.
+      await tester.ensureVisible(find.byTooltip('$boarding temizle'));
+      await tester.pumpAndSettle();
+      await tester.tap(find.byTooltip('$boarding temizle'));
+      await tester.pumpAndSettle();
+      expect(find.text('Gelen Otobüsler'), findsNothing);
+    },
+  );
+
+  testWidgets('AC-15.3 Aradaki durakta hatlar iki yönde listelenir', (
     tester,
   ) async {
-    await openStops(tester);
-    expect(find.byType(CityMap), findsOneWidget);
-    expect(find.text('ŞEHİR'), findsNothing);
-    expect(find.text('Gelen Otobüsler'), findsNothing);
-    await selectPin(tester, 'Merkez Meydanı');
-    // Biniş seçilince sıradaki seçim iniş durağına geçer.
-    expect(
-      find.text('Listeden veya haritadan iniş durağını seçin.'),
-      findsOneWidget,
-    );
-    expect(find.text('Gelen Otobüsler'), findsOneWidget);
-    expect(find.text('Merkez Meydanı durağı'), findsOneWidget);
-    // Liste ayrı bir düğmeye basmadan, haritanın hemen altında çıkar.
-    expect(
-      tester.getTopLeft(find.text('Gelen Otobüsler')).dy,
-      greaterThan(tester.getBottomLeft(find.byType(CityMap)).dy),
-    );
-    expect(find.byType(FilledButton), findsNothing);
-    expect(find.text('Merkez – Üniversite'), findsOneWidget);
-    expect(find.text('Meydan – Hastane'), findsOneWidget);
-    expect(find.text('Üniversite yönü'), findsOneWidget);
-    expect(find.text('Şehir Hastanesi yönü'), findsOneWidget);
-    expect(
-      find.textContaining('sefer saatlerinden hesaplanır'),
-      findsOneWidget,
-    );
-    await tapText(tester, 'Yol Tarifi');
-    expect(FakeBackend.directions.opened, [meydan.location]);
-
-    // Biniş durağı temizlenince liste de kalkar.
-    await tester.ensureVisible(find.byTooltip('$boarding temizle'));
-    await tester.pumpAndSettle();
-    await tester.tap(find.byTooltip('$boarding temizle'));
-    await tester.pumpAndSettle();
-    expect(find.text('Gelen Otobüsler'), findsNothing);
-  });
-
-  testWidgets('Aradaki durakta hatlar iki yönde listelenir', (tester) async {
     await openStops(tester);
     await selectPin(tester, 'Belediye');
     expect(find.text('Üniversite yönü'), findsOneWidget);
@@ -106,20 +111,23 @@ void main() {
     expect(find.text('Merkez Meydanı yönü'), findsNWidgets(2));
   });
 
-  testWidgets('İniş durağı seçimi uygun hattı süzer, satır hattı açar', (
+  testWidgets(
+    'AC-15.3 İniş durağı seçimi uygun hattı süzer, satır hattı açar',
+    (tester) async {
+      await openStops(tester);
+      await selectFromList(tester, boarding, 'Merkez Meydanı');
+      await selectFromList(tester, destination, 'Üniversite');
+      expect(find.text('Merkez – Üniversite'), findsOneWidget);
+      expect(find.text('Meydan – Hastane'), findsNothing);
+      await tapText(tester, 'Merkez – Üniversite');
+      expect(find.text('Hat Detayı'), findsOneWidget);
+      expect(find.text('Merkez Meydanı → Üniversite'), findsOneWidget);
+    },
+  );
+
+  testWidgets('AC-15.3 Aynı durak reddedilir ve ters yön belirtilir', (
     tester,
   ) async {
-    await openStops(tester);
-    await selectFromList(tester, boarding, 'Merkez Meydanı');
-    await selectFromList(tester, destination, 'Üniversite');
-    expect(find.text('Merkez – Üniversite'), findsOneWidget);
-    expect(find.text('Meydan – Hastane'), findsNothing);
-    await tapText(tester, 'Merkez – Üniversite');
-    expect(find.text('Hat Detayı'), findsOneWidget);
-    expect(find.text('Merkez Meydanı → Üniversite'), findsOneWidget);
-  });
-
-  testWidgets('Aynı durak reddedilir ve ters yön belirtilir', (tester) async {
     await openStops(tester);
     await selectPin(tester, 'Üniversite');
     await selectPin(tester, 'Üniversite');
@@ -135,50 +143,51 @@ void main() {
     expect(find.text('Üniversite → Merkez Meydanı'), findsOneWidget);
   });
 
-  testWidgets('Alanlar üstte durur, oka dokununca duraklar listelenir', (
-    tester,
-  ) async {
-    await openStops(tester);
-    final map = tester.getTopLeft(find.byType(CityMap)).dy;
-    expect(tester.getBottomLeft(find.text(boarding)).dy, lessThan(map));
-    expect(tester.getBottomLeft(find.text(destination)).dy, lessThan(map));
+  testWidgets(
+    'AC-15.3 Alanlar üstte durur, oka dokununca duraklar listelenir',
+    (tester) async {
+      await openStops(tester);
+      final map = tester.getTopLeft(find.byType(CityMap)).dy;
+      expect(tester.getBottomLeft(find.text(boarding)).dy, lessThan(map));
+      expect(tester.getBottomLeft(find.text(destination)).dy, lessThan(map));
 
-    await tester.tap(find.byIcon(Icons.keyboard_arrow_down_rounded).first);
-    await tester.pumpAndSettle();
-    expect(find.text('Biniş Durağı Seçin'), findsOneWidget);
-    expect(find.byType(ListTile), findsNWidgets(testNetwork.stops.length));
-    // Her durağın altında oradan geçen hatlar yazar.
-    expect(
-      find.descendant(
-        of: find.widgetWithText(ListTile, 'Belediye'),
-        matching: find.text('Hatlar: 101, 102'),
-      ),
-      findsOneWidget,
-    );
-    await tester.tap(find.widgetWithText(ListTile, 'Belediye'));
-    await tester.pumpAndSettle();
-    expect(find.text('Biniş Durağı Seçin'), findsNothing);
-    expect(find.text('Belediye'), findsWidgets);
+      await tester.tap(find.byIcon(Icons.keyboard_arrow_down_rounded).first);
+      await tester.pumpAndSettle();
+      expect(find.text('Biniş Durağı Seçin'), findsOneWidget);
+      expect(find.byType(ListTile), findsNWidgets(testNetwork.stops.length));
+      // Her durağın altında oradan geçen hatlar yazar.
+      expect(
+        find.descendant(
+          of: find.widgetWithText(ListTile, 'Belediye'),
+          matching: find.text('Hatlar: 101, 102'),
+        ),
+        findsOneWidget,
+      );
+      await tester.tap(find.widgetWithText(ListTile, 'Belediye'));
+      await tester.pumpAndSettle();
+      expect(find.text('Biniş Durağı Seçin'), findsNothing);
+      expect(find.text('Belediye'), findsWidgets);
 
-    // Biniş durağı, iniş durağı listesinde çıkmaz.
-    await openList(tester, destination);
-    expect(find.text('İniş Durağı Seçin'), findsOneWidget);
-    expect(find.widgetWithText(ListTile, 'Belediye'), findsNothing);
-    await tester.tap(find.widgetWithText(ListTile, 'Üniversite'));
-    await tester.pumpAndSettle();
+      // Biniş durağı, iniş durağı listesinde çıkmaz.
+      await openList(tester, destination);
+      expect(find.text('İniş Durağı Seçin'), findsOneWidget);
+      expect(find.widgetWithText(ListTile, 'Belediye'), findsNothing);
+      await tester.tap(find.widgetWithText(ListTile, 'Üniversite'));
+      await tester.pumpAndSettle();
 
-    // Seçilen durak yeniden açılan listede işaretlidir ve değiştirilebilir.
-    await openList(tester, destination);
-    expect(
-      find.descendant(
-        of: find.widgetWithText(ListTile, 'Üniversite'),
-        matching: find.byIcon(Icons.check_rounded),
-      ),
-      findsOneWidget,
-    );
-  });
+      // Seçilen durak yeniden açılan listede işaretlidir ve değiştirilebilir.
+      await openList(tester, destination);
+      expect(
+        find.descendant(
+          of: find.widgetWithText(ListTile, 'Üniversite'),
+          matching: find.byIcon(Icons.check_rounded),
+        ),
+        findsOneWidget,
+      );
+    },
+  );
 
-  testWidgets('Uzun durak listesi kaydırılır, son durak seçilebilir', (
+  testWidgets('AC-15.3 Uzun durak listesi kaydırılır, son durak seçilebilir', (
     tester,
   ) async {
     FakeBackend.transit.network = TransitNetwork(
@@ -212,23 +221,24 @@ void main() {
     expect(find.text('Durak 30'), findsWidgets);
   });
 
-  testWidgets('Listede durak aranır; olmayan durak için bilgi verilir', (
-    tester,
-  ) async {
-    await openStops(tester);
-    await openList(tester, boarding);
-    await tester.enterText(find.byType(TextField), 'xyz');
-    await tester.pumpAndSettle();
-    expect(find.text('Bu adla bir durak bulunamadı.'), findsOneWidget);
-    await tester.enterText(find.byType(TextField), 'beled');
-    await tester.pumpAndSettle();
-    expect(find.byType(ListTile), findsOneWidget);
-    await tester.tap(find.byType(ListTile));
-    await tester.pumpAndSettle();
-    expect(find.text('Belediye'), findsWidgets);
-  });
+  testWidgets(
+    'AC-15.3 Listede durak aranır; olmayan durak için bilgi verilir',
+    (tester) async {
+      await openStops(tester);
+      await openList(tester, boarding);
+      await tester.enterText(find.byType(TextField), 'xyz');
+      await tester.pumpAndSettle();
+      expect(find.text('Bu adla bir durak bulunamadı.'), findsOneWidget);
+      await tester.enterText(find.byType(TextField), 'beled');
+      await tester.pumpAndSettle();
+      expect(find.byType(ListTile), findsOneWidget);
+      await tester.tap(find.byType(ListTile));
+      await tester.pumpAndSettle();
+      expect(find.text('Belediye'), findsWidgets);
+    },
+  );
 
-  testWidgets('Liste vazgeçilince kapanır, durak haritadan seçilir', (
+  testWidgets('AC-15.3 Liste vazgeçilince kapanır, durak haritadan seçilir', (
     tester,
   ) async {
     await openStops(tester);
@@ -242,7 +252,7 @@ void main() {
     expect(find.byTooltip('$boarding temizle'), findsNothing);
   });
 
-  testWidgets('Küçük ekranda, büyük yazıda ve klavye açıkken taşmaz', (
+  testWidgets('AC-15.3 Küçük ekranda, büyük yazıda ve klavye açıkken taşmaz', (
     tester,
   ) async {
     await openStops(tester, size: const Size(360, 640), textScale: 1.3);
@@ -258,7 +268,9 @@ void main() {
     expect(tester.takeException(), isNull);
   });
 
-  testWidgets('Konuma en yakın durak biniş durağı olur', (tester) async {
+  testWidgets('AC-15.3 Konuma en yakın durak biniş durağı olur', (
+    tester,
+  ) async {
     FakeBackend.location.point = const LatLng(39.9302, 32.8601);
     await openStops(tester);
     await tester.tap(find.byTooltip('En yakın durağı seç'));
@@ -270,7 +282,7 @@ void main() {
     expect(find.text('Belediye durağı'), findsOneWidget);
   });
 
-  testWidgets('Konum alınamazsa nedeni söylenir, durak elle seçilir', (
+  testWidgets('AC-15.3 Konum alınamazsa nedeni söylenir, durak elle seçilir', (
     tester,
   ) async {
     FakeBackend.location.failure = const LocationFailure(

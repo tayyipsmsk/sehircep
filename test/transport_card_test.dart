@@ -1,3 +1,5 @@
+// Doğrulanan kriterler: AC-3.3, AC-15.4
+
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:sehircep/core/money_text.dart';
@@ -35,65 +37,66 @@ void main() {
     await tester.pumpAndSettle();
   }
 
-  testWidgets('Kart eklenir, bakiye yüklenir, kart kaldırılıp geri eklenir', (
-    tester,
-  ) async {
-    await pump(
-      tester,
-      TransportScreen(
-        onMap: () {},
-        onReport: () {},
-        onRequests: () {},
-        onProfile: () {},
-      ),
-      size: const Size(320, 740),
-    );
-    expect(find.text('Bakiye'), findsNothing);
-    await tapText(tester, 'Ulaşım Kartım');
-    expect(find.text('Henüz kart eklenmedi'), findsOneWidget);
+  testWidgets(
+    'AC-15.4 Kart eklenir, bakiye yüklenir, kart kaldırılıp geri eklenir',
+    (tester) async {
+      await pump(
+        tester,
+        TransportScreen(
+          onMap: () {},
+          onReport: () {},
+          onRequests: () {},
+          onProfile: () {},
+        ),
+        size: const Size(320, 740),
+      );
+      expect(find.text('Bakiye'), findsNothing);
+      await tapText(tester, 'Ulaşım Kartım');
+      expect(find.text('Henüz kart eklenmedi'), findsOneWidget);
 
-    // Eksik numara kabul edilmez.
-    await tapText(tester, 'Kart Ekle');
-    await tester.enterText(find.byType(TextField), '54061');
-    await tapText(tester, 'Kartı Ekle');
-    expect(find.text('Kart numarası 10 haneli olmalıdır.'), findsOneWidget);
-    // Banka kartı numarası girilemez: fazla haneler alınmaz.
-    await tester.enterText(find.byType(TextField), '4111 1111 1111 1111');
-    expect(find.text('4111111111'), findsOneWidget);
-    await tester.enterText(find.byType(TextField), '5406127788');
-    await tapText(tester, 'Kartı Ekle');
-    expect(find.text('•••• 7788'), findsOneWidget);
-    expect(find.text('0,00 ₺'), findsOneWidget);
-    expect(find.text('Henüz işlem yok'), findsOneWidget);
+      // Eksik numara kabul edilmez.
+      await tapText(tester, 'Kart Ekle');
+      await tester.enterText(find.byType(TextField), '54061');
+      await tapText(tester, 'Kartı Ekle');
+      expect(find.text('Kart numarası 10 haneli olmalıdır.'), findsOneWidget);
+      // Banka kartı numarası girilemez: fazla haneler alınmaz.
+      await tester.enterText(find.byType(TextField), '4111 1111 1111 1111');
+      expect(find.text('4111111111'), findsOneWidget);
+      await tester.enterText(find.byType(TextField), '5406127788');
+      await tapText(tester, 'Kartı Ekle');
+      expect(find.text('•••• 7788'), findsOneWidget);
+      expect(find.text('0,00 ₺'), findsOneWidget);
+      expect(find.text('Henüz işlem yok'), findsOneWidget);
 
-    await tapText(tester, 'Bakiye Yükle');
-    expect(find.textContaining('Gerçek ödeme alınmaz'), findsOneWidget);
-    await tapText(tester, '200 ₺');
-    await tapText(tester, '200,00 ₺ Yükle');
-    expect(find.text('Kartınıza 200,00 ₺ yüklendi.'), findsOneWidget);
-    expect(find.text('200,00 ₺'), findsOneWidget);
-    expect(find.text('+200,00 ₺'), findsOneWidget);
+      await tapText(tester, 'Bakiye Yükle');
+      expect(find.textContaining('Gerçek ödeme alınmaz'), findsOneWidget);
+      await tapText(tester, '200 ₺');
+      await tapText(tester, '200,00 ₺ Yükle');
+      expect(find.text('Kartınıza 200,00 ₺ yüklendi.'), findsOneWidget);
+      expect(find.text('200,00 ₺'), findsOneWidget);
+      expect(find.text('+200,00 ₺'), findsOneWidget);
 
-    await tester.pageBack();
-    await tester.pumpAndSettle();
-    expect(find.text('Kart •••• 7788'), findsOneWidget);
-    expect(find.text('200,00 ₺'), findsOneWidget);
+      await tester.pageBack();
+      await tester.pumpAndSettle();
+      expect(find.text('Kart •••• 7788'), findsOneWidget);
+      expect(find.text('200,00 ₺'), findsOneWidget);
 
-    await tapText(tester, 'Ulaşım Kartım');
-    await tapText(tester, 'Kartı Kaldır');
-    await tester.tap(find.widgetWithText(TextButton, 'Kartı Kaldır'));
-    await tester.pumpAndSettle();
-    expect(find.text('Henüz kart eklenmedi'), findsOneWidget);
+      await tapText(tester, 'Ulaşım Kartım');
+      await tapText(tester, 'Kartı Kaldır');
+      await tester.tap(find.widgetWithText(TextButton, 'Kartı Kaldır'));
+      await tester.pumpAndSettle();
+      expect(find.text('Henüz kart eklenmedi'), findsOneWidget);
 
-    // Aynı numara yeniden eklenince bakiye geri gelir.
-    await tapText(tester, 'Kart Ekle');
-    await tester.enterText(find.byType(TextField), '5406127788');
-    await tapText(tester, 'Kartı Ekle');
-    expect(find.text('200,00 ₺'), findsOneWidget);
-    expect(tester.takeException(), isNull);
-  });
+      // Aynı numara yeniden eklenince bakiye geri gelir.
+      await tapText(tester, 'Kart Ekle');
+      await tester.enterText(find.byType(TextField), '5406127788');
+      await tapText(tester, 'Kartı Ekle');
+      expect(find.text('200,00 ₺'), findsOneWidget);
+      expect(tester.takeException(), isNull);
+    },
+  );
 
-  testWidgets('Başka tutar yazılır, sınır dışındaki tutar yüklenmez', (
+  testWidgets('AC-15.4 Başka tutar yazılır, sınır dışındaki tutar yüklenmez', (
     tester,
   ) async {
     FakeBackend.transitCards.seed(_owner);
@@ -113,23 +116,24 @@ void main() {
     expect(find.text('200,00 ₺'), findsOneWidget);
   });
 
-  testWidgets('Yükleme kaydedilemezse pencere açık kalır, bakiye değişmez', (
-    tester,
-  ) async {
-    FakeBackend.transitCards.seed(_owner);
-    await pump(tester, const TransitCardScreen(ownerId: _owner));
-    await tapText(tester, 'Bakiye Yükle');
-    FakeBackend.transitCards.failNext = const AppFailure(
-      'Sunucuya ulaşılamadı.',
-    );
-    await tapText(tester, '100,00 ₺ Yükle');
-    expect(find.text('Sunucuya ulaşılamadı.'), findsOneWidget);
-    expect(FakeBackend.transitCards.cardOf(_owner)?.balance, 12500);
-    await tapText(tester, '100,00 ₺ Yükle');
-    expect(FakeBackend.transitCards.cardOf(_owner)?.balance, 22500);
-  });
+  testWidgets(
+    'AC-15.4 Yükleme kaydedilemezse pencere açık kalır, bakiye değişmez',
+    (tester) async {
+      FakeBackend.transitCards.seed(_owner);
+      await pump(tester, const TransitCardScreen(ownerId: _owner));
+      await tapText(tester, 'Bakiye Yükle');
+      FakeBackend.transitCards.failNext = const AppFailure(
+        'Sunucuya ulaşılamadı.',
+      );
+      await tapText(tester, '100,00 ₺ Yükle');
+      expect(find.text('Sunucuya ulaşılamadı.'), findsOneWidget);
+      expect(FakeBackend.transitCards.cardOf(_owner)?.balance, 12500);
+      await tapText(tester, '100,00 ₺ Yükle');
+      expect(FakeBackend.transitCards.cardOf(_owner)?.balance, 22500);
+    },
+  );
 
-  testWidgets('Kart okunamazsa hata ve tekrar deneme gösterilir', (
+  testWidgets('AC-15.4 Kart okunamazsa hata ve tekrar deneme gösterilir', (
     tester,
   ) async {
     FakeBackend.transitCards
@@ -142,7 +146,7 @@ void main() {
     expect(find.text('125,00 ₺'), findsOneWidget);
   });
 
-  test('Tutar yazımı ve yükleme sınırları', () {
+  test('AC-3.3 Tutar yazımı ve yükleme sınırları', () {
     expect(liraText(0), '0,00 ₺');
     expect(liraText(1750), '17,50 ₺');
     expect(liraText(123456789), '1.234.567,89 ₺');

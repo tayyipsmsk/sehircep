@@ -1,3 +1,5 @@
+// Doğrulanan kriterler: AC-2.1, AC-6.5
+
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:sehircep/app.dart';
@@ -16,7 +18,7 @@ void main() {
     addTearDown(tester.view.reset);
   }
 
-  testWidgets('Logo ortada başlar, adı ve sloganı sağında açılır', (
+  testWidgets('AC-2.1 Logo ortada başlar, adı ve sloganı sağında açılır', (
     tester,
   ) async {
     usePhone(tester, const Size(384, 832));
@@ -41,7 +43,7 @@ void main() {
     expect(find.byType(LoginScreen), findsOneWidget);
   });
 
-  testWidgets('Küçük ekranda ve büyük yazıda hata bilgisi taşmaz', (
+  testWidgets('AC-6.5 Küçük ekranda ve büyük yazıda hata bilgisi taşmaz', (
     tester,
   ) async {
     usePhone(tester, const Size(320, 568));

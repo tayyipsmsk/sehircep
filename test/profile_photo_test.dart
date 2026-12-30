@@ -1,3 +1,5 @@
+// Doğrulanan kriterler: AC-17.6
+
 import 'dart:async';
 
 import 'package:flutter/material.dart';
@@ -56,7 +58,7 @@ void main() {
       )
       .foregroundImage;
 
-  testWidgets('Galeriden seçilen fotoğraf yerleştirilip kaydedilir', (
+  testWidgets('AC-17.6 Galeriden seçilen fotoğraf yerleştirilip kaydedilir', (
     tester,
   ) async {
     await openProfile(tester);
@@ -82,59 +84,62 @@ void main() {
     expect(find.text('Profil fotoğrafınız güncellendi.'), findsOneWidget);
   });
 
-  testWidgets('Fotoğraf ortadan başlar; sürükleme ve yakınlaştırma kesilen '
-      'kareyi değiştirir', (tester) async {
-    tester.view.physicalSize = const Size(390, 844);
-    tester.view.devicePixelRatio = 1;
-    addTearDown(tester.view.reset);
-    final photo = img.encodeJpg(img.Image(width: 960, height: 640));
-    late BuildContext page;
-    await tester.pumpWidget(
-      MaterialApp(
-        home: Builder(
-          builder: (context) {
-            page = context;
-            return const SizedBox();
-          },
+  testWidgets(
+    'AC-17.6 Fotoğraf ortadan başlar; sürükleme ve yakınlaştırma kesilen '
+    'kareyi değiştirir',
+    (tester) async {
+      tester.view.physicalSize = const Size(390, 844);
+      tester.view.devicePixelRatio = 1;
+      addTearDown(tester.view.reset);
+      final photo = img.encodeJpg(img.Image(width: 960, height: 640));
+      late BuildContext page;
+      await tester.pumpWidget(
+        MaterialApp(
+          home: Builder(
+            builder: (context) {
+              page = context;
+              return const SizedBox();
+            },
+          ),
         ),
-      ),
-    );
-    Future<PhotoCrop?> crop(Future<void> Function() move) async {
-      final result = Navigator.of(page).push<PhotoCrop>(
-        MaterialPageRoute(builder: (_) => PhotoCropScreen(photo: photo)),
       );
-      await tester.pumpAndSettle();
-      await move();
-      await tester.pumpAndSettle();
-      await tester.tap(find.text('Kaydet'));
-      await tester.pumpAndSettle();
-      return result;
-    }
+      Future<PhotoCrop?> crop(Future<void> Function() move) async {
+        final result = Navigator.of(page).push<PhotoCrop>(
+          MaterialPageRoute(builder: (_) => PhotoCropScreen(photo: photo)),
+        );
+        await tester.pumpAndSettle();
+        await move();
+        await tester.pumpAndSettle();
+        await tester.tap(find.text('Kaydet'));
+        await tester.pumpAndSettle();
+        return result;
+      }
 
-    final centered = (await crop(() async {}))!;
-    expect((centered.left, centered.top, centered.side), (160, 0, 640));
+      final centered = (await crop(() async {}))!;
+      expect((centered.left, centered.top, centered.side), (160, 0, 640));
 
-    // Sağa sürüklenince fotoğrafın sol kenarında durur.
-    final dragged = (await crop(
-      () => tester.drag(find.byType(InteractiveViewer), const Offset(600, 0)),
-    ))!;
-    expect((dragged.left, dragged.top, dragged.side), (0, 0, 640));
+      // Sağa sürüklenince fotoğrafın sol kenarında durur.
+      final dragged = (await crop(
+        () => tester.drag(find.byType(InteractiveViewer), const Offset(600, 0)),
+      ))!;
+      expect((dragged.left, dragged.top, dragged.side), (0, 0, 640));
 
-    final zoomed = (await crop(() async {
-      final middle = tester.getCenter(find.byType(InteractiveViewer));
-      final left = await tester.startGesture(middle - const Offset(40, 0));
-      final right = await tester.startGesture(middle + const Offset(40, 0));
-      await left.moveTo(middle - const Offset(80, 0));
-      await right.moveTo(middle + const Offset(80, 0));
-      await left.up();
-      await right.up();
-    }))!;
-    expect(zoomed.side, inInclusiveRange(300, 420));
-    expect(zoomed.left, greaterThan(160));
-    expect(zoomed.left + zoomed.side, lessThan(800));
-  });
+      final zoomed = (await crop(() async {
+        final middle = tester.getCenter(find.byType(InteractiveViewer));
+        final left = await tester.startGesture(middle - const Offset(40, 0));
+        final right = await tester.startGesture(middle + const Offset(40, 0));
+        await left.moveTo(middle - const Offset(80, 0));
+        await right.moveTo(middle + const Offset(80, 0));
+        await left.up();
+        await right.up();
+      }))!;
+      expect(zoomed.side, inInclusiveRange(300, 420));
+      expect(zoomed.left, greaterThan(160));
+      expect(zoomed.left + zoomed.side, lessThan(800));
+    },
+  );
 
-  testWidgets('Yerleştirmeden vazgeçilirse hiçbir şey değişmez', (
+  testWidgets('AC-17.6 Yerleştirmeden vazgeçilirse hiçbir şey değişmez', (
     tester,
   ) async {
     await openProfile(tester);
@@ -149,7 +154,9 @@ void main() {
     expect(shown(tester, button()), isNull);
   });
 
-  testWidgets('Fotoğraf kaldırılınca baş harf geri gelir', (tester) async {
+  testWidgets('AC-17.6 Fotoğraf kaldırılınca baş harf geri gelir', (
+    tester,
+  ) async {
     await ProfileStore.instance.savePhoto(citizen.id, testPhoto);
     await openProfile(tester);
     expect(shown(tester, button()), isNotNull);
@@ -162,7 +169,7 @@ void main() {
     expect(find.text('Profil fotoğrafınız kaldırıldı.'), findsOneWidget);
   });
 
-  testWidgets('Kaydedilemezse eski fotoğraf kalır ve nedeni yazar', (
+  testWidgets('AC-17.6 Kaydedilemezse eski fotoğraf kalır ve nedeni yazar', (
     tester,
   ) async {
     final old = img.encodeJpg(img.Image(width: 4, height: 4));
@@ -188,17 +195,20 @@ void main() {
   });
 
   for (final role in [UserRole.citizen, UserRole.fieldTeam]) {
-    testWidgets('${role.label}: kayıtlı fotoğraf üst çubukta da görünür', (
-      tester,
-    ) async {
-      final user = demoAccounts.firstWhere((u) => u.role == role);
-      FakeBackend.profilePhotos.saved[user.id] = testPhoto;
-      await openApp(tester, user);
-      expect(shown(tester), MemoryImage(testPhoto));
-    });
+    testWidgets(
+      'AC-17.6 ${role.label}: kayıtlı fotoğraf üst çubukta da görünür',
+      (tester) async {
+        final user = demoAccounts.firstWhere((u) => u.role == role);
+        FakeBackend.profilePhotos.saved[user.id] = testPhoto;
+        await openApp(tester, user);
+        expect(shown(tester), MemoryImage(testPhoto));
+      },
+    );
   }
 
-  testWidgets('Personel fotoğrafını Hesabım sekmesinden ekler', (tester) async {
+  testWidgets('AC-17.6 Personel fotoğrafını Hesabım sekmesinden ekler', (
+    tester,
+  ) async {
     final user = demoAccounts.firstWhere((u) => u.role == UserRole.observer);
     await openApp(tester, user);
     await tester.tap(find.byTooltip('Hesabım'));
@@ -213,17 +223,18 @@ void main() {
     expect(shown(tester), MemoryImage(testPhoto));
   });
 
-  testWidgets('Fotoğraf okunamazsa giriş engellenmez, baş harf görünür', (
-    tester,
-  ) async {
-    FakeBackend.profilePhotos.failNext = const AppFailure('Bağlantı yok.');
-    await openApp(tester, citizen);
-    expect(find.byTooltip('Profil'), findsOneWidget);
-    expect(shown(tester), isNull);
-  });
+  testWidgets(
+    'AC-17.6 Fotoğraf okunamazsa giriş engellenmez, baş harf görünür',
+    (tester) async {
+      FakeBackend.profilePhotos.failNext = const AppFailure('Bağlantı yok.');
+      await openApp(tester, citizen);
+      expect(find.byTooltip('Profil'), findsOneWidget);
+      expect(shown(tester), isNull);
+    },
+  );
 
   test(
-    'Çıkıştan sonra gelen fotoğraf gösterilmez ve bellekte kalmaz',
+    'AC-17.6 Çıkıştan sonra gelen fotoğraf gösterilmez ve bellekte kalmaz',
     () async {
       final slow = Completer<void>();
       FakeBackend.profilePhotos

@@ -9,7 +9,6 @@ const demoAccountPassword = 'SehirCep.Demo26';
 
 /// Demo hesaplar; kimlikleri Firebase'deki hesaplarla aynıdır. Giriş
 /// ekranındaki düğmeler adlarını buradan alır, testler de bu listeyle başlar.
-/// Proje tamamlanınca demo hesaplar ve düğmeler kaldırılacaktır.
 const demoAccounts = <AppUser>[
   AppUser(
     id: 'u-admin',

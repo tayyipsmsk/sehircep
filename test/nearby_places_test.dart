@@ -1,3 +1,5 @@
+// Doğrulanan kriterler: AC-7.7, AC-7.8, AC-16.2, AC-16.6
+
 import 'package:cloud_firestore/cloud_firestore.dart' show GeoPoint;
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -37,20 +39,23 @@ void main() {
     'Demo Eczanesi',
   ];
 
-  testWidgets('İzin varsa eczaneler yakından uzağa, uzaklıklarıyla açılır', (
+  testWidgets(
+    'AC-7.7 İzin varsa eczaneler yakından uzağa, uzaklıklarıyla açılır',
+    (tester) async {
+      FakeBackend.location.allowed = true;
+      await show(tester);
+      expect(listed(tester), nearestFirst);
+      expect(find.text('500 m uzağınızda'), findsOneWidget);
+      expect(find.text('3,3 km uzağınızda'), findsOneWidget);
+      expect(find.text('4,0 km uzağınızda'), findsOneWidget);
+      expect(find.text('Size en yakın'), findsOneWidget);
+      expect(find.text('Konumumu Kullan'), findsNothing);
+    },
+  );
+
+  testWidgets('AC-16.2 Yol tarifi seçilen eczanenin konumuna açılır', (
     tester,
   ) async {
-    FakeBackend.location.allowed = true;
-    await show(tester);
-    expect(listed(tester), nearestFirst);
-    expect(find.text('500 m uzağınızda'), findsOneWidget);
-    expect(find.text('3,3 km uzağınızda'), findsOneWidget);
-    expect(find.text('4,0 km uzağınızda'), findsOneWidget);
-    expect(find.text('Size en yakın'), findsOneWidget);
-    expect(find.text('Konumumu Kullan'), findsNothing);
-  });
-
-  testWidgets('Yol tarifi seçilen eczanenin konumuna açılır', (tester) async {
     FakeBackend.location.allowed = true;
     await show(tester);
     await tester.tap(find.text('Yol Tarifi').first);
@@ -66,7 +71,7 @@ void main() {
     expect(find.text('Harita uygulaması açılamadı.'), findsOneWidget);
   });
 
-  testWidgets('İzin yokken liste görünür, düğmeyle izin istenir', (
+  testWidgets('AC-7.7 İzin yokken liste görünür, düğmeyle izin istenir', (
     tester,
   ) async {
     await show(tester);
@@ -83,25 +88,26 @@ void main() {
     expect(find.text('500 m uzağınızda'), findsOneWidget);
   });
 
-  testWidgets('Konum yenilenince sıra değişir, yenilenemezse sonuncusu kalır', (
-    tester,
-  ) async {
-    FakeBackend.location.allowed = true;
-    await show(tester);
-    FakeBackend.location.point = const LatLng(39.9216, 32.8262);
-    await tester.tap(find.byTooltip('Konumumu yenile'));
-    await tester.pumpAndSettle();
-    expect(listed(tester).first, 'Demo Eczanesi');
+  testWidgets(
+    'AC-7.7 Konum yenilenince sıra değişir, yenilenemezse sonuncusu kalır',
+    (tester) async {
+      FakeBackend.location.allowed = true;
+      await show(tester);
+      FakeBackend.location.point = const LatLng(39.9216, 32.8262);
+      await tester.tap(find.byTooltip('Konumumu yenile'));
+      await tester.pumpAndSettle();
+      expect(listed(tester).first, 'Demo Eczanesi');
 
-    FakeBackend.location.failure = const LocationFailure('Alınamadı.');
-    await tester.tap(find.byTooltip('Konumumu yenile'));
-    await tester.pumpAndSettle();
-    expect(listed(tester).first, 'Demo Eczanesi');
-    expect(find.textContaining('Konumunuz yenilenemedi.'), findsOneWidget);
-  });
+      FakeBackend.location.failure = const LocationFailure('Alınamadı.');
+      await tester.tap(find.byTooltip('Konumumu yenile'));
+      await tester.pumpAndSettle();
+      expect(listed(tester).first, 'Demo Eczanesi');
+      expect(find.textContaining('Konumunuz yenilenemedi.'), findsOneWidget);
+    },
+  );
 
   testWidgets(
-    'Konum alınamazsa yeniden denenir, izin kapalıysa ayarlar açılır',
+    'AC-7.7 Konum alınamazsa yeniden denenir, izin kapalıysa ayarlar açılır',
     (tester) async {
       FakeBackend.location.failure = const LocationFailure('Alınamadı.');
       await show(tester);
@@ -138,7 +144,7 @@ void main() {
     },
   );
 
-  testWidgets('Konumu yazılmamış eczane sonda, uzaklıksız listelenir', (
+  testWidgets('AC-7.7 Konumu yazılmamış eczane sonda, uzaklıksız listelenir', (
     tester,
   ) async {
     FakeBackend.location.allowed = true;
@@ -167,29 +173,32 @@ void main() {
     expect(find.text('Yol Tarifi'), findsOneWidget);
   });
 
-  test('Çizelgedeki eczanenin konumu okunur, yazılmamışsa boş kalır', () {
-    final roster = FirestoreCityContentRepository.rosterFrom('cuma', {
-      'weekday': 5,
-      'startsAt': 1140,
-      'endsAt': 540,
-      'pharmacies': [
-        {
-          'name': 'Örnek Eczanesi',
-          'address': 'Adres',
-          'location': const GeoPoint(39.92, 32.85),
-        },
-        {'name': 'Demo Eczanesi', 'address': 'Adres'},
-      ],
-    });
-    expect(roster!.pharmacies.first.location, const LatLng(39.92, 32.85));
-    expect(roster.pharmacies.last.location, isNull);
-  });
+  test(
+    'AC-7.8 Çizelgedeki eczanenin konumu okunur, yazılmamışsa boş kalır',
+    () {
+      final roster = FirestoreCityContentRepository.rosterFrom('cuma', {
+        'weekday': 5,
+        'startsAt': 1140,
+        'endsAt': 540,
+        'pharmacies': [
+          {
+            'name': 'Örnek Eczanesi',
+            'address': 'Adres',
+            'location': const GeoPoint(39.92, 32.85),
+          },
+          {'name': 'Demo Eczanesi', 'address': 'Adres'},
+        ],
+      });
+      expect(roster!.pharmacies.first.location, const LatLng(39.92, 32.85));
+      expect(roster.pharmacies.last.location, isNull);
+    },
+  );
 
   for (final (label, prepare) in <(String, void Function())>[
     ('Konumla', () => FakeBackend.location.allowed = true),
     ('Konumsuz', () {}),
   ]) {
-    testWidgets('$label liste dar ekranda ve büyük yazıda taşmaz', (
+    testWidgets('AC-16.6 $label liste dar ekranda ve büyük yazıda taşmaz', (
       tester,
     ) async {
       prepare();

@@ -1,3 +1,5 @@
+// P-6.8 – Giriş ve yetki kapısı
+
 import 'package:flutter/material.dart';
 
 import 'package:sehircep/core/access/access_rules.dart';

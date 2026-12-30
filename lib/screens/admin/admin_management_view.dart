@@ -1,3 +1,5 @@
+// P-18.2 – Yönetim sekmesi ve kullanıcılar
+
 import 'package:flutter/material.dart';
 
 import 'package:sehircep/core/access/access_rules.dart';

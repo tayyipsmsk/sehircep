@@ -1,3 +1,5 @@
+// P-3.2 – Bildirim ve talep
+
 import 'package:flutter/foundation.dart';
 
 /// Talep sürecindeki işlemler. Her işlem `ticket_activities` koleksiyonuna

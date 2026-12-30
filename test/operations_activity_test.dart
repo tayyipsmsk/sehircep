@@ -1,3 +1,5 @@
+// Doğrulanan kriterler: AC-11.2
+
 import 'package:flutter_test/flutter_test.dart';
 import 'package:sehircep/providers/operations_store.dart';
 import 'package:sehircep/repositories/report_repository.dart';
@@ -5,7 +7,7 @@ import 'package:sehircep/repositories/report_repository.dart';
 import 'support/fake_backend.dart';
 
 void main() {
-  test('Yeni işlem geçmişi son hareketleri en yeni önce tutar', () async {
+  test('AC-11.2 Yeni işlem geçmişi son hareketleri en yeni önce tutar', () async {
     final store = OperationsStore.instance;
     final before = store.activities.length;
     expect(await store.assign('demo-infrastructure-2', 'Fen İşleri'), isNull);
@@ -21,7 +23,7 @@ void main() {
     expect(activities.first.time.isBefore(activities[1].time), isFalse);
   });
 
-  test('Son İşlemler her talebi bir kez, son işlemiyle gösterir', () async {
+  test('AC-11.2 Son İşlemler her talebi bir kez, son işlemiyle gösterir', () async {
     final store = OperationsStore.instance;
     const id = 'demo-infrastructure-2';
     expect(await store.assign(id, 'Fen İşleri'), isNull);
@@ -36,7 +38,7 @@ void main() {
     expect(store.recentActivities(const []), isEmpty);
   });
 
-  test('Aynı birime yeniden atama kayıt oluşturmaz', () async {
+  test('AC-11.2 Aynı birime yeniden atama kayıt oluşturmaz', () async {
     final store = OperationsStore.instance;
     const id = 'demo-infrastructure-2';
     expect(await store.assign(id, 'Fen İşleri'), isNull);
@@ -50,7 +52,7 @@ void main() {
     expect(store.activities.length, before + 1);
   });
 
-  test('Vatandaşın formda girdiği alanlar personele ulaşır', () async {
+  test('AC-11.2 Vatandaşın formda girdiği alanlar personele ulaşır', () async {
     final store = OperationsStore.instance;
     final before = store.activities.length;
     final id = await FakeBackend.reports.create(ReportDraft(

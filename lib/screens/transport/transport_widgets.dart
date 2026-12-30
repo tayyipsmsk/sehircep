@@ -1,3 +1,5 @@
+// P-15.2 – Ulaşım girişi ve ortak bileşenler
+
 import 'package:flutter/material.dart';
 
 import 'package:sehircep/core/date_texts.dart';

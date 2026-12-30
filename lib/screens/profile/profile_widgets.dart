@@ -1,3 +1,5 @@
+// P-17.2 – Profil ve Ayarlar ekranı
+
 import 'package:flutter/material.dart';
 
 import 'package:sehircep/core/theme/app_brand.dart';

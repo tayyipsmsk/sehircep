@@ -10,10 +10,7 @@
 </p>
 
 <p align="center">
-  <img src="https://img.shields.io/badge/Flutter-3.47-02569B?logo=flutter&logoColor=white" alt="Flutter 3.47">
-  <img src="https://img.shields.io/badge/Dart-3.13-0175C2?logo=dart&logoColor=white" alt="Dart 3.13">
-  <img src="https://img.shields.io/badge/Firebase-Auth%20%7C%20Firestore-DD2C00?logo=firebase&logoColor=white" alt="Firebase Authentication ve Cloud Firestore">
-  <img src="https://img.shields.io/badge/Platform-Android%20%7C%20iOS-3DDC84" alt="Android ve iOS">
+  Flutter 3.47 · Dart 3.13 · Firebase Authentication ve Cloud Firestore · Android ve iOS
 </p>
 
 ## Proje Hakkında
@@ -21,20 +18,6 @@
 ŞehirCep, vatandaş ile belediyeyi tek bir mobil uygulamada buluşturur. Vatandaş, şehirde gördüğü sorunu fotoğraf ve konumla bildirir. Bildirim sorumlu birime düşer, saha ekibi işi yürütür, birim yöneticisi onaylar ve vatandaş süreci adım adım izler. Ulaşım, eczaneler, cenaze hizmetleri, acil toplanma alanları ve kent rehberi de aynı uygulamadadır.
 
 Bu depo, **PDD (Prompt Driven Development)** yaklaşımıyla geliştirilen bir bitirme projesidir.
-
-## Ekran Görüntüleri
-
-**Vatandaş**
-
-| Ana sayfa | Harita | İşlemlerim | Hat detayı |
-|:---:|:---:|:---:|:---:|
-| <img src="docs/images/ana-sayfa.jpg" width="190" alt="Vatandaş ana sayfası"> | <img src="docs/images/harita.jpg" width="190" alt="Arıza bildirimleri haritası"> | <img src="docs/images/islemlerim.jpg" width="190" alt="Vatandaşın bildirimleri"> | <img src="docs/images/hat-detayi.jpg" width="190" alt="Otobüs hattı ve yoldaki otobüsler"> |
-
-**Belediye personeli**
-
-| Birim Yöneticisi | Saha Ekibi | Sistem Yöneticisi | Gözlemci |
-|:---:|:---:|:---:|:---:|
-| <img src="docs/images/birim-yoneticisi.jpg" width="190" alt="Birim Yöneticisi paneli"> | <img src="docs/images/saha-ekibi.jpg" width="190" alt="Saha Ekibi paneli"> | <img src="docs/images/sistem-yoneticisi.jpg" width="190" alt="Sistem Yöneticisi paneli"> | <img src="docs/images/gozlemci.jpg" width="190" alt="Gözlemci paneli"> |
 
 ## Özellikler
 
@@ -97,7 +80,7 @@ flowchart LR
 
 ```
 sehircep/
-├── docs/                   # Proje dokümanları
+├── docs/                   # Gereksinim, tasarım, modül ve prompt belgeleri
 ├── lib/
 │   ├── core/               # Tema, erişim kuralları ve ortak yardımcılar
 │   ├── models/             # Veri modelleri
@@ -123,7 +106,7 @@ flutter pub get
 flutter run
 ```
 
-Giriş ekranındaki demo düğmeleriyle beş rolün her biri tek dokunuşla denenebilir.
+Vatandaş hesabı uygulamadan açılır; misafir girişi hesap istemez. Personel hesaplarını Sistem Yöneticisi oluşturur.
 
 ## Testler
 
@@ -149,6 +132,10 @@ firebase emulators:exec --only firestore "npm --prefix tool/firebase run test:ru
 | [04 – Veritabanı Tasarımı](docs/04-database-design.md) | Koleksiyonlar, alanlar ve ilişkiler |
 | [05 – Arayüz ve Deneyim](docs/05-ui-ux-guidelines.md) | Ekran listesi, navigasyon, tasarım kuralları |
 | [06 – Kimlik ve Yetki](docs/06-authentication-authorization.md) | Oturum, yetki matrisi, Security Rules |
+| [Modül Belgeleri](docs/modules/README.md) | 15 modülün verisi, ekranları, kuralları ve testleri |
+| [Promptlar](docs/prompts/README.md) | Projeyi üreten 20 prompt kümesi, kabul kriterleri ve izlenebilirlik tablosu |
+
+Proje **Prompt Driven Development (PDD)** ile geliştirilmiştir: kaynak dosyalar kendilerini üreten prompta, testler doğruladıkları kabul kriterine bağlıdır.
 
 ## Geliştirici
 

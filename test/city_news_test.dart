@@ -1,3 +1,5 @@
+// Doğrulanan kriterler: AC-7.5, AC-7.9, AC-8.4
+
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:sehircep/repositories/city_content_repository.dart';
@@ -29,7 +31,7 @@ void main() {
     await tester.pumpAndSettle();
   }
 
-  testWidgets('Ana sayfadaki habere dokununca haberin tamamı açılır', (
+  testWidgets('AC-7.5 Ana sayfadaki habere dokununca haberin tamamı açılır', (
     tester,
   ) async {
     await show(tester, const CitizenHomeScreen());
@@ -46,7 +48,7 @@ void main() {
     );
   });
 
-  testWidgets('Haber listesi konuya göre süzülür', (tester) async {
+  testWidgets('AC-7.5 Haber listesi konuya göre süzülür', (tester) async {
     await show(tester, const CitizenHomeScreen());
     await tester.tap(find.text('Tümü'));
     await tester.pumpAndSettle();
@@ -65,7 +67,7 @@ void main() {
     expect(find.text('Yeni otobüs terminali hizmete açıldı'), findsNothing);
   });
 
-  testWidgets('Konsoldan eklenen haber açık ekranda hemen görünür', (
+  testWidgets('AC-7.5 Konsoldan eklenen haber açık ekranda hemen görünür', (
     tester,
   ) async {
     await show(tester, const NewsScreen());
@@ -85,38 +87,39 @@ void main() {
     expect(find.text('Bugün'), findsOneWidget);
   });
 
-  testWidgets('Menüdeki haber, eczane ve toplanma alanı sayfaları açılır', (
-    tester,
-  ) async {
-    await show(tester, const CitizenHomeScreen());
-    await openMenu(tester, 'Şehirdeki Gelişmeler');
-    expect(find.byType(NewsScreen), findsOneWidget);
-    await tester.pageBack();
-    await tester.pumpAndSettle();
+  testWidgets(
+    'AC-8.4 Menüdeki haber, eczane ve toplanma alanı sayfaları açılır',
+    (tester) async {
+      await show(tester, const CitizenHomeScreen());
+      await openMenu(tester, 'Şehirdeki Gelişmeler');
+      expect(find.byType(NewsScreen), findsOneWidget);
+      await tester.pageBack();
+      await tester.pumpAndSettle();
 
-    await openMenu(tester, 'Eczaneler');
-    expect(find.byType(PharmaciesScreen), findsOneWidget);
-    // Durum ekranından farklı olarak kendiliğinden kapanmaz.
-    await tester.pump(const Duration(seconds: 15));
-    expect(find.text('Örnek Eczanesi'), findsOneWidget);
-    await tester.pageBack();
-    await tester.pumpAndSettle();
+      await openMenu(tester, 'Eczaneler');
+      expect(find.byType(PharmaciesScreen), findsOneWidget);
+      // Durum ekranından farklı olarak kendiliğinden kapanmaz.
+      await tester.pump(const Duration(seconds: 15));
+      expect(find.text('Örnek Eczanesi'), findsOneWidget);
+      await tester.pageBack();
+      await tester.pumpAndSettle();
 
-    await openMenu(tester, 'Acil Toplanma Alanları');
-    expect(
-      find.textContaining('Şu an bildirilen acil durum yok.'),
-      findsOneWidget,
-    );
-    // Acil durum bildirilince açık sayfada hemen görünür.
-    FakeBackend.content
-      ..stories.add(testAssembly)
-      ..changed();
-    await tester.pumpAndSettle();
-    expect(find.text('Örnek Park toplanma yeri açıldı'), findsOneWidget);
-    expect(find.text('Örnek Park'), findsOneWidget);
-  });
+      await openMenu(tester, 'Acil Toplanma Alanları');
+      expect(
+        find.textContaining('Şu an bildirilen acil durum yok.'),
+        findsOneWidget,
+      );
+      // Acil durum bildirilince açık sayfada hemen görünür.
+      FakeBackend.content
+        ..stories.add(testAssembly)
+        ..changed();
+      await tester.pumpAndSettle();
+      expect(find.text('Örnek Park toplanma yeri açıldı'), findsOneWidget);
+      expect(find.text('Örnek Park'), findsOneWidget);
+    },
+  );
 
-  testWidgets('İçerik yüklenemezse ana sayfa kullanılabilir kalır', (
+  testWidgets('AC-7.5 İçerik yüklenemezse ana sayfa kullanılabilir kalır', (
     tester,
   ) async {
     FakeBackend.content.streamFailure = const AppFailure('Bağlantı yok.');
@@ -135,7 +138,9 @@ void main() {
     expect(find.text(testNews.first.title), findsOneWidget);
   });
 
-  testWidgets('Yükleniyor, hata ve boş durumları gösterilir', (tester) async {
+  testWidgets('AC-7.5 Yükleniyor, hata ve boş durumları gösterilir', (
+    tester,
+  ) async {
     await tester.pumpWidget(const MaterialApp(home: NewsScreen()));
     expect(find.text('Haberler yükleniyor…'), findsOneWidget);
     await tester.pumpAndSettle();
@@ -172,7 +177,7 @@ void main() {
       const CityInfoScreen(channel: StoryChannel.outage, title: 'Su Kesintisi'),
     ),
   ]) {
-    testWidgets('${screen.$1} dar ekranda ve büyük yazıda taşmaz', (
+    testWidgets('AC-7.9 ${screen.$1} dar ekranda ve büyük yazıda taşmaz', (
       tester,
     ) async {
       tester.view.physicalSize = const Size(360, 640);

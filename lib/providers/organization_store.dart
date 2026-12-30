@@ -1,3 +1,5 @@
+// P-6.3 – Yetki tablosu, birimler ve roller
+
 import 'package:flutter/foundation.dart';
 
 import 'package:sehircep/core/demo_accounts.dart';

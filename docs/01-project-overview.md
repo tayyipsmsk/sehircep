@@ -62,6 +62,8 @@ Yetkilerin tamamı [06 – Kimlik ve Yetki](06-authentication-authorization.md) 
 | 11 | Profil ve ayarlar | Kişisel bilgiler, profil fotoğrafı, şifre, bildirim tercihleri, yardım |
 | 12 | Yönetim ve raporlar | Kullanıcı, rol, yetki ve birim yönetimi; Gözlemci raporları |
 
+Her modülün verisi, ekranları ve kuralları [Modül Belgeleri](modules/README.md) klasöründedir. Ana sayfa, kullanıcı yönetimi, rol yönetimi ve raporlar orada ayrı belgelerdir.
+
 ## 6. Kapsam Sınırları
 
 - **Ödeme:** Ulaşım kartına yükleme deneme amaçlıdır; gerçek ödeme alınmaz.

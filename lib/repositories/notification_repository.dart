@@ -1,3 +1,5 @@
+// P-13.1 – Bildirim deposu
+
 import 'package:cloud_firestore/cloud_firestore.dart';
 
 import 'package:sehircep/models/app_notification.dart';

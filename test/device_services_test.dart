@@ -1,3 +1,5 @@
+// Doğrulanan kriterler: AC-1.4, AC-9.1
+
 import 'dart:math';
 import 'dart:typed_data';
 
@@ -23,7 +25,7 @@ void main() {
       return photo;
     }
 
-    test('Büyük fotoğraf 300 KB altına iner ve oranı korunur', () {
+    test('AC-9.1 Büyük fotoğraf 300 KB altına iner ve oranı korunur', () {
       final bytes = compressPhoto(img.encodeJpg(noise(1600, 1200)))!;
       expect(bytes.length, lessThanOrEqualTo(photoTargetBytes));
       final photo = img.decodeJpg(bytes)!;
@@ -31,7 +33,7 @@ void main() {
       expect(photo.width / photo.height, closeTo(4 / 3, .02));
     });
 
-    test('Fotoğraftaki konum bilgisi silinir', () {
+    test('AC-9.1 Fotoğraftaki konum bilgisi silinir', () {
       final source = img.Image(width: 64, height: 32);
       source.exif.gpsIfd['GPSLatitudeRef'] = 'N';
       source.exif.imageIfd['Make'] = 'Telefon';
@@ -40,13 +42,13 @@ void main() {
       expect(String.fromCharCodes(bytes), isNot(contains('Telefon')));
     });
 
-    test('Fotoğraf olmayan dosya kabul edilmez', () {
+    test('AC-9.1 Fotoğraf olmayan dosya kabul edilmez', () {
       expect(compressPhoto(Uint8List.fromList([1, 2, 3, 4])), isNull);
       expect(compressPhoto(Uint8List(0)), isNull);
       expect(photoSizeOf(Uint8List.fromList([1, 2, 3, 4])), isNull);
     });
 
-    test('Profil fotoğrafı seçilen kareden kesilir ve küçülür', () {
+    test('AC-9.1 Profil fotoğrafı seçilen kareden kesilir ve küçülür', () {
       // Sol yarısı kırmızı, sağ yarısı mavi.
       final source = img.Image(width: 1200, height: 800)
         ..clear(img.ColorRgb8(220, 0, 0));
@@ -75,7 +77,7 @@ void main() {
       expect((edge.width, edge.height), (512, 512));
     });
 
-    test('Çok ayrıntılı profil fotoğrafı kuralların sınırını aşmaz', () {
+    test('AC-9.1 Çok ayrıntılı profil fotoğrafı kuralların sınırını aşmaz', () {
       final bytes = cropPhoto((
         photo: img.encodeJpg(noise(1000, 1000), quality: 95),
         left: 0,
@@ -87,7 +89,7 @@ void main() {
   });
 
   group('Kısa adres', () {
-    test('Mahalle, sokak ve ilçe sırasıyla yazılır', () {
+    test('AC-1.4 Mahalle, sokak ve ilçe sırasıyla yazılır', () {
       expect(
         addressFromPlacemark(
           const Placemark(
@@ -101,7 +103,7 @@ void main() {
       );
     });
 
-    test('Eksik ve tekrar eden parçalar atlanır', () {
+    test('AC-1.4 Eksik ve tekrar eden parçalar atlanır', () {
       expect(
         addressFromPlacemark(
           const Placemark(street: 'Çankaya', locality: 'Çankaya'),

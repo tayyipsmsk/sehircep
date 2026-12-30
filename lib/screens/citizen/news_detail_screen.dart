@@ -1,3 +1,5 @@
+// P-7.4 – Haberler
+
 import 'package:flutter/material.dart';
 
 import 'package:sehircep/core/date_texts.dart';

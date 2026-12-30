@@ -1,3 +1,5 @@
+// Doğrulanan kriterler: AC-7.2, AC-7.3, AC-7.4, AC-8.2
+
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:sehircep/core/demo_accounts.dart';
@@ -59,7 +61,7 @@ void main() {
   /// Halkanın adı ana sayfada var mı?
   Finder label(StoryChannel channel) => find.text(channel.label);
 
-  testWidgets('Yalnızca durumu olan halkalar görünür', (tester) async {
+  testWidgets('AC-8.2 Yalnızca durumu olan halkalar görünür', (tester) async {
     await openRing(tester, 'Su Kesintisi');
     expect(find.text('Örnek veri'), findsOneWidget);
     expect(find.text('2 saat önce'), findsOneWidget);
@@ -75,7 +77,7 @@ void main() {
     );
   });
 
-  testWidgets('Durum yayımlanınca halka oluşur, süresi dolunca kalkar', (
+  testWidgets('AC-8.2 Durum yayımlanınca halka oluşur, süresi dolunca kalkar', (
     tester,
   ) async {
     await openHome(tester);
@@ -91,7 +93,7 @@ void main() {
     expect(label(StoryChannel.assembly), findsNothing);
   });
 
-  testWidgets('Elektrik kesintisi ve yol çalışması da halka olur', (
+  testWidgets('AC-8.2 Elektrik kesintisi ve yol çalışması da halka olur', (
     tester,
   ) async {
     FakeBackend.content.stories.addAll([testPowerCut, testRoadwork]);
@@ -106,7 +108,9 @@ void main() {
     expect(ring(StoryChannel.roadwork, 'unseen'), findsOneWidget);
   });
 
-  testWidgets('Sığmayan halkalar yana kaydırılınca açılır', (tester) async {
+  testWidgets('AC-8.2 Sığmayan halkalar yana kaydırılınca açılır', (
+    tester,
+  ) async {
     FakeBackend.content.stories.addAll([
       testPowerCut,
       testRoadwork,
@@ -133,7 +137,7 @@ void main() {
     await close(tester);
   });
 
-  testWidgets('Yüklenirken soluk daireler yer tutar', (tester) async {
+  testWidgets('AC-8.2 Yüklenirken soluk daireler yer tutar', (tester) async {
     tester.view.physicalSize = const Size(390, 844);
     tester.view.devicePixelRatio = 1;
     addTearDown(tester.view.reset);
@@ -145,7 +149,7 @@ void main() {
     await tester.pumpAndSettle();
   });
 
-  testWidgets('Basılı tutunca ilerleme durur ve bırakınca devam eder', (
+  testWidgets('AC-7.2 Basılı tutunca ilerleme durur ve bırakınca devam eder', (
     tester,
   ) async {
     await openRing(tester, 'Su Kesintisi');
@@ -166,7 +170,9 @@ void main() {
     await close(tester);
   });
 
-  testWidgets('Uygulama arka plana geçince durum ilerlemez', (tester) async {
+  testWidgets('AC-7.2 Uygulama arka plana geçince durum ilerlemez', (
+    tester,
+  ) async {
     await openRing(tester, 'Su Kesintisi');
     await tester.pump(const Duration(milliseconds: 400));
     tester.binding.handleAppLifecycleStateChanged(AppLifecycleState.paused);
@@ -181,7 +187,7 @@ void main() {
     await close(tester);
   });
 
-  testWidgets('Süre sonunda görülmemiş halkaya geçer, bitince kapanır', (
+  testWidgets('AC-7.2 Süre sonunda görülmemiş halkaya geçer, bitince kapanır', (
     tester,
   ) async {
     await openRing(tester, 'Su Kesintisi');
@@ -200,7 +206,7 @@ void main() {
     expect(ring(StoryChannel.pharmacy, 'seen'), findsOneWidget);
   });
 
-  testWidgets('Her cenaze duyurusu ayrı bir durumdur', (tester) async {
+  testWidgets('AC-7.3 Her cenaze duyurusu ayrı bir durumdur', (tester) async {
     FakeBackend.notices
       ..seed('Geçmiş Kişi', day: -2)
       ..seed('Programsız Kişi')
@@ -230,7 +236,7 @@ void main() {
     expect(ring(StoryChannel.notices, 'seen'), findsOneWidget);
   });
 
-  testWidgets('Yeni duyuru gelince halka renklenir ve ondan başlar', (
+  testWidgets('AC-8.2 Yeni duyuru gelince halka renklenir ve ondan başlar', (
     tester,
   ) async {
     FakeBackend.notices.seed('Bugünkü Kişi', day: 0);
@@ -248,7 +254,7 @@ void main() {
     await close(tester);
   });
 
-  testWidgets('Duyuruyu Aç ayrıntıyı açar, dönünce durum sürer', (
+  testWidgets('AC-7.3 Duyuruyu Aç ayrıntıyı açar, dönünce durum sürer', (
     tester,
   ) async {
     FakeBackend.notices.seed('Bugünkü Kişi', day: 0);
@@ -268,7 +274,9 @@ void main() {
     await close(tester);
   });
 
-  testWidgets('Yüklenemeyen halka dokununca yeniden denenir', (tester) async {
+  testWidgets('AC-8.2 Yüklenemeyen halka dokununca yeniden denenir', (
+    tester,
+  ) async {
     FakeBackend.notices
       ..seed('Bugünkü Kişi', day: 0)
       ..streamFailure = const AppFailure('Bağlantı yok.');
@@ -281,7 +289,7 @@ void main() {
     expect(ring(StoryChannel.notices, 'unseen'), findsOneWidget);
   });
 
-  testWidgets('Ekran okuyucu halkanın durumunu söyler', (tester) async {
+  testWidgets('AC-8.2 Ekran okuyucu halkanın durumunu söyler', (tester) async {
     final semantics = tester.ensureSemantics();
     await openHome(tester);
     expect(
@@ -291,39 +299,42 @@ void main() {
     semantics.dispose();
   });
 
-  test('Görülen durum hesapta saklanır, yenilenince yeniden açılır', () async {
-    final store = CityStoryStore.instance;
-    Future<void> signIn() => SessionStore.instance.signInWithEmail(
-      email: 'vatandas@demo.com',
-      password: demoAccountPassword,
-    );
-    await signIn();
-    store
-      ..markSeen(testOutage)
-      ..markSeen(testAssembly);
-    SessionStore.instance.signOut();
-    expect(store.isSeen(testOutage), isFalse);
+  test(
+    'AC-7.4 Görülen durum hesapta saklanır, yenilenince yeniden açılır',
+    () async {
+      final store = CityStoryStore.instance;
+      Future<void> signIn() => SessionStore.instance.signInWithEmail(
+        email: 'vatandas@demo.com',
+        password: demoAccountPassword,
+      );
+      await signIn();
+      store
+        ..markSeen(testOutage)
+        ..markSeen(testAssembly);
+      SessionStore.instance.signOut();
+      expect(store.isSeen(testOutage), isFalse);
 
-    await signIn();
-    expect(store.isSeen(testOutage), isTrue);
-    expect(store.isSeen(testAssembly), isTrue);
-    final renewed = CityStory(
-      id: testOutage.id,
-      channel: testOutage.channel,
-      headline: testOutage.headline,
-      publishedAt: testOutage.publishedAt.add(const Duration(days: 1)),
-    );
-    expect(store.isSeen(renewed), isFalse);
+      await signIn();
+      expect(store.isSeen(testOutage), isTrue);
+      expect(store.isSeen(testAssembly), isTrue);
+      final renewed = CityStory(
+        id: testOutage.id,
+        channel: testOutage.channel,
+        headline: testOutage.headline,
+        publishedAt: testOutage.publishedAt.add(const Duration(days: 1)),
+      );
+      expect(store.isSeen(renewed), isFalse);
 
-    // Kaydedilemese de durum bu oturumda görülmüş sayılır.
-    FakeBackend.users.failNext = const AppFailure('Bağlantı yok.');
-    store.markSeen(renewed);
-    await Future<void>.delayed(Duration.zero);
-    expect(store.isSeen(renewed), isTrue);
-    SessionStore.instance.signOut();
-  });
+      // Kaydedilemese de durum bu oturumda görülmüş sayılır.
+      FakeBackend.users.failNext = const AppFailure('Bağlantı yok.');
+      store.markSeen(renewed);
+      await Future<void>.delayed(Duration.zero);
+      expect(store.isSeen(renewed), isTrue);
+      SessionStore.instance.signOut();
+    },
+  );
 
-  test('Hesapta en fazla 100 kayıt tutulur, en eskisi silinir', () {
+  test('AC-7.4 Hesapta en fazla 100 kayıt tutulur, en eskisi silinir', () {
     final store = CityStoryStore.instance;
     CityStory story(int index) => CityStory(
       id: 'durum-$index',

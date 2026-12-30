@@ -1,3 +1,5 @@
+// P-7.6 – Yakındaki yerler listesi ve Acil Toplanma Alanları
+
 import 'package:flutter/material.dart';
 
 import 'package:sehircep/core/distance_text.dart';

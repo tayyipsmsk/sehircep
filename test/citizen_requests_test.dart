@@ -1,3 +1,6 @@
+// Doğrulanan kriterler: AC-9.2, AC-9.3, AC-9.4, AC-9.5, AC-10.1, AC-10.3,
+//   AC-10.4, AC-10.5, AC-10.8
+
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:sehircep/repositories/report_repository.dart';
@@ -42,38 +45,39 @@ void main() {
     addTearDown(tester.view.reset);
   }
 
-  testWidgets('Gönderilen bildirimden İşlemlerim açılır ve Açık sayılır', (
-    tester,
-  ) async {
-    useTallPhone(tester);
-    await tester.pumpWidget(
-      const MaterialApp(home: InfrastructureReportScreen()),
-    );
-    await tester.pumpAndSettle();
-    await tester.tap(find.text('Fotoğraf Çek'));
-    await tester.pumpAndSettle();
-    expect(find.text('Fotoğraf eklendi'), findsOneWidget);
-    await tester.tap(find.text('Devam Et'));
-    await tester.pumpAndSettle();
-    expect(find.text('Yanmayan sokak lambası'), findsOneWidget);
-    await tester.tap(find.text('Aydınlatma'));
-    await tester.tap(find.text('Devam Et'));
-    await tester.pumpAndSettle();
-    expect(find.text('Bildirimi Onaylayın'), findsOneWidget);
-    await tester.tap(find.text('Bildirimi Gönder'));
-    await tester.pumpAndSettle();
-    await tester.tap(find.text('İşlemlerime Git'));
-    await tester.pumpAndSettle();
+  testWidgets(
+    'AC-9.5 Gönderilen bildirimden İşlemlerim açılır ve Açık sayılır',
+    (tester) async {
+      useTallPhone(tester);
+      await tester.pumpWidget(
+        const MaterialApp(home: InfrastructureReportScreen()),
+      );
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('Fotoğraf Çek'));
+      await tester.pumpAndSettle();
+      expect(find.text('Fotoğraf eklendi'), findsOneWidget);
+      await tester.tap(find.text('Devam Et'));
+      await tester.pumpAndSettle();
+      expect(find.text('Yanmayan sokak lambası'), findsOneWidget);
+      await tester.tap(find.text('Aydınlatma'));
+      await tester.tap(find.text('Devam Et'));
+      await tester.pumpAndSettle();
+      expect(find.text('Bildirimi Onaylayın'), findsOneWidget);
+      await tester.tap(find.text('Bildirimi Gönder'));
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('İşlemlerime Git'));
+      await tester.pumpAndSettle();
 
-    expect(find.byType(MyRequestsScreen), findsOneWidget);
-    expect(find.text('Aydınlatma bildirimi'), findsOneWidget);
-    await tester.tap(find.widgetWithText(ChoiceChip, 'Açık'));
-    await tester.pumpAndSettle();
-    expect(find.text('Aydınlatma bildirimi'), findsOneWidget);
-    expect(find.text('Sokak lambası çalışmıyor'), findsNothing);
-  });
+      expect(find.byType(MyRequestsScreen), findsOneWidget);
+      expect(find.text('Aydınlatma bildirimi'), findsOneWidget);
+      await tester.tap(find.widgetWithText(ChoiceChip, 'Açık'));
+      await tester.pumpAndSettle();
+      expect(find.text('Aydınlatma bildirimi'), findsOneWidget);
+      expect(find.text('Sokak lambası çalışmıyor'), findsNothing);
+    },
+  );
 
-  testWidgets('Boş durum filtresi açıklayıcı bir mesaj gösterir', (
+  testWidgets('AC-10.4 Boş durum filtresi açıklayıcı bir mesaj gösterir', (
     tester,
   ) async {
     useTallPhone(tester);
@@ -90,7 +94,7 @@ void main() {
     expect(find.text('Bu durumda bildiriminiz yok'), findsOneWidget);
   });
 
-  testWidgets('Bildirimin durumu personel ilerlettikçe değişir', (
+  testWidgets('AC-10.1 Bildirimin durumu personel ilerlettikçe değişir', (
     tester,
   ) async {
     useTallPhone(tester);
@@ -132,7 +136,7 @@ void main() {
       await tester.pumpAndSettle();
     }
 
-    testWidgets('ekip atanmadan önce onayla yapılır, kayıt silinmez', (
+    testWidgets('AC-10.3 ekip atanmadan önce onayla yapılır, kayıt silinmez', (
       tester,
     ) async {
       FakeBackend.reports.seed(ownReport());
@@ -174,7 +178,7 @@ void main() {
       expect(similar.map((report) => report.id), isNot(contains('kendi')));
     });
 
-    testWidgets('ekip atandıktan sonra yapılamaz', (tester) async {
+    testWidgets('AC-10.3 ekip atandıktan sonra yapılamaz', (tester) async {
       FakeBackend.reports.seed(ownReport());
       await openDetail(tester, 'Yol & Kaldırım bildirimi');
       expect(find.text('Bildirimi İptal Et'), findsOneWidget);
@@ -183,28 +187,29 @@ void main() {
       expect(find.text('Bildirimi İptal Et'), findsNothing);
     });
 
-    testWidgets('onay sırasında ekip atanırsa uygulanmaz, nedeni yazılır', (
-      tester,
-    ) async {
-      FakeBackend.reports.seed(ownReport());
-      await openDetail(tester, 'Yol & Kaldırım bildirimi');
-      await tester.tap(find.text('Bildirimi İptal Et'));
-      await tester.pumpAndSettle();
-      await FakeBackend.reports.apply(assignment);
-      await tester.pumpAndSettle();
-      await tester.tap(find.text('İptal Et'));
-      await tester.pumpAndSettle();
-      expect(
-        find.text('Bildiriminize ekip atandığı için iptal edilemedi.'),
-        findsOneWidget,
-      );
-      expect(
-        FakeBackend.reports.byId('kendi').status,
-        OperationStatus.assigned,
-      );
-    });
+    testWidgets(
+      'AC-10.3 onay sırasında ekip atanırsa uygulanmaz, nedeni yazılır',
+      (tester) async {
+        FakeBackend.reports.seed(ownReport());
+        await openDetail(tester, 'Yol & Kaldırım bildirimi');
+        await tester.tap(find.text('Bildirimi İptal Et'));
+        await tester.pumpAndSettle();
+        await FakeBackend.reports.apply(assignment);
+        await tester.pumpAndSettle();
+        await tester.tap(find.text('İptal Et'));
+        await tester.pumpAndSettle();
+        expect(
+          find.text('Bildiriminize ekip atandığı için iptal edilemedi.'),
+          findsOneWidget,
+        );
+        expect(
+          FakeBackend.reports.byId('kendi').status,
+          OperationStatus.assigned,
+        );
+      },
+    );
 
-    testWidgets('bağlantı yoksa bildirim açık kalır', (tester) async {
+    testWidgets('AC-10.3 bağlantı yoksa bildirim açık kalır', (tester) async {
       FakeBackend.reports.seed(ownReport());
       await openDetail(tester, 'Yol & Kaldırım bildirimi');
       FakeBackend.reports.failNext = const AppFailure('İnternet yok.');
@@ -217,7 +222,7 @@ void main() {
     });
 
     testWidgets(
-      'başkasının bildiriminde bulunmaz, iptal edilen desteklenemez',
+      'AC-10.3 başkasının bildiriminde bulunmaz, iptal edilen desteklenemez',
       (tester) async {
         useTallPhone(tester);
         await tester.pumpWidget(
@@ -244,21 +249,22 @@ void main() {
     );
   });
 
-  testWidgets('Bildirimler okunamazsa hata ve tekrar deneme gösterilir', (
-    tester,
-  ) async {
-    FakeBackend.reports.streamFailure = const AppFailure('İnternet yok.');
-    await tester.pumpWidget(const MaterialApp(home: MyRequestsScreen()));
-    await tester.pumpAndSettle();
-    expect(find.text('Bilgiler yüklenemedi'), findsOneWidget);
-    expect(find.text('İnternet yok.'), findsOneWidget);
-    FakeBackend.reports.streamFailure = null;
-    await tester.tap(find.text('Tekrar dene'));
-    await tester.pumpAndSettle();
-    expect(find.text('Henüz bildiriminiz yok'), findsOneWidget);
-  });
+  testWidgets(
+    'AC-10.5 Bildirimler okunamazsa hata ve tekrar deneme gösterilir',
+    (tester) async {
+      FakeBackend.reports.streamFailure = const AppFailure('İnternet yok.');
+      await tester.pumpWidget(const MaterialApp(home: MyRequestsScreen()));
+      await tester.pumpAndSettle();
+      expect(find.text('Bilgiler yüklenemedi'), findsOneWidget);
+      expect(find.text('İnternet yok.'), findsOneWidget);
+      FakeBackend.reports.streamFailure = null;
+      await tester.tap(find.text('Tekrar dene'));
+      await tester.pumpAndSettle();
+      expect(find.text('Henüz bildiriminiz yok'), findsOneWidget);
+    },
+  );
 
-  testWidgets('Konum izni yoksa yer haritadan seçilir', (tester) async {
+  testWidgets('AC-9.2 Konum izni yoksa yer haritadan seçilir', (tester) async {
     useTallPhone(tester);
     FakeBackend.location.failure = const LocationFailure(
       'Konum izni kapalı.',
@@ -289,7 +295,7 @@ void main() {
     expect(find.text('Atatürk Caddesi No: 28, Çankaya'), findsOneWidget);
   });
 
-  testWidgets('Fotoğraf alınamazsa nedeni yazılır, form açık kalır', (
+  testWidgets('AC-9.3 Fotoğraf alınamazsa nedeni yazılır, form açık kalır', (
     tester,
   ) async {
     useTallPhone(tester);
@@ -311,34 +317,35 @@ void main() {
     ]);
   });
 
-  testWidgets('Gönderilemeyen bildirim formda kalır ve yeniden gönderilir', (
-    tester,
-  ) async {
-    useTallPhone(tester);
-    await tester.pumpWidget(
-      const MaterialApp(home: InfrastructureReportScreen()),
-    );
-    await tester.pumpAndSettle();
-    await tester.tap(find.text('Fotoğraf Çek'));
-    await tester.pumpAndSettle();
-    await tester.tap(find.text('Devam Et'));
-    await tester.pumpAndSettle();
-    await tester.tap(find.text('Aydınlatma'));
-    await tester.tap(find.text('Devam Et'));
-    await tester.pumpAndSettle();
-    final before = FakeBackend.reports.reports.length;
-    FakeBackend.reports.failNext = const AppFailure('İnternet yok.');
-    await tester.tap(find.text('Bildirimi Gönder'));
-    await tester.pumpAndSettle();
-    expect(find.text('İnternet yok.'), findsOneWidget);
-    expect(FakeBackend.reports.reports, hasLength(before));
-    await tester.tap(find.text('Bildirimi Gönder'));
-    await tester.pumpAndSettle();
-    expect(find.text('Bildiriminiz alındı'), findsOneWidget);
-    expect(FakeBackend.reports.reports, hasLength(before + 1));
-  });
+  testWidgets(
+    'AC-9.3 Gönderilemeyen bildirim formda kalır ve yeniden gönderilir',
+    (tester) async {
+      useTallPhone(tester);
+      await tester.pumpWidget(
+        const MaterialApp(home: InfrastructureReportScreen()),
+      );
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('Fotoğraf Çek'));
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('Devam Et'));
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('Aydınlatma'));
+      await tester.tap(find.text('Devam Et'));
+      await tester.pumpAndSettle();
+      final before = FakeBackend.reports.reports.length;
+      FakeBackend.reports.failNext = const AppFailure('İnternet yok.');
+      await tester.tap(find.text('Bildirimi Gönder'));
+      await tester.pumpAndSettle();
+      expect(find.text('İnternet yok.'), findsOneWidget);
+      expect(FakeBackend.reports.reports, hasLength(before));
+      await tester.tap(find.text('Bildirimi Gönder'));
+      await tester.pumpAndSettle();
+      expect(find.text('Bildiriminiz alındı'), findsOneWidget);
+      expect(FakeBackend.reports.reports, hasLength(before + 1));
+    },
+  );
 
-  testWidgets('Yakındaki bildirim desteklenince yeni kayıt açılmaz', (
+  testWidgets('AC-9.4 Yakındaki bildirim desteklenince yeni kayıt açılmaz', (
     tester,
   ) async {
     useTallPhone(tester);
@@ -378,7 +385,7 @@ void main() {
     expect(FakeBackend.reports.byId(near.id).supportCount, 10);
   });
 
-  testWidgets('İşlemlerim profil düğmesi giriş yapan kişiyi açar', (
+  testWidgets('AC-10.8 İşlemlerim profil düğmesi giriş yapan kişiyi açar', (
     tester,
   ) async {
     useTallPhone(tester);

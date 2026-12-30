@@ -1,3 +1,6 @@
+// P-10.1 – Tepkiler
+// P-13.2 – Okunmamış sayısı ve tercihler
+
 import 'package:flutter/foundation.dart';
 
 import 'package:sehircep/models/app_user.dart';

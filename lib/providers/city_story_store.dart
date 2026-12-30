@@ -1,3 +1,5 @@
+// P-7.2 – Şehir durumu ve görülen durumlar
+
 import 'package:flutter/foundation.dart';
 
 import 'package:sehircep/core/app_failure.dart';

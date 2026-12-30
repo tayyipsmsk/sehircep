@@ -1,5 +1,7 @@
-/// Uygulamadaki kullanıcı rolleri. Firestore'a geçişte `roles` koleksiyonunun
-/// belge kimlikleri bu adlarla aynı olacaktır.
+// P-3.1 – Kullanıcı, rol ve yetki
+
+/// Uygulamadaki kullanıcı rolleri. `roles` koleksiyonunun belge kimlikleri bu
+/// adlarla aynıdır.
 enum UserRole {
   systemAdmin(
     'Sistem Yöneticisi',

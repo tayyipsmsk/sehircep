@@ -1,3 +1,5 @@
+// P-15.2 – Ulaşım girişi ve ortak bileşenler
+
 import 'package:flutter/material.dart';
 
 import 'package:sehircep/core/auth_gate.dart';
@@ -11,6 +13,7 @@ import 'package:sehircep/screens/transport/transport_lines_screen.dart';
 import 'package:sehircep/screens/transport/transport_stops_screen.dart';
 import 'package:sehircep/screens/transport/transport_widgets.dart';
 import 'package:sehircep/widgets/app_surfaces.dart';
+import 'package:sehircep/widgets/empty_image_box.dart';
 
 /// Ulaşım modülünün giriş ekranı: hatlar, duraklar ve ulaşım kartı.
 class TransportScreen extends StatelessWidget {
@@ -159,7 +162,12 @@ class _Hero extends StatelessWidget {
       child: Stack(
         fit: StackFit.expand,
         children: [
-          Image.asset('assets/images/transport_hero.png', fit: BoxFit.cover),
+          Image.asset(
+            'assets/images/transport_hero.png',
+            fit: BoxFit.cover,
+            errorBuilder: (_, _, _) =>
+                const EmptyImageBox(alignment: Alignment(.6, 0)),
+          ),
           const Align(
             alignment: Alignment.topLeft,
             child: Padding(
