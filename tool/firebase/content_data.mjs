@@ -3,7 +3,7 @@
 // Belediyenin yayımladığı içerik: haberler, eczane nöbet çizelgesi ve yardım
 // soruları. Haberlerdeki yer ve tarihler ile eczaneler kurgudur
 // (`sample: true`); uygulama bunu ekranda belirtir. Gerçek kurulumda içerik
-// Firebase konsolundan ya da belediyenin yönetim panelinden girilir.
+// Firebase konsolundan girilir.
 //
 // Haberler şehrin olumlu gelişmelerini ve etkinliklerini anlatır; kesinti ve yol
 // çalışması gibi aksaklıklar burada yer almaz, görülecek yerler ise

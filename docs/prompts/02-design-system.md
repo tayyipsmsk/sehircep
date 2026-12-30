@@ -15,7 +15,7 @@
 abstract final class AppBrand {
   static const appName = 'ŞehirCep';
   static const tagline = 'Belediye hizmetleri cebinizde';
-  // Uygulamayı kullanan ilin adı; hava durumu gibi yerel bilgilerde görünür.
+  // Şehrin adı; hava durumu gibi yerel bilgilerde görünür.
   static const cityName = 'Şehriniz';
   // Şehir merkezi: hava durumu buraya göre alınır, konum izni verilmediğinde harita burada açılır.
   static const mapCenter = LatLng(39.9208, 32.8541);

@@ -3,8 +3,7 @@
 // Şehirdeki yerler (`city_places`): Kent Rehberi haritası, Şehrimizi Keşfet ve
 // Tesisler bölümleri bu kayıtları gösterir. Yerlerin adı ile konumu
 // OpenStreetMap'tendir. Tesislerin çalışma saatleri örnektir (`sample: true`);
-// uygulama bunu ekranda belirtir. Uygulamayı kullanan ilin yerleri Firebase
-// konsolundan ya da belediyenin yönetim panelinden girilir.
+// uygulama bunu ekranda belirtir. Yerler Firebase konsolundan yönetilir.
 //
 // `type` yerin bölümünü de belirler (lib/models/city_place.dart):
 //   görülecek yer: historic, museum, park
