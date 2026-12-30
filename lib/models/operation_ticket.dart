@@ -7,6 +7,19 @@ enum OperationStatus {
   inProgress,
   awaitingApproval,
   completed,
+
+  /// Vatandaşın, ekip atanmadan iptal ettiği bildirim. Yalnızca kendi
+  /// İşlemlerim listesinde kalır; haritada ve personel ekranlarında bulunmaz.
+  cancelled;
+
+  /// Personelin yürüttüğü sürecin adımları, sırasıyla.
+  static const process = [
+    received,
+    assigned,
+    inProgress,
+    awaitingApproval,
+    completed,
+  ];
 }
 
 /// Panellerdeki "Son İşlemler" listesinin bir satırı.

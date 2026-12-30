@@ -224,7 +224,7 @@ class _ManagerTicketDetailState extends State<ManagerTicketDetail> {
               icon: Icons.search_off_rounded,
               title: 'Talep bulunamadı.',
               message:
-                  'Kayıt kaldırılmış ya da artık yetkiniz dışında olabilir.',
+                  'Vatandaş iptal etmiş ya da artık yetkiniz dışında olabilir.',
             ),
           ),
         );

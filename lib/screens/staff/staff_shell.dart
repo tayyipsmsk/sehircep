@@ -52,6 +52,16 @@ class StaffShell extends StatefulWidget {
 class _StaffShellState extends State<StaffShell> {
   int _index = 0;
 
+  /// Yetki değişince sekme eklenip kalkabilir; açık olan sekme korunur,
+  /// kalktıysa ana sayfaya dönülür.
+  @override
+  void didUpdateWidget(StaffShell oldWidget) {
+    super.didUpdateWidget(oldWidget);
+    final open = oldWidget.tabs[_index].label;
+    final index = widget.tabs.indexWhere((tab) => tab.label == open);
+    _index = index < 0 ? 0 : index;
+  }
+
   void _select(int index) {
     if (index == _index) return;
     setState(() => _index = index);

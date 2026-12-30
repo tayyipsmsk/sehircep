@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 
+import 'package:sehircep/core/access/access_rules.dart';
 import 'package:sehircep/core/auth_gate.dart';
 import 'package:sehircep/core/date_texts.dart';
 import 'package:sehircep/core/theme/app_brand.dart';
@@ -15,6 +16,7 @@ import 'package:sehircep/widgets/report_status_chip.dart';
 import 'package:sehircep/widgets/state_views.dart';
 
 const _teal = AppBrand.primaryDark;
+const _cancelColor = Color(0xFFB3261E);
 
 /// Bir arıza bildiriminin ayrıntı ve çözüm görünümü. Harita, İşlemlerim ve
 /// Bildirimler ekranlarından açılır; durum değiştikçe kendini yeniler.
@@ -40,6 +42,9 @@ class _MapReportDetailScreenState extends State<MapReportDetailScreen> {
   );
   late final _changes = Listenable.merge([_live, CitizenFeedStore.instance]);
 
+  /// İptal kaydedilirken düğme kapalıdır.
+  bool _cancelling = false;
+
   @override
   void dispose() {
     _live.dispose();
@@ -49,6 +54,7 @@ class _MapReportDetailScreenState extends State<MapReportDetailScreen> {
   void _toggle(Report report) => requireSignIn(
     context,
     reason: SignInReason.support,
+    permission: Permission.supportReports,
     action: () async {
       final error = await CitizenFeedStore.instance.toggleReaction(report);
       if (error == null || !mounted) return;
@@ -58,9 +64,54 @@ class _MapReportDetailScreenState extends State<MapReportDetailScreen> {
     },
   );
 
+  /// Onay alındıktan sonra vatandaşın kendi bildirimini iptal eder. Bu sırada
+  /// ekip atandıysa işlem uygulanmaz, nedeni gösterilir.
+  Future<void> _cancel(Report report) async {
+    final confirmed = await showDialog<bool>(
+      context: context,
+      builder: (context) => AlertDialog(
+        backgroundColor: AppBrand.card,
+        surfaceTintColor: Colors.transparent,
+        title: const Text('Bildirim iptal edilsin mi?'),
+        content: const Text(
+          'Bildiriminiz haritadan ve belediyenin listesinden kalkar, '
+          'İşlemlerim ekranında iptal edilmiş olarak kalır. Bu işlem geri '
+          'alınamaz.',
+        ),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.pop(context, false),
+            child: const Text('Vazgeç'),
+          ),
+          FilledButton(
+            style: FilledButton.styleFrom(backgroundColor: _cancelColor),
+            onPressed: () => Navigator.pop(context, true),
+            child: const Text('İptal Et'),
+          ),
+        ],
+      ),
+    );
+    if (!mounted || confirmed != true) return;
+    final messenger = ScaffoldMessenger.of(context)..hideCurrentSnackBar();
+    setState(() => _cancelling = true);
+    var message = 'Bildiriminiz iptal edildi.';
+    try {
+      await ReportRepository.instance.apply(
+        ReportTransition.cancel(reportId: report.id, actorId: report.ownerId),
+      );
+    } on AppFailure catch (failure) {
+      message = _live.value?.canCancel ?? true
+          ? failure.message
+          : 'Bildiriminize ekip atandığı için iptal edilemedi.';
+    }
+    messenger.showSnackBar(SnackBar(content: Text(message)));
+    if (mounted) setState(() => _cancelling = false);
+  }
+
   void _reportAgain(Report report) => requireSignIn(
     context,
     reason: SignInReason.report,
+    permission: Permission.createRequests,
     action: () => Navigator.of(context).push(
       MaterialPageRoute<void>(
         builder: (_) => InfrastructureReportScreen(previous: report),
@@ -239,6 +290,11 @@ class _MapReportDetailScreenState extends State<MapReportDetailScreen> {
               const SizedBox(height: 14),
               _Timeline(
                 stage: report.stage.index + 1,
+                cancelledLabel: !report.isCancelled
+                    ? null
+                    : own
+                    ? 'Bildirimi siz iptal ettiniz'
+                    : 'Bildirimi yapan kişi iptal etti',
                 reviewLabel: switch (report.status) {
                   OperationStatus.assigned => 'Saha ekibine atandı',
                   OperationStatus.inProgress => 'Saha ekibi çalışıyor',
@@ -249,11 +305,35 @@ class _MapReportDetailScreenState extends State<MapReportDetailScreen> {
                 receivedLabel:
                     '${fullDate(report.createdAt)} tarihinde kaydedildi',
               ),
+              if (own && report.canCancel) ...[
+                const SizedBox(height: 12),
+                Center(
+                  child: TextButton.icon(
+                    onPressed: _cancelling
+                        ? null
+                        : () => requireSignIn(
+                            context,
+                            reason: SignInReason.report,
+                            permission: Permission.createRequests,
+                            action: () => _cancel(report),
+                          ),
+                    style: TextButton.styleFrom(foregroundColor: _cancelColor),
+                    icon: const Icon(Icons.cancel_outlined, size: 19),
+                    label: const Text('Bildirimi İptal Et'),
+                  ),
+                ),
+                const Text(
+                  'Ekip görevlendirilene kadar iptal edebilirsiniz.',
+                  textAlign: TextAlign.center,
+                  style: TextStyle(color: AppBrand.muted, fontSize: 12.5),
+                ),
+              ],
             ],
           ),
         ),
-        // Kişi kendi açık bildirimini destekleyemez; çubuk gösterilmez.
-        if (!own || resolved) _buildActions(report),
+        // Kişi kendi açık bildirimini, kimse iptal edilen bildirimi
+        // destekleyemez; çubuk gösterilmez.
+        if (!report.isCancelled && (!own || resolved)) _buildActions(report),
       ],
     );
   }
@@ -441,22 +521,30 @@ class _NoteCard extends StatelessWidget {
 }
 
 /// Alındı → İnceleniyor → Çözüldü adımları. [stage] tamamlanan adım sayısıdır.
+/// [cancelledLabel] verilirse süreç, alındıktan sonra iptalle biter.
 class _Timeline extends StatelessWidget {
   const _Timeline({
     required this.stage,
     required this.reviewLabel,
     required this.receivedLabel,
+    this.cancelledLabel,
   });
   final int stage;
   final String reviewLabel;
   final String receivedLabel;
+  final String? cancelledLabel;
 
   @override
   Widget build(BuildContext context) {
+    final cancelled = cancelledLabel;
     final steps = [
       ('Bildirim Alındı', receivedLabel),
-      ('İnceleniyor', stage >= 2 ? reviewLabel : 'Bekleniyor'),
-      ('Çözüldü', stage >= 3 ? 'Sorun giderildi' : 'Bekleniyor'),
+      if (cancelled != null)
+        ('İptal Edildi', cancelled)
+      else ...[
+        ('İnceleniyor', stage >= 2 ? reviewLabel : 'Bekleniyor'),
+        ('Çözüldü', stage >= 3 ? 'Sorun giderildi' : 'Bekleniyor'),
+      ],
     ];
     return _Card(
       padding: const EdgeInsets.fromLTRB(14, 16, 14, 2),
@@ -468,6 +556,7 @@ class _Timeline extends StatelessWidget {
               subtitle: steps[i].$2,
               done: i < stage,
               current: stage == 2 && i == 1,
+              cancelled: cancelled != null && i == 1,
               last: i == steps.length - 1,
               lineDone: i + 1 < stage,
             ),
@@ -483,6 +572,7 @@ class _TimelineStep extends StatelessWidget {
     required this.subtitle,
     required this.done,
     required this.current,
+    required this.cancelled,
     required this.last,
     required this.lineDone,
   });
@@ -490,12 +580,15 @@ class _TimelineStep extends StatelessWidget {
   final String subtitle;
   final bool done;
   final bool current;
+  final bool cancelled;
   final bool last;
   final bool lineDone;
 
   @override
   Widget build(BuildContext context) {
-    final color = done
+    final color = cancelled
+        ? AppBrand.muted
+        : done
         ? (current ? reportStatusColor('İnceleniyor') : _teal)
         : AppBrand.cardBorder;
     return IntrinsicHeight(
@@ -510,7 +603,11 @@ class _TimelineStep extends StatelessWidget {
                   radius: 12,
                   backgroundColor: color,
                   child: Icon(
-                    done && !current ? Icons.check : Icons.circle,
+                    cancelled
+                        ? Icons.close
+                        : done && !current
+                        ? Icons.check
+                        : Icons.circle,
                     color: Colors.white,
                     size: done && !current ? 15 : 8,
                   ),

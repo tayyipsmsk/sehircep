@@ -93,7 +93,7 @@ void main() {
   });
 
   group('Vefat Bildir', () {
-    testWidgets('program belliyse önizlenir ve ilan hemen yayımlanır', (
+    testWidgets('program belliyse önizlenir ve duyuru hemen yayımlanır', (
       tester,
     ) async {
       signIn();
@@ -120,8 +120,8 @@ void main() {
       );
       await tapText(tester, 'Devam Et');
 
-      // Önizleme, ilanda görünecek bilgileri gösterir.
-      expect(find.text('İlanınız böyle görünecek'), findsOneWidget);
+      // Önizleme, duyuruda görünecek bilgileri gösterir.
+      expect(find.text('Duyurunuz böyle görünecek'), findsOneWidget);
       expect(find.text('Örnek Kişi'), findsOneWidget);
       expect(find.text('İkindi namazı · Merkez Camii'), findsOneWidget);
       expect(find.text('Örnek Sok. No: 5'), findsOneWidget);
@@ -136,11 +136,11 @@ void main() {
 
       // Bağlantı yoksa form kapanmaz, girilenler kaybolmaz.
       notices.failNext = const AppFailure('İnternet yok.');
-      await tapText(tester, 'İlanı Yayımla');
+      await tapText(tester, 'Duyuruyu Yayımla');
       expect(find.text('İnternet yok.'), findsOneWidget);
       expect(notices.notices, isEmpty);
-      await tapText(tester, 'İlanı Yayımla');
-      expect(find.text('İlanınız yayımlandı'), findsOneWidget);
+      await tapText(tester, 'Duyuruyu Yayımla');
+      expect(find.text('Duyurunuz yayımlandı'), findsOneWidget);
       final notice = notices.notices.single;
       expect(notice.ownerId, SessionStore.instance.user!.id);
       expect(notice.plan!.prayer, 'İkindi');
@@ -148,9 +148,9 @@ void main() {
       expect(notice.condolence, 'Örnek Sok. No: 5');
       expect(notice.stage, NoticeStage.announced);
 
-      await tapText(tester, 'İlanımı Aç');
+      await tapText(tester, 'Duyurumu Aç');
       expect(find.byType(DeathNoticeDetailScreen), findsOneWidget);
-      expect(find.text('İlan Yayında'), findsOneWidget);
+      expect(find.text('Duyuru Yayında'), findsOneWidget);
     });
 
     testWidgets('program belli değilken de yayımlanır', (tester) async {
@@ -162,7 +162,7 @@ void main() {
       expect(find.textContaining('programı siz eklersiniz'), findsOneWidget);
       await tapText(tester, 'Devam Et');
       expect(find.text('Program bekleniyor'), findsOneWidget);
-      await tapText(tester, 'İlanı Yayımla');
+      await tapText(tester, 'Duyuruyu Yayımla');
       expect(find.textContaining('programı ekleyin'), findsOneWidget);
       await tapText(tester, 'Tamam');
       expect(notices.notices.single.plan, isNull);
@@ -183,12 +183,12 @@ void main() {
       await tester.pumpAndSettle();
       await tester.tap(find.text('Devam Et'));
       await tester.pumpAndSettle();
-      expect(find.text('İlanınız böyle görünecek'), findsNothing);
+      expect(find.text('Duyurunuz böyle görünecek'), findsNothing);
       expect(find.text('Ad ve soyadı girin.'), findsOneWidget);
     });
   });
 
-  group('Vatandaşın ilanı', () {
+  group('Vatandaşın duyurusu', () {
     testWidgets('program belli olunca vatandaş tarafından eklenir', (
       tester,
     ) async {
@@ -213,7 +213,7 @@ void main() {
       expect(find.text('İnternet yok.'), findsOneWidget);
       await tapText(tester, 'Kaydet');
       expect(find.byType(DeathNoticePlanScreen), findsNothing);
-      expect(find.text('İlan Yayında'), findsOneWidget);
+      expect(find.text('Duyuru Yayında'), findsOneWidget);
       expect(find.text('İkindi namazı · Merkez Camii'), findsOneWidget);
       expect(notices.notices.single.plan!.mosque, 'Merkez Camii');
     });
@@ -315,7 +315,7 @@ void main() {
       );
       expect(find.text('Mezar Yerini Kaydet'), findsNothing);
       expect(find.textContaining('günü burada açılır'), findsOneWidget);
-      await tapText(tester, 'İlanı Paylaş');
+      await tapText(tester, 'Duyuruyu Paylaş');
       expect(FakeBackend.share.shared.single, contains('Merkez Camii'));
     });
 
@@ -327,20 +327,20 @@ void main() {
       await notices.saveGrave('Deneme Kişi', cemetery.location);
       await show(tester, const MyRequestsScreen(initialTab: 1));
       await tapText(tester, 'Deneme Kişi');
-      await tapText(tester, 'İlanı Kaldır');
+      await tapText(tester, 'Duyuruyu Kaldır');
       expect(find.textContaining('mezar yeri kaydı silinir'), findsOneWidget);
       await tapText(tester, 'Vazgeç');
       expect(notices.notices, hasLength(1));
 
       notices.failNext = const AppFailure('İnternet yok.');
-      await tapText(tester, 'İlanı Kaldır');
+      await tapText(tester, 'Duyuruyu Kaldır');
       await tapText(tester, 'Kaldır');
       expect(find.text('İnternet yok.'), findsOneWidget);
       expect(find.byType(DeathNoticeDetailScreen), findsOneWidget);
 
-      await tapText(tester, 'İlanı Kaldır');
+      await tapText(tester, 'Duyuruyu Kaldır');
       await tapText(tester, 'Kaldır');
-      expect(find.text('Vefat ilanı kaldırıldı.'), findsOneWidget);
+      expect(find.text('Cenaze duyurusu kaldırıldı.'), findsOneWidget);
       expect(find.text('Henüz vefat bildiriminiz yok'), findsOneWidget);
       expect(await FakeBackend.cemeteries.searchGraves('deneme kişi'), isEmpty);
     });
@@ -379,7 +379,7 @@ void main() {
       expect(find.text('Bildirdiğim Vefatlar'), findsOneWidget);
       expect(find.text('Program Bekleniyor'), findsOneWidget);
       expect(find.text('Başka Kişi'), findsNothing);
-      // En altta durur; ilanı olana nasıl ilerlediği ayrıca anlatılmaz.
+      // En altta durur; duyurusu olana nasıl ilerlediği ayrıca anlatılmaz.
       expect(
         tester.getTopLeft(find.text('Bildirdiğim Vefatlar')).dy,
         greaterThan(tester.getTopLeft(find.text('Mezar Yeri Bul')).dy),
@@ -392,11 +392,11 @@ void main() {
       expect(notices.notices.first.plan, isNotNull);
       await tester.pageBack();
       await tester.pumpAndSettle();
-      expect(find.text('İlan Yayında'), findsOneWidget);
+      expect(find.text('Duyuru Yayında'), findsOneWidget);
       expect(find.textContaining('gününden itibaren'), findsOneWidget);
     });
 
-    testWidgets('eklenecek bilgisi olanlar önce, en fazla üç ilan görünür', (
+    testWidgets('eklenecek bilgisi olanlar önce, en fazla üç duyuru görünür', (
       tester,
     ) async {
       signIn();
@@ -418,7 +418,7 @@ void main() {
       expect(find.text('Bir'), findsOneWidget);
     });
 
-    testWidgets('ilanı olmayan ve misafir görmez, okunamazsa hata çıkar', (
+    testWidgets('duyurusu olmayan ve misafir görmez, okunamazsa hata çıkar', (
       tester,
     ) async {
       notices.seed('Başka Kişi');
@@ -438,7 +438,7 @@ void main() {
     });
 
     testWidgets(
-      'Cenaze Duyuruları listesinde yalnızca kendi ilanı güncellenir',
+      'Cenaze Duyuruları listesinde yalnızca kendi duyurusu güncellenir',
       (tester) async {
         signIn();
         own(day: 0);

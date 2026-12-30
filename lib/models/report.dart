@@ -25,14 +25,19 @@ class ReportCategory {
   final int order;
 }
 
-/// Vatandaşın gördüğü üç aşama; personelin beş adımlı sürecinin özetidir.
+/// Vatandaşın gördüğü aşamalar: personelin beş adımlı sürecinin özeti ve
+/// vatandaşın kendi iptali.
 enum ReportStage {
   open('Açık'),
   inProgress('İnceleniyor'),
-  resolved('Çözüldü');
+  resolved('Çözüldü'),
+  cancelled('İptal Edildi');
 
   const ReportStage(this.label);
   final String label;
+
+  /// Haritada gösterilen aşamalar; iptal edilen bildirim haritadan kalkar.
+  static const onMap = [open, inProgress, resolved];
 }
 
 /// Vatandaşın bildirime verdiği tepki: açık bildirime destek, çözülen
@@ -98,9 +103,14 @@ class Report {
     OperationStatus.inProgress ||
     OperationStatus.awaitingApproval => ReportStage.inProgress,
     OperationStatus.completed => ReportStage.resolved,
+    OperationStatus.cancelled => ReportStage.cancelled,
   };
 
   bool get isResolved => status == OperationStatus.completed;
+  bool get isCancelled => status == OperationStatus.cancelled;
+
+  /// Bildirimi yapan kişi, ekip atanana kadar vazgeçebilir.
+  bool get canCancel => status == OperationStatus.received;
 
   /// Bildirimi yapan kişi sürecin ayrıntısını da görür ("Alındı", "Saha
   /// ekibine atandı"); haritadaki herkese üç aşamalı durum gösterilir.

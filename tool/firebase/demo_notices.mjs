@@ -1,4 +1,4 @@
-// Örnek vefat ilanları. Kişiler kurgudur; kimlikleri `ornek-ilan-` ile başlar
+// Örnek cenaze duyuruları. Kişiler kurgudur; kimlikleri `ornek-ilan-` ile başlar
 // ve örnek bildirimlerle birlikte tek komutla silinir
 // (seed_demo_reports.mjs --sil). Bazıları demo vatandaşındır; programın ve
 // mezar yerinin sonradan eklenmesi onlarla denenebilir.
@@ -14,7 +14,7 @@ export const demoNotices = [
   { id: 'ornek-ilan-05', hoursAgo: 80, name: 'Emine Örnek', day: -2, time: [13, 0], prayer: 'Öğle', mosque: 'Merkez Camii', cemetery: 'karsiyaka', north: 210, east: 120 },
 ];
 
-// İlanın ve varsa mezar kaydının belgeleri.
+// Duyurunun ve varsa mezar kaydının belgeleri.
 export function demoNoticeDocuments(demo, { now, geoPoint }) {
   const createdAt = new Date(now.getTime() - demo.hoursAgo * 3600_000);
   const cemetery = cemeteries.find((item) => item.id === demo.cemetery);

@@ -23,7 +23,7 @@ class FuneralPlanController extends ChangeNotifier {
   /// Daha önce kaydedilen program.
   final FuneralPlan? initial;
 
-  /// Programı sonradan eklenen ilanın bildirildiği tarih. O günden sonraki
+  /// Programı sonradan eklenen duyurunun bildirildiği tarih. O günden sonraki
   /// geçmiş saatler de girilebilir; namaz kılındıktan sonra eklenebilir.
   final DateTime? reportedAt;
   final TextEditingController mosque;
@@ -291,7 +291,7 @@ InputDecoration funeralInputDecoration(String label, {String? hint}) =>
       ),
     );
 
-/// Taziye adresi; isteğe bağlıdır ve ilanda görünür.
+/// Taziye adresi; isteğe bağlıdır ve duyuruda görünür.
 class CondolenceField extends StatelessWidget {
   const CondolenceField({super.key, required this.controller});
 

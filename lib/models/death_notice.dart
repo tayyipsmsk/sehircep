@@ -7,7 +7,7 @@ export 'package:sehircep/models/funeral_plan.dart';
 /// Vefat bildiriminin, bildiren kişiye gösterilen aşaması.
 enum NoticeStage {
   planPending('Program Bekleniyor'),
-  announced('İlan Yayında'),
+  announced('Duyuru Yayında'),
   graveSaved('Mezar Yeri Kayıtlı');
 
   const NoticeStage(this.label);
@@ -30,7 +30,7 @@ class DeathNoticeDraft {
 }
 
 /// `death_notices` belgesi: vatandaşın vefat bildirimi, aynı zamanda herkese
-/// açık vefat ilanı. Bu yüzden bildirenin adı ve telefonu burada bulunmaz.
+/// açık cenaze duyurusu. Bu yüzden bildirenin adı ve telefonu burada bulunmaz.
 @immutable
 class DeathNotice extends DeathNoticeDraft {
   const DeathNotice({
@@ -63,7 +63,7 @@ class DeathNotice extends DeathNoticeDraft {
 }
 
 /// Bugünkü ve yaklaşan törenler yakından uzağa, ardından programı beklenen
-/// ilanlar.
+/// duyurular.
 List<DeathNotice> currentNotices(List<DeathNotice> all, DateTime now) {
   final today = DateTime(now.year, now.month, now.day);
   final coming = [

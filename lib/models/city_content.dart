@@ -96,7 +96,7 @@ enum StoryChannel {
 
 /// Bir halkanın içindeki tek durum. Kesintiler, yol çalışmaları ve acil toplanma
 /// yerleri `city_stories` belgesidir; nöbetçi eczaneler [DutyRoster] çizelgesinden,
-/// cenaze duyuruları vefat ilanlarından hazırlanır.
+/// cenaze duyuruları vefat bildirimlerinden hazırlanır.
 @immutable
 class CityStory {
   const CityStory({
@@ -126,7 +126,7 @@ class CityStory {
   /// Bir günden farklı sürecekse durumun kalkacağı an.
   final DateTime? expiresAt;
 
-  /// Cenaze duyurusunda vefat ilanının kimliği.
+  /// Cenaze duyurusunda vefat bildiriminin kimliği.
   final String? noticeId;
   final bool sample;
 

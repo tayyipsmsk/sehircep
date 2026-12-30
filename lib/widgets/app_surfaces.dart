@@ -89,12 +89,14 @@ class InfoRow extends StatelessWidget {
         Icon(icon, size: 19, color: AppBrand.primaryDark),
         const SizedBox(width: 10),
         SizedBox(
-          width: labelWidth,
+          // Telefonun yazı boyutuyla genişler; etiket değere değmez.
+          width: MediaQuery.textScalerOf(context).scale(labelWidth),
           child: Text(
             label,
             style: const TextStyle(color: AppBrand.muted, fontSize: 13),
           ),
         ),
+        const SizedBox(width: 8),
         Expanded(
           child: Text(
             value,

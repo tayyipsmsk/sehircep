@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 
+import 'package:sehircep/core/access/access_rules.dart';
 import 'package:sehircep/core/auth_gate.dart';
 import 'package:sehircep/core/theme/app_brand.dart';
 import 'package:sehircep/providers/session_store.dart';
@@ -11,7 +12,7 @@ import 'package:sehircep/screens/funeral/notice_card.dart';
 import 'package:sehircep/screens/funeral/own_notices.dart';
 import 'package:sehircep/widgets/app_surfaces.dart';
 
-/// Cenaze hizmetlerinin giriş ekranı: vefat bildirimi, vefat ilanları ve
+/// Cenaze hizmetlerinin giriş ekranı: vefat bildirimi, cenaze duyuruları ve
 /// mezar yeri. Nakil aracı, çadır ve sandalye yalnızca telefonla istenir.
 class FuneralServicesScreen extends StatelessWidget {
   const FuneralServicesScreen({super.key});
@@ -54,7 +55,7 @@ class FuneralServicesScreen extends StatelessWidget {
                     icon: Icons.volunteer_activism_outlined,
                     title: 'Vefat Bildir',
                     subtitle:
-                        'Yakınınızın vefat ilanını ve cenaze programını '
+                        'Yakınınızın cenaze duyurusunu ve cenaze programını '
                         'yayımlayın.',
                     badge: SessionStore.instance.isGuest
                         ? 'Giriş gerekir'
@@ -62,6 +63,7 @@ class FuneralServicesScreen extends StatelessWidget {
                     onTap: () => requireSignIn(
                       context,
                       reason: SignInReason.funeral,
+                      permission: Permission.createRequests,
                       action: () =>
                           _push(context, const DeathNoticeFormScreen()),
                     ),
@@ -105,10 +107,10 @@ class _HowItWorks extends StatelessWidget {
   const _HowItWorks();
 
   static const _steps = [
-    'Vefatı bildirin; ilan, yakınlarınız görsün diye hemen yayımlanır.',
+    'Vefatı bildirin; duyuru, yakınlarınız görsün diye hemen yayımlanır.',
     'Namazın saati ve yeri henüz belli değilse, belli olunca bu ekrandan '
-        'ilanınızı açıp eklersiniz.',
-    'Cenaze günü ya da sonrasında aynı ilandan mezar yerini haritada '
+        'duyurunuzu açıp eklersiniz.',
+    'Cenaze günü ya da sonrasında aynı duyurudan mezar yerini haritada '
         'işaretlersiniz; Mezar Yeri Bul ekranında görünür.',
   ];
 

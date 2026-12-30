@@ -11,7 +11,7 @@ import 'package:sehircep/screens/funeral/notice_card.dart';
 import 'package:sehircep/widgets/app_surfaces.dart';
 import 'package:sehircep/widgets/report_status_chip.dart';
 
-/// Vefat bildirimi: kişinin adı ve cenaze programı girilir, ilan önizlenip
+/// Vefat bildirimi: kişinin adı ve cenaze programı girilir, duyuru önizlenip
 /// yayımlanır.
 class DeathNoticeFormScreen extends StatefulWidget {
   const DeathNoticeFormScreen({super.key});
@@ -32,10 +32,10 @@ class _DeathNoticeFormScreenState extends State<DeathNoticeFormScreen> {
   bool? _planKnown;
   bool _showChoiceError = false;
 
-  /// Göndermeden önce önizlenen ilan; bilgi adımında `null`.
+  /// Göndermeden önce önizlenen duyuru; bilgi adımında `null`.
   DeathNoticeDraft? _preview;
 
-  /// İlan gönderilirken düğme kapalıdır.
+  /// Duyuru gönderilirken düğme kapalıdır.
   bool _sending = false;
 
   @override
@@ -197,7 +197,7 @@ class _DeathNoticeFormScreenState extends State<DeathNoticeFormScreen> {
                         dimension: 22,
                         child: CircularProgressIndicator(strokeWidth: 2.5),
                       )
-                    : Text(preview == null ? 'Devam Et' : 'İlanı Yayımla'),
+                    : Text(preview == null ? 'Devam Et' : 'Duyuruyu Yayımla'),
               ),
             ),
           ),
@@ -231,7 +231,7 @@ class _DeathNoticeFormScreenState extends State<DeathNoticeFormScreen> {
   List<Widget> _detailsStep() => [
     _heading(
       'Vefat Eden Kişi',
-      'Başınız sağ olsun. Bilgiler, yakınlarınızın göreceği vefat ilanında '
+      'Başınız sağ olsun. Bilgiler, yakınlarınızın göreceği cenaze duyurusunda '
           'yer alır.',
     ),
     TextFormField(
@@ -267,7 +267,7 @@ class _DeathNoticeFormScreenState extends State<DeathNoticeFormScreen> {
       const _NoteRows([
         (
           Icons.update_rounded,
-          'İlan şimdi yayımlanır. Namazın saati ve yeri belli olunca ilanınızı '
+          'Duyuru şimdi yayımlanır. Namazın saati ve yeri belli olunca duyurunuzu '
               'açıp programı siz eklersiniz.',
         ),
       ]),
@@ -278,7 +278,7 @@ class _DeathNoticeFormScreenState extends State<DeathNoticeFormScreen> {
 
   List<Widget> _previewStep(DeathNoticeDraft notice) => [
     _heading(
-      'İlanınız böyle görünecek',
+      'Duyurunuz böyle görünecek',
       'Bilgileri kontrol edin; düzeltmek için geri dönebilirsiniz.',
     ),
     NoticeCard(notice, now: DateTime.now(), preview: true),
@@ -286,16 +286,16 @@ class _DeathNoticeFormScreenState extends State<DeathNoticeFormScreen> {
     _NoteRows([
       const (
         Icons.public_rounded,
-        'İlan hemen yayımlanır ve $noticesTitle ekranında herkese açık olur.',
+        'Duyuru hemen yayımlanır ve $noticesTitle ekranında herkese açık olur.',
       ),
       const (
         Icons.lock_outline_rounded,
-        'Adınız ve telefonunuz ilanda görünmez.',
+        'Adınız ve telefonunuz duyuruda görünmez.',
       ),
       notice.plan == null
           ? const (
               Icons.update_rounded,
-              'Program belli olunca ilana siz eklersiniz.',
+              'Program belli olunca duyuruya siz eklersiniz.',
             )
           : const (
               Icons.location_on_outlined,
@@ -407,7 +407,7 @@ class _StepProgress extends StatelessWidget {
   );
 }
 
-/// Yayımlandıktan sonraki bilgi; `true`, ilanı açmak istendiğini belirtir.
+/// Yayımlandıktan sonraki bilgi; `true`, duyuruyu açmak istendiğini belirtir.
 class _PublishedDialog extends StatelessWidget {
   const _PublishedDialog({required this.planKnown});
 
@@ -431,7 +431,7 @@ class _PublishedDialog extends StatelessWidget {
       ),
     ),
     title: const Text(
-      'İlanınız yayımlandı',
+      'Duyurunuz yayımlandı',
       textAlign: TextAlign.center,
       style: TextStyle(
         color: AppBrand.ink,
@@ -441,11 +441,11 @@ class _PublishedDialog extends StatelessWidget {
     ),
     content: Text(
       planKnown
-          ? 'İlanı yakınlarınızla paylaşabilirsiniz. Defin sonrası Cenaze '
-                'Hizmetleri ekranından ilanınızı açıp mezar yerini haritada '
+          ? 'Duyuruyu yakınlarınızla paylaşabilirsiniz. Defin sonrası Cenaze '
+                'Hizmetleri ekranından duyurunuzu açıp mezar yerini haritada '
                 'işaretleyin.'
           : 'Namazın saati ve yeri belli olunca Cenaze Hizmetleri ekranından '
-                'ilanınızı açıp programı ekleyin.',
+                'duyurunuzu açıp programı ekleyin.',
       textAlign: TextAlign.center,
       style: const TextStyle(color: AppBrand.muted, height: 1.35),
     ),
@@ -459,7 +459,7 @@ class _PublishedDialog extends StatelessWidget {
       FilledButton(
         style: FilledButton.styleFrom(backgroundColor: funeralTeal),
         onPressed: () => Navigator.pop(context, true),
-        child: const Text('İlanımı Aç'),
+        child: const Text('Duyurumu Aç'),
       ),
     ],
   );

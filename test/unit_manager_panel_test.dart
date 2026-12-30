@@ -81,6 +81,22 @@ void main() {
     expect(find.text('Bekleyen işiniz yok'), findsOneWidget);
   });
 
+  testWidgets('İstatistik yetkisi kapalıysa birim durumu sayıları çıkmaz', (
+    tester,
+  ) async {
+    AccessControl.instance.setPermission(
+      UserRole.unitManager,
+      Permission.viewStatistics,
+      false,
+    );
+    await launch(tester);
+    expect(find.text('Birim durumu'), findsNothing);
+    expect(find.byKey(const ValueKey('unit-open')), findsNothing);
+    // Bekleyen işler istatistik değil, yöneticinin iş listesidir.
+    expect(find.text('Sizi bekleyen 1 iş'), findsOneWidget);
+    expect(find.text('Son İşlemler'), findsOneWidget);
+  });
+
   testWidgets('Birim durumu kutuları ilgili listeyi açar', (tester) async {
     await launch(tester);
     await tester.tap(find.byKey(const ValueKey('unit-in-progress')));

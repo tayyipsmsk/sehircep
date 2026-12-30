@@ -16,7 +16,7 @@
 | 8 | `report_supports` | Destek ve beğeniler | Oluşturma, silme |
 | 9 | `ticket_activities` | Değiştirilemeyen işlem geçmişi | Oluşturma |
 | 10 | `notifications` | Vatandaşa giden bildirimler | Oluşturma, okundu yapma |
-| 11 | `death_notices` | Vefat ilanları | Oluşturma, güncelleme, silme |
+| 11 | `death_notices` | Cenaze duyuruları | Oluşturma, güncelleme, silme |
 | 12 | `cemeteries` | Mezarlıklar | – |
 | 13 | `graves` | Mezar kayıtları | Oluşturma, güncelleme, silme |
 | 14 | `transit_stops` | Otobüs durakları | – |
@@ -119,7 +119,7 @@ erDiagram
 | `address` | string | Konumun adresi |
 | `location` | geopoint | Haritadaki yeri |
 | `note` | string | Vatandaşın açıklaması |
-| `status` | string | `received`, `assigned`, `inProgress`, `awaitingApproval`, `completed` |
+| `status` | string | `received`, `assigned`, `inProgress`, `awaitingApproval`, `completed`, `cancelled` |
 | `departmentId` | string | Sorumlu birim |
 | `supportCount`, `likeCount` | int | Destek ve beğeni sayısı |
 | `hasPhoto`, `hasAfterPhoto` | bool | Fotoğraf var mı |
@@ -153,7 +153,7 @@ erDiagram
 | Alan | Tür | Açıklama |
 |---|---|---|
 | `ticketId` | string | İlgili bildirim |
-| `type` | string | `received`, `assigned`, `started`, `submitted`, `approved`, `returned` |
+| `type` | string | `received`, `assigned`, `started`, `submitted`, `approved`, `returned`, `cancelled` |
 | `departmentId` | string | İşlemin yapıldığı birim |
 | `actorId` | string | İşlemi yapan |
 | `note` | string | Çalışma ya da düzeltme notu |
@@ -172,7 +172,7 @@ erDiagram
 
 ## 5. Cenaze Hizmetleri
 
-**`death_notices`** – herkese açık ilandır; bildirenin adını ve telefonunu içermez.
+**`death_notices`** – herkese açık duyurudur; bildirenin adını ve telefonunu içermez.
 
 | Alan | Tür | Açıklama |
 |---|---|---|
@@ -184,7 +184,7 @@ erDiagram
 | `cemetery`, `cemeteryLocation` | string, geopoint | Mezarlığın adı ve yeri |
 | `condolence` | string | Taziye adresi, isteğe bağlı |
 | `graveLocation` | geopoint / null | İşaretlenen mezar yeri |
-| `listedAt` | timestamp | İlanın listelendiği tarih |
+| `listedAt` | timestamp | Duyurunun listelendiği tarih |
 | `createdAt`, `updatedAt` | timestamp | |
 
 **`cemeteries`**
@@ -194,7 +194,7 @@ erDiagram
 | `name`, `address` | string |
 | `location` | geopoint |
 
-**`graves`** – ilandan kaydedilen mezarın kimliği ilanınkiyle aynıdır.
+**`graves`** – duyurudan kaydedilen mezarın kimliği duyurununkiyle aynıdır.
 
 | Alan | Tür | Açıklama |
 |---|---|---|

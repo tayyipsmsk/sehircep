@@ -9,6 +9,9 @@ enum TicketActivityType {
   submitted,
   approved,
   returned,
+
+  /// Bildirimi yapan vatandaş vazgeçti.
+  cancelled,
 }
 
 @immutable

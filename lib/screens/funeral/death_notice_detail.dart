@@ -1,5 +1,7 @@
 import 'package:flutter/material.dart';
 
+import 'package:sehircep/core/access/access_rules.dart';
+import 'package:sehircep/core/auth_gate.dart';
 import 'package:sehircep/core/date_texts.dart';
 import 'package:sehircep/core/theme/app_brand.dart';
 import 'package:sehircep/providers/live_data.dart';
@@ -14,7 +16,7 @@ import 'package:sehircep/widgets/report_status_chip.dart';
 import 'package:sehircep/widgets/state_views.dart';
 
 /// Vatandaşın kendi vefat bildirimi. Belli olmayan cenaze programı ve defin
-/// sonrası mezar yeri buradan eklenir; ilan buradan kaldırılır.
+/// sonrası mezar yeri buradan eklenir; duyuru buradan kaldırılır.
 class DeathNoticeDetailScreen extends StatefulWidget {
   const DeathNoticeDetailScreen({
     super.key,
@@ -37,7 +39,7 @@ class _DeathNoticeDetailScreenState extends State<DeathNoticeDetailScreen> {
     () => DeathNoticeRepository.instance.watchOne(widget.noticeId),
   );
 
-  /// Mezar yeri kaydedilirken ya da ilan kaldırılırken düğmeler kapalıdır.
+  /// Mezar yeri kaydedilirken ya da duyuru kaldırılırken düğmeler kapalıdır.
   bool _busy = false;
 
   @override
@@ -66,9 +68,19 @@ class _DeathNoticeDetailScreenState extends State<DeathNoticeDetailScreen> {
     return succeeded;
   }
 
-  void _editPlan(DeathNotice notice) => Navigator.of(context).push(
-    MaterialPageRoute<void>(
-      builder: (_) => DeathNoticePlanScreen(notice: notice),
+  /// Duyuruyu değiştiren her işlem bildirim yetkisi ister.
+  void _guarded(VoidCallback action) => requireSignIn(
+    context,
+    reason: SignInReason.funeral,
+    permission: Permission.createRequests,
+    action: action,
+  );
+
+  void _editPlan(DeathNotice notice) => _guarded(
+    () => Navigator.of(context).push(
+      MaterialPageRoute<void>(
+        builder: (_) => DeathNoticePlanScreen(notice: notice),
+      ),
     ),
   );
 
@@ -103,7 +115,7 @@ class _DeathNoticeDetailScreenState extends State<DeathNoticeDetailScreen> {
     final navigator = Navigator.of(context);
     final removed = await _run(
       () => DeathNoticeRepository.instance.remove(notice.id),
-      done: 'Vefat ilanı kaldırıldı.',
+      done: 'Cenaze duyurusu kaldırıldı.',
     );
     if (removed && mounted) navigator.pop();
   }
@@ -143,7 +155,7 @@ class _DeathNoticeDetailScreenState extends State<DeathNoticeDetailScreen> {
     return const EmptyStateView(
       icon: Icons.search_off_rounded,
       title: 'Bildirim bulunamadı',
-      message: 'Bu ilan kaldırılmış olabilir.',
+      message: 'Bu duyuru kaldırılmış olabilir.',
     );
   }
 
@@ -160,7 +172,7 @@ class _DeathNoticeDetailScreenState extends State<DeathNoticeDetailScreen> {
         ? (
             Icons.add_location_alt_outlined,
             'Mezar Yerini Kaydet',
-            () => _markGrave(notice, plan.cemetery),
+            () => _guarded(() => _markGrave(notice, plan.cemetery)),
           )
         : null;
     return DecoratedBox(
@@ -232,7 +244,9 @@ class _DeathNoticeDetailScreenState extends State<DeathNoticeDetailScreen> {
                         ),
                         icon: const Icon(Icons.share_outlined, size: 19),
                         label: FittedBox(
-                          child: Text(next == null ? 'İlanı Paylaş' : 'Paylaş'),
+                          child: Text(
+                            next == null ? 'Duyuruyu Paylaş' : 'Paylaş',
+                          ),
                         ),
                       ),
                     ),
@@ -270,7 +284,7 @@ class _DeathNoticeDetailScreenState extends State<DeathNoticeDetailScreen> {
         ),
         const SizedBox(height: 4),
         const Text(
-          'İlan, $noticesTitle ekranında herkese açık.',
+          'Duyuru, $noticesTitle ekranında herkese açık.',
           style: TextStyle(color: AppBrand.muted),
         ),
         const SizedBox(height: 16),
@@ -278,7 +292,9 @@ class _DeathNoticeDetailScreenState extends State<DeathNoticeDetailScreen> {
           GravePlacePanel(
             location: grave,
             cemetery: plan.cemetery,
-            onEdit: _busy ? null : () => _markGrave(notice, plan.cemetery),
+            onEdit: _busy
+                ? null
+                : () => _guarded(() => _markGrave(notice, plan.cemetery)),
           ),
           const SizedBox(height: 12),
         ],
@@ -297,7 +313,7 @@ class _DeathNoticeDetailScreenState extends State<DeathNoticeDetailScreen> {
                 SizedBox(height: 6),
                 Text(
                   'Henüz belli değil. Namazın saati ve yeri kesinleşince '
-                  'ekleyin; ilanınız hemen yenilenir.',
+                  'ekleyin; duyurunuz hemen yenilenir.',
                   style: TextStyle(color: AppBrand.muted, height: 1.4),
                 ),
               ],
@@ -329,7 +345,7 @@ class _DeathNoticeDetailScreenState extends State<DeathNoticeDetailScreen> {
           child: Column(
             children: [
               _TimelineStep(
-                title: 'İlan Yayımlandı',
+                title: 'Duyuru Yayımlandı',
                 subtitle: dateAndTime(notice.createdAt),
                 done: true,
                 lineDone: plan != null,
@@ -361,10 +377,10 @@ class _DeathNoticeDetailScreenState extends State<DeathNoticeDetailScreen> {
         const SizedBox(height: 12),
         Center(
           child: TextButton.icon(
-            onPressed: _busy ? null : () => _remove(notice),
+            onPressed: _busy ? null : () => _guarded(() => _remove(notice)),
             style: TextButton.styleFrom(foregroundColor: noticeRemoveColor),
             icon: const Icon(Icons.delete_outline_rounded, size: 19),
-            label: const Text('İlanı Kaldır'),
+            label: const Text('Duyuruyu Kaldır'),
           ),
         ),
       ],

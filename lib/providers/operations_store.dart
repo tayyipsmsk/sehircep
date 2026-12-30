@@ -167,6 +167,7 @@ class OperationsStore extends ChangeNotifier {
     TicketActivityType.submitted => 'Yönetici onayına gönderildi',
     TicketActivityType.approved => 'Tamamlanma onaylandı',
     TicketActivityType.returned => 'Ekibe geri gönderildi',
+    TicketActivityType.cancelled => 'Vatandaş iptal etti',
   };
 
   static OperationTicket _reportTicket(
@@ -208,7 +209,7 @@ class OperationsStore extends ChangeNotifier {
       id,
       by: by,
       permission: Permission.assignTickets,
-      from: {...OperationStatus.values}..remove(OperationStatus.completed),
+      from: {...OperationStatus.process}..remove(OperationStatus.completed),
       to: OperationStatus.assigned,
       type: TicketActivityType.assigned,
       departmentId: departmentId,

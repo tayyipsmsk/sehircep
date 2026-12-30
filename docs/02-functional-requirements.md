@@ -27,6 +27,7 @@ Bu belge ŞehirCep'in yaptığı işleri ve bu işlerin kurallarını tanımlar.
 | FR-2.4 | Kategori seçilir: Yol & Kaldırım, Aydınlatma, Çöp & Temizlik, Su & Kanal, Park & Bahçe, Sokak Hayvanı. |
 | FR-2.5 | Yakında aynı kategoride açık bildirim varsa gösterilir ve onu destekleme önerilir (BR-1). |
 | FR-2.6 | Çözülen bir sorun sürüyorsa bildirimin detayından "Sorun devam ediyorsa bildir" ile yeni kayıt açılır; yeni kayıt önceki bildirimin adını taşır. |
+| FR-2.7 | Vatandaş, ekip atanana kadar kendi bildirimini detayından iptal eder (BR-12). |
 
 ## 3. Harita ve Talep Takibi
 
@@ -62,13 +63,13 @@ Bu belge ŞehirCep'in yaptığı işleri ve bu işlerin kurallarını tanımlar.
 
 | Kod | Gereksinim |
 |---|---|
-| FR-6.1 | Vatandaş yakınının vefatını bildirir; bildirim onay beklemeden ilan olarak yayımlanır. |
+| FR-6.1 | Vatandaş yakınının vefatını bildirir; bildirim onay beklemeden duyuru olarak yayımlanır. |
 | FR-6.2 | Cenaze programı (gün, saat, vakit, cami, mezarlık) bildirimde girilir ya da "henüz belli değil" denip sonradan eklenir. |
 | FR-6.3 | Cenaze Duyuruları yaklaşan törenleri, programı beklenenleri ve son bir haftayı listeler. |
 | FR-6.4 | Cenaze gününden itibaren bildiren kişi mezar yerini haritada işaretler (BR-6). |
 | FR-6.5 | Mezar yeri adla aranır, haritada gösterilir ve yol tarifi alınır. |
 | FR-6.6 | Nakil aracı, taziye çadırı, masa ve sandalye için Cenaze Hizmetleri Hattı aranır. |
-| FR-6.7 | İlan telefondaki uygulamalarla paylaşılır; bildiren kişi ya da Sistem Yöneticisi tarafından kaldırılır. |
+| FR-6.7 | Duyuru telefondaki uygulamalarla paylaşılır; bildiren kişi ya da Sistem Yöneticisi tarafından kaldırılır. |
 
 ## 7. Ulaşım
 
@@ -124,13 +125,16 @@ stateDiagram-v2
   state "İşlemde" as inProgress
   state "Onay Bekliyor" as awaitingApproval
   state "Tamamlandı" as completed
+  state "İptal Edildi" as cancelled
   [*] --> received: Vatandaş bildirir
   received --> assigned: Yönetici atar
+  received --> cancelled: Vatandaş iptal eder
   assigned --> inProgress: Ekip başlatır
   inProgress --> awaitingApproval: Ekip onaya gönderir
   awaitingApproval --> completed: Yönetici onaylar
   awaitingApproval --> assigned: Yönetici geri gönderir
   completed --> [*]
+  cancelled --> [*]
 ```
 
 | Durum | Personelde görünen | Vatandaşta görünen |
@@ -140,8 +144,9 @@ stateDiagram-v2
 | `inProgress` | İşlemde | İnceleniyor |
 | `awaitingApproval` | Onay Bekliyor | İnceleniyor |
 | `completed` | Tamamlandı | Çözüldü |
+| `cancelled` | Listelenmez | İptal Edildi (yalnızca İşlemlerim'de) |
 
-Tamamlanmamış bir talep başka birime aktarılabilir; bu durumda yeniden "Ekibe Atandı" olur.
+Tamamlanmamış ve iptal edilmemiş bir talep başka birime aktarılabilir; bu durumda yeniden "Ekibe Atandı" olur.
 
 ## 12. İş Kuralları
 
@@ -151,13 +156,14 @@ Tamamlanmamış bir talep başka birime aktarılabilir; bu durumda yeniden "Ekib
 | BR-2 | Herkes bir bildirimi bir kez destekler; kendi açık bildirimini destekleyemez. |
 | BR-3 | Bildirim, kategorisinin bağlı olduğu birime düşer. |
 | BR-4 | Her durum değişikliği aynı işlemde bir geçmiş kaydıyla yazılır; geçmiş değiştirilemez ve silinemez. |
-| BR-5 | Haritada ve vefat ilanında bildirenin adı ve telefonu yer almaz. |
+| BR-5 | Haritada ve cenaze duyurusunda bildirenin adı ve telefonu yer almaz. |
 | BR-6 | Mezar yeri, cenaze gününden itibaren ve seçilen mezarlığın 3 km çevresinde işaretlenir; kaydedilince cenaze programı değiştirilemez. |
 | BR-7 | Otobüslerin yeri ve varış süreleri sefer saatlerinden hesaplanır. |
 | BR-8 | Kart numarası 10 hanelidir. Bir seferde 10–1.000 ₺ yüklenir, bakiye 5.000 ₺'yi geçemez. Kaldırılan kartın bakiyesi saklanır. |
 | BR-9 | Kesinti, yol çalışması ve toplanma durumları, bitişi ayrıca belirtilmedikçe 1 gün yayında kalır. |
 | BR-10 | Bağlı kullanıcısı, talebi ya da kategorisi olan birim silinemez. |
 | BR-11 | Sistemde her zaman en az bir aktif Sistem Yöneticisi bulunur; kimse kendi rolünü ya da hesap durumunu değiştiremez. |
+| BR-12 | Bildirimi yalnızca yapan kişi ve yalnızca ekip atanmadan önce iptal eder. İptal edilen bildirim silinmez; haritadan ve personel listelerinden kalkar, yeniden açılamaz. |
 
 ## 13. Doğrulamalar
 

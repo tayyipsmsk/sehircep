@@ -50,7 +50,7 @@ Bu depo, **PDD (Prompt Driven Development)** yaklaşımıyla geliştirilen bir b
 
 | Rol | Yapabildikleri |
 |---|---|
-| **Vatandaş** | Arıza bildirir, bildirimleri destekler, süreci izler, vefat ilanı yayımlar |
+| **Vatandaş** | Arıza bildirir, bildirimleri destekler, süreci izler, cenaze duyurusu yayımlar |
 | **Birim Yöneticisi** | Kendi biriminin taleplerini ekibe atar, biten işi onaylar ya da geri gönderir |
 | **Saha Ekibi** | Ekibine atanan görevi başlatır, not ve fotoğrafla onaya gönderir |
 | **Sistem Yöneticisi** | Kullanıcıları, rolleri, yetkileri ve birimleri yönetir; tüm talepleri görür |

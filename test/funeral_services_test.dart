@@ -84,7 +84,7 @@ void main() {
     expect(find.text('Vefat Eden Kişi'), findsNothing);
   });
 
-  group('Vefat ilanları', () {
+  group('Cenaze duyuruları', () {
     testWidgets('yaklaşan önce sıralanır, güne ve aramaya göre süzülür', (
       tester,
     ) async {
@@ -120,7 +120,7 @@ void main() {
       expect(find.text('Yarınki Kişi'), findsNothing);
       await tester.enterText(find.byType(TextField), 'bulunmayan');
       await tester.pumpAndSettle();
-      expect(find.text('İlan bulunamadı'), findsOneWidget);
+      expect(find.text('Duyuru bulunamadı'), findsOneWidget);
       expect(tester.takeException(), isNull);
     });
 
@@ -134,14 +134,14 @@ void main() {
       await tester.tap(find.text('Paylaş'));
       await tester.pumpAndSettle();
       expect(FakeBackend.share.shared.single, contains('Bugünkü Kişi'));
-      expect(find.text('İlan metni panoya kopyalandı.'), findsNothing);
+      expect(find.text('Duyuru metni panoya kopyalandı.'), findsNothing);
       FakeBackend.share.works = false;
       await tester.tap(find.text('Paylaş'));
       await tester.pumpAndSettle();
-      expect(find.text('İlan metni panoya kopyalandı.'), findsOneWidget);
+      expect(find.text('Duyuru metni panoya kopyalandı.'), findsOneWidget);
     });
 
-    testWidgets('programı belli olmayan ilan yalnızca paylaşılır', (
+    testWidgets('programı belli olmayan duyuru yalnızca paylaşılır', (
       tester,
     ) async {
       notices.seed('Bekleyen Kişi');
@@ -152,7 +152,7 @@ void main() {
       await tester.pumpAndSettle();
       expect(
         FakeBackend.share.shared.single,
-        'Vefat ilanı: Bekleyen Kişi\nCenaze programı henüz belli değil.',
+        'Cenaze duyurusu: Bekleyen Kişi\nCenaze programı henüz belli değil.',
       );
     });
 
@@ -174,7 +174,7 @@ void main() {
       notices.streamFailure = null;
       await tester.tap(find.text('Tekrar dene'));
       await tester.pumpAndSettle();
-      expect(find.text('Yayında vefat ilanı yok'), findsOneWidget);
+      expect(find.text('Yayında cenaze duyurusu yok'), findsOneWidget);
     });
   });
 

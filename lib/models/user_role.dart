@@ -31,13 +31,13 @@ enum Permission {
   assignTickets('Talebi ekibe atama', 'Talepler'),
   reviewTickets('Tamamlanmayı onaylama / ekibe geri gönderme', 'Talepler'),
   workOnTasks('Görevi başlatma / onaya gönderme', 'Talepler'),
-  createRequests('Arıza ve hizmet talebi oluşturma', 'Vatandaş işlemleri'),
+  createRequests('Arıza ve vefat bildirimi yapma', 'Vatandaş işlemleri'),
   supportReports('Bildirimi destekleme', 'Vatandaş işlemleri'),
   viewStatistics('Operasyon özeti ve istatistikleri görüntüleme', 'Raporlama'),
   manageUsers('Kullanıcı yönetimi', 'Yönetim'),
   manageRoles('Rol ve yetki yönetimi', 'Yönetim'),
   manageDepartments('Birim ve ekip yönetimi', 'Yönetim'),
-  manageNotices('Vefat ilanlarını kaldırma', 'Yönetim');
+  manageNotices('Cenaze duyurularını kaldırma', 'Yönetim');
 
   const Permission(this.label, this.group);
   final String label;

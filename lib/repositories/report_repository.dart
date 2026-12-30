@@ -24,13 +24,15 @@ abstract class ReportRepository {
   /// Kategoriler, [ReportCategory.order] sırasıyla.
   Future<List<ReportCategory>> fetchCategories();
 
-  /// Tüm bildirimler, yeniden eskiye. Harita herkese açıktır.
+  /// Tüm bildirimler, yeniden eskiye. Harita herkese açıktır; iptal edilenler
+  /// gelmez.
   Stream<List<Report>> watchAll();
 
-  /// Bir birimin sorumlu olduğu bildirimler, yeniden eskiye.
+  /// Bir birimin sorumlu olduğu bildirimler, yeniden eskiye; iptal edilenler
+  /// gelmez.
   Stream<List<Report>> watchDepartment(String departmentId);
 
-  /// Vatandaşın kendi bildirimleri, yeniden eskiye.
+  /// Vatandaşın iptal ettikleri dahil kendi bildirimleri, yeniden eskiye.
   Stream<List<Report>> watchOwned(String ownerId);
 
   /// Tek bildirim; silinmişse `null`.
@@ -90,14 +92,22 @@ class FirestoreReportRepository implements ReportRepository {
       _watch(_reports.where('departmentId', isEqualTo: departmentId));
 
   @override
-  Stream<List<Report>> watchOwned(String ownerId) =>
-      _watch(_reports.where('ownerId', isEqualTo: ownerId));
+  Stream<List<Report>> watchOwned(String ownerId) => _watch(
+    _reports.where('ownerId', isEqualTo: ownerId),
+    withCancelled: true,
+  );
 
-  Stream<List<Report>> _watch(Query<Map<String, dynamic>> query) => guardStream(
+  Stream<List<Report>> _watch(
+    Query<Map<String, dynamic>> query, {
+    bool withCancelled = false,
+  }) => guardStream(
     query.snapshots().map(
-      (snapshot) => [
-        for (final doc in snapshot.docs) reportFromDocument(doc.id, doc.data()),
-      ]..sort((a, b) => b.createdAt.compareTo(a.createdAt)),
+      (snapshot) =>
+          [
+              for (final doc in snapshot.docs)
+                reportFromDocument(doc.id, doc.data()),
+            ].where((report) => withCancelled || !report.isCancelled).toList()
+            ..sort((a, b) => b.createdAt.compareTo(a.createdAt)),
     ),
   );
 
@@ -117,7 +127,7 @@ class FirestoreReportRepository implements ReportRepository {
           .get();
       return [
         for (final doc in snapshot.docs) reportFromDocument(doc.id, doc.data()),
-      ].where((report) => !report.isResolved).toList();
+      ].where((report) => !report.isResolved && !report.isCancelled).toList();
     },
     fallback: loadFailed,
   );

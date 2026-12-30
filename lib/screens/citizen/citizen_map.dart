@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 
+import 'package:sehircep/core/access/access_rules.dart';
 import 'package:sehircep/core/auth_gate.dart';
 import 'package:sehircep/core/search_text.dart';
 import 'package:sehircep/core/theme/app_brand.dart';
@@ -33,7 +34,7 @@ class CitizenMapScreen extends StatefulWidget {
 }
 
 class _CitizenMapScreenState extends State<CitizenMapScreen> {
-  final _enabled = ReportStage.values.toSet();
+  final _enabled = ReportStage.onMap.toSet();
   final _searchController = TextEditingController();
   final _map = MapController();
   late final _reports = LiveData(ReportRepository.instance.watchAll);
@@ -151,6 +152,7 @@ class _CitizenMapScreenState extends State<CitizenMapScreen> {
   void _toggleReaction(Report report) => requireSignIn(
     context,
     reason: SignInReason.support,
+    permission: Permission.supportReports,
     action: () async {
       final error = await CitizenFeedStore.instance.toggleReaction(report);
       if (error != null && mounted) _message(error);
@@ -197,6 +199,7 @@ class _CitizenMapScreenState extends State<CitizenMapScreen> {
                 onReport: () => requireSignIn(
                   context,
                   reason: SignInReason.report,
+                  permission: Permission.createRequests,
                   action: () => _openPage(const InfrastructureReportScreen()),
                 ),
                 onRequests: () => requireSignIn(
@@ -298,7 +301,7 @@ class _CitizenMapScreenState extends State<CitizenMapScreen> {
               const SizedBox(height: 10),
               Row(
                 children: [
-                  for (final stage in ReportStage.values)
+                  for (final stage in ReportStage.onMap)
                     Expanded(
                       child: Padding(
                         padding: EdgeInsets.only(

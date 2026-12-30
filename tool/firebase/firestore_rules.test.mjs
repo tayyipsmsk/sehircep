@@ -118,7 +118,7 @@ describe('users koleksiyonu', () => {
   });
 
   test('kişi yalnızca kendi gördüğü durumları kaydeder', async () => {
-    const seen = () => ({ seenStories: { 'nobetci-eczane': new Date(1), 'ilan-1-program': new Date(2) }, updatedAt: serverTimestamp() });
+    const seen = () => ({ seenStories: { 'nobetci-eczane': new Date(1), 'duyuru-1-program': new Date(2) }, updatedAt: serverTimestamp() });
     await assertSucceeds(updateDoc(doc(signedIn('ayse'), 'users/ayse'), seen()));
     await assertFails(updateDoc(doc(signedIn('ayse'), 'users/can'), seen()));
     await assertFails(updateDoc(doc(signedIn('ayse'), 'users/ayse'), { seenStories: 'hepsi', updatedAt: serverTimestamp() }));
@@ -407,6 +407,32 @@ describe('reports koleksiyonu', () => {
     await assertFails(deleteDoc(doc(signedIn('admin'), 'reports/r1')));
   });
 
+  test('vatandaş kendi bildirimini ekip atanmadan önce iptal eder', async () => {
+    await existingReport();
+    await assertFails(advance('can', 'cancelled', 'cancelled'));
+    await assertFails(advance('zeynep', 'cancelled', 'cancelled'));
+    await assertFails(advance('admin', 'cancelled', 'cancelled'));
+    await assertFails(advance('ayse', 'cancelled', 'approved'));
+    await assertFails(advance('ayse', 'cancelled', 'cancelled', { report: { note: 'Değişti' } }));
+    await assertFails(updateDoc(doc(signedIn('ayse'), 'reports/r1'), { status: 'cancelled', updatedAt: serverTimestamp() }));
+    await assertSucceeds(advance('ayse', 'cancelled', 'cancelled'));
+  });
+
+  test('ekip atanan ya da çözülen bildirim iptal edilemez', async () => {
+    for (const status of ['assigned', 'inProgress', 'awaitingApproval', 'completed']) {
+      await existingReport({ status });
+      await assertFails(advance('ayse', 'cancelled', 'cancelled'));
+    }
+  });
+
+  test('iptal edilen bildirim atanamaz ve yeniden açılamaz', async () => {
+    await existingReport({ status: 'cancelled' });
+    await assertFails(advance('zeynep', 'assigned', 'assigned'));
+    await assertFails(advance('admin', 'assigned', 'assigned'));
+    await assertFails(advance('ayse', 'received', 'received'));
+    await assertFails(advance('ayse', 'cancelled', 'cancelled'));
+  });
+
   test('Sistem Yöneticisi her birimin talebini atayabilir', async () => {
     await existingReport({ departmentId: 'elektrik-aydinlatma' });
     await assertSucceeds(advance('admin', 'assigned', 'assigned', { report: { departmentId: 'elektrik-aydinlatma' }, notice: {} }));
@@ -454,6 +480,8 @@ describe('report_supports koleksiyonu', () => {
     await assertFails(react('can', 'like', 1));
     await existingReport({ status: 'completed' });
     await assertSucceeds(react('ayse', 'like', 1));
+    await assertFails(react('can', 'support', 1));
+    await existingReport({ status: 'cancelled' });
     await assertFails(react('can', 'support', 1));
   });
 
@@ -522,10 +550,10 @@ describe('report_categories koleksiyonu', () => {
   });
 });
 
-// --- Vefat ilanları ve mezar yerleri ------------------------------------------
+// --- Cenaze duyuruları ve mezar yerleri ------------------------------------------
 
-const noticePath = 'death_notices/ilan-1';
-const gravePath = 'graves/ilan-1';
+const noticePath = 'death_notices/duyuru-1';
+const gravePath = 'graves/duyuru-1';
 const day = 24 * 60 * 60 * 1000;
 const daysLater = (days) => new Date(Date.now() + days * day);
 
@@ -537,7 +565,7 @@ const program = (ceremonyAt = daysLater(1), extra = {}) => ({
   cemetery: karsiyaka.name, cemeteryLocation: cemeteryPoint, ...extra,
 });
 
-// Programı henüz belli olmayan ilan; [extra] ile program eklenir.
+// Programı henüz belli olmayan duyuru; [extra] ile program eklenir.
 const notice = (ownerId, extra = {}) => ({
   ownerId, name: 'Hasan Örnek', ceremonyAt: null, prayer: '', mosque: '', cemeteryId: null, cemetery: '',
   cemeteryLocation: null, condolence: '', graveLocation: null, listedAt: serverTimestamp(),
@@ -545,7 +573,7 @@ const notice = (ownerId, extra = {}) => ({
 });
 const publish = (uid, extra = {}) => setDoc(doc(signedIn(uid), noticePath), notice(uid, extra));
 
-// Kurallar dışında, Ayşe'nin üç gün önce yayımladığı ilan.
+// Kurallar dışında, Ayşe'nin üç gün önce yayımladığı duyuru.
 const existingNotice = (extra = {}, grave = null) => env.withSecurityRulesDisabled(async (context) => {
   const db = context.firestore();
   const createdAt = daysLater(-3);
@@ -576,7 +604,7 @@ function removeNotice(uid, paths = [noticePath, gravePath]) {
 describe('death_notices koleksiyonu', () => {
   const list = (db, ...rest) => getDocs(query(collection(db, 'death_notices'), where('listedAt', '>=', new Date(0)), orderBy('listedAt', 'desc'), ...rest));
 
-  test('vatandaşın bildirimi onay beklemeden herkese açık ilan olur', async () => {
+  test('vatandaşın bildirimi onay beklemeden herkese açık duyuru olur', async () => {
     await assertSucceeds(publish('ayse', { ...program(), condolence: 'Lale Sokak No: 12' }));
     const guest = env.unauthenticatedContext().firestore();
     await assertSucceeds(getDoc(doc(guest, noticePath)));
@@ -599,7 +627,7 @@ describe('death_notices koleksiyonu', () => {
     await assertFails(publish('ayse', { ownerId: 'can' }));
   });
 
-  test('ilana kişisel bilgi ya da hazır mezar yeri eklenemez', async () => {
+  test('duyuruya kişisel bilgi ya da hazır mezar yeri eklenemez', async () => {
     await assertFails(publish('ayse', { phone: '0555 123 45 67' }));
     await assertFails(publish('ayse', { relationship: 'Çocuğu' }));
     await assertFails(publish('ayse', { name: '' }));
@@ -646,7 +674,7 @@ describe('death_notices koleksiyonu', () => {
     await assertFails(editNotice('ayse', { listedAt: daysLater(20) }));
   });
 
-  test('ilanı bildiren vatandaş ve Sistem Yöneticisi kaldırır', async () => {
+  test('duyuruyu bildiren vatandaş ve Sistem Yöneticisi kaldırır', async () => {
     for (const uid of ['ayse', 'admin']) {
       await existingNotice(program());
       for (const other of ['can', 'zeynep', 'emre', 'selin', 'pasif']) await assertFails(removeNotice(other, [noticePath]));
@@ -685,7 +713,7 @@ describe('mezar yerinin kaydedilmesi', () => {
     await assertFails(markGrave('ayse', buried, { update: { graveLocation: far }, grave: { location: far } }));
   });
 
-  test('ilan ile mezar kaydı birlikte ve aynı bilgilerle yazılır', async () => {
+  test('duyuru ile mezar kaydı birlikte ve aynı bilgilerle yazılır', async () => {
     await existingNotice(program(buried));
     await assertFails(markGrave('ayse', buried, { withGrave: false }));
     await assertFails(setDoc(doc(signedIn('ayse'), gravePath), graveRecord(buried)));
@@ -698,7 +726,7 @@ describe('mezar yerinin kaydedilmesi', () => {
     await assertFails(markGrave('ayse', buried, { update: { mosque: 'Başka Cami' } }));
   });
 
-  test('mezar yeri kaydedilince program değişmez, ilan mezar kaydıyla kaldırılır', async () => {
+  test('mezar yeri kaydedilince program değişmez, duyuru mezar kaydıyla kaldırılır', async () => {
     await existingNotice({ ...program(buried), graveLocation: graveSpot }, graveRecord(buried));
     await assertFails(editNotice('ayse', program(daysLater(1))));
     await assertFails(editNotice('ayse', { ...program(daysLater(1)), graveLocation: null }));
@@ -708,7 +736,7 @@ describe('mezar yerinin kaydedilmesi', () => {
     await assertSucceeds(removeNotice('ayse'));
   });
 
-  test('Sistem Yöneticisi ilanı mezar kaydıyla birlikte kaldırır, birini tek başına kaldıramaz', async () => {
+  test('Sistem Yöneticisi duyuruyu mezar kaydıyla birlikte kaldırır, birini tek başına kaldıramaz', async () => {
     await existingNotice({ ...program(buried), graveLocation: graveSpot }, graveRecord(buried));
     await assertFails(removeNotice('admin', [noticePath]));
     await assertFails(removeNotice('admin', [gravePath]));

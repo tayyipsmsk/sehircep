@@ -1,4 +1,4 @@
-// Örnek arıza bildirimlerini işlem geçmişleriyle, örnek vefat ilanlarını mezar
+// Örnek arıza bildirimlerini işlem geçmişleriyle, örnek cenaze duyurularını mezar
 // kayıtlarıyla, demo vatandaşın ulaşım kartını hareketleriyle, ana sayfaya örnek
 // su kesintisini ve örnek acil toplanma yerini yazar. `--sil` verilirse yalnızca bu örnekleri kaldırır. Vatandaşların gerçek
 // kayıtlarına dokunmaz.
@@ -76,4 +76,4 @@ for (const { id, ...story } of demoStoryDocuments({ now })) {
   else batch.set(ref, story);
 }
 await batch.commit();
-console.log(`${demoReports.length} örnek bildirim ve ${demoNotices.length} örnek vefat ilanı ve demo ulaşım kartı ${remove ? 'silindi' : 'yazıldı'}${usingEmulator ? ' (öykünücü)' : ''}.`);
+console.log(`${demoReports.length} örnek bildirim ve ${demoNotices.length} örnek cenaze duyurusu ve demo ulaşım kartı ${remove ? 'silindi' : 'yazıldı'}${usingEmulator ? ' (öykünücü)' : ''}.`);

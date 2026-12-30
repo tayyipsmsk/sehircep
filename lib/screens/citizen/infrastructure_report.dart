@@ -2,6 +2,7 @@ import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 import 'package:latlong2/latlong.dart';
 
+import 'package:sehircep/core/access/access_rules.dart';
 import 'package:sehircep/core/theme/app_brand.dart';
 import 'package:sehircep/providers/session_store.dart';
 import 'package:sehircep/repositories/report_repository.dart';
@@ -196,13 +197,20 @@ class _InfrastructureReportScreenState
     if (similar == null) return true;
     final report = similar;
     final own = report.ownerId == userId;
+    final canSupport =
+        !own &&
+        (SessionStore.instance.user?.can(Permission.supportReports) ?? false);
     final choice = await showDialog<_DuplicateChoice>(
       context: context,
-      builder: (context) => _SimilarReportDialog(report: report, own: own),
+      builder: (context) => _SimilarReportDialog(
+        report: report,
+        own: own,
+        canSupport: canSupport,
+      ),
     );
     if (!mounted || choice == null) return false;
     if (choice == _DuplicateChoice.createNew) return true;
-    if (own || userId == null) {
+    if (!canSupport || userId == null) {
       Navigator.of(context).pop();
       return false;
     }
@@ -625,12 +633,19 @@ class _InfrastructureReportScreenState
 enum _DuplicateChoice { support, createNew }
 
 class _SimilarReportDialog extends StatelessWidget {
-  const _SimilarReportDialog({required this.report, required this.own});
+  const _SimilarReportDialog({
+    required this.report,
+    required this.own,
+    required this.canSupport,
+  });
 
   final Report report;
 
   /// Yakındaki bildirimi aynı kişi yapmış; kendi bildirimi desteklenmez.
   final bool own;
+
+  /// Kendi bildirimi değildir ve destekleme yetkisi açıktır.
+  final bool canSupport;
 
   @override
   Widget build(BuildContext context) => AlertDialog(
@@ -666,8 +681,11 @@ class _SimilarReportDialog extends StatelessWidget {
             own
                 ? 'Bu sorunu daha önce bildirmiş olabilirsiniz. Durumunu '
                       'İşlemlerim ekranından takip edebilirsiniz.'
-                : 'Aynı sorun daha önce bildirilmiş olabilir. Mevcut bildirimi '
-                      'desteklemek çözümü hızlandırır.',
+                : canSupport
+                ? 'Aynı sorun daha önce bildirilmiş olabilir. Mevcut bildirimi '
+                      'desteklemek çözümü hızlandırır.'
+                : 'Aynı sorun daha önce bildirilmiş olabilir. Durumunu '
+                      'haritadan takip edebilirsiniz.',
             textAlign: TextAlign.center,
             style: const TextStyle(color: AppBrand.muted, height: 1.35),
           ),
@@ -732,7 +750,7 @@ class _SimilarReportDialog extends StatelessWidget {
                 shape: const StadiumBorder(),
               ),
               onPressed: () => Navigator.pop(context, _DuplicateChoice.support),
-              child: Text(own ? 'Vazgeç' : 'Mevcut Bildirimi Destekle'),
+              child: Text(canSupport ? 'Mevcut Bildirimi Destekle' : 'Vazgeç'),
             ),
           ),
           const SizedBox(height: 4),

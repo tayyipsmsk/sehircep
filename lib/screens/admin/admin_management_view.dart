@@ -12,7 +12,7 @@ import 'package:sehircep/screens/funeral/death_notices_screen.dart';
 import 'package:sehircep/screens/funeral/notice_card.dart';
 import 'package:sehircep/widgets/app_surfaces.dart';
 
-/// Kullanıcılar, roller, birimler ve vefat ilanları bölümlerine giriş. Sistem
+/// Kullanıcılar, roller, birimler ve cenaze duyuruları bölümlerine giriş. Sistem
 /// Yöneticisi panelinde "Yönetim" sekmesidir; her bölüm ilgili yetki varsa
 /// görünür.
 class AdminManagementView extends StatelessWidget {
@@ -73,7 +73,7 @@ class AdminManagementView extends StatelessWidget {
             key: const ValueKey('admin-notices'),
             icon: Icons.feed_outlined,
             title: noticesTitle,
-            subtitle: 'Yanlış ya da uygunsuz ilanı kaldırma',
+            subtitle: 'Yanlış ya da uygunsuz duyuruyu kaldırma',
             onTap: () => _push(context, const DeathNoticesScreen(manage: true)),
           ),
       ];
@@ -98,7 +98,7 @@ class AdminManagementView extends StatelessWidget {
               ],
               const AdminIntro(
                 'Kullanıcıları, rollerin yetkilerini, belediye birimlerini ve '
-                'vefat ilanlarını tek yerden yönetin.',
+                'cenaze duyurularını tek yerden yönetin.',
               ),
               const SizedBox(height: 14),
               for (final section in sections) ...[

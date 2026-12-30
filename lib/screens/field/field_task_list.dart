@@ -87,7 +87,7 @@ int _rank(OperationStatus status) => switch (status) {
   OperationStatus.assigned => 1,
   OperationStatus.awaitingApproval => 2,
   OperationStatus.completed => 3,
-  OperationStatus.received => 4,
+  OperationStatus.received || OperationStatus.cancelled => 4,
 };
 
 /// Ana sayfadaki "Görev durumu" şeridinden açılan, tek gruplu sayfa.

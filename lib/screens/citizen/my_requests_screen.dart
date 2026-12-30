@@ -1,5 +1,7 @@
 import 'package:flutter/material.dart';
 
+import 'package:sehircep/core/access/access_rules.dart';
+import 'package:sehircep/core/auth_gate.dart';
 import 'package:sehircep/core/date_texts.dart';
 import 'package:sehircep/core/theme/app_brand.dart';
 import 'package:sehircep/providers/live_data.dart';
@@ -153,8 +155,13 @@ class _MyRequestsScreenState extends State<MyRequestsScreen> {
                         shape: const CircleBorder(),
                         child: InkWell(
                           customBorder: const CircleBorder(),
-                          onTap: () =>
-                              _push(const InfrastructureReportScreen()),
+                          onTap: () => requireSignIn(
+                            context,
+                            reason: SignInReason.report,
+                            permission: Permission.createRequests,
+                            action: () =>
+                                _push(const InfrastructureReportScreen()),
+                          ),
                           child: const SizedBox(
                             width: 52,
                             height: 52,

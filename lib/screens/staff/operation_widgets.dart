@@ -19,6 +19,7 @@ String operationStatusLabel(OperationStatus status) => switch (status) {
   OperationStatus.inProgress => 'İşlemde',
   OperationStatus.awaitingApproval => 'Onay Bekliyor',
   OperationStatus.completed => 'Tamamlandı',
+  OperationStatus.cancelled => 'İptal Edildi',
 };
 
 /// Her durumun panelde, listede ve detayda aynı kalan rengi.
@@ -28,6 +29,7 @@ Color operationStatusColor(OperationStatus status) => switch (status) {
   OperationStatus.inProgress => AppBrand.primary,
   OperationStatus.awaitingApproval => const Color(0xFF795494),
   OperationStatus.completed => const Color(0xFF267B58),
+  OperationStatus.cancelled => AppBrand.muted,
 };
 
 /// Talebin kategorisine göre ikon.

@@ -55,7 +55,7 @@ class ObserverReportsView extends StatelessWidget {
   Widget build(BuildContext context) {
     final total = tickets.length;
     final byStatus = {
-      for (final status in OperationStatus.values)
+      for (final status in OperationStatus.process)
         status: tickets.where((t) => t.status == status).length,
     };
     final open = tickets
@@ -116,12 +116,12 @@ class ObserverReportsView extends StatelessWidget {
               children: [
                 _StackedBar(
                   segments: [
-                    for (final status in OperationStatus.values)
+                    for (final status in OperationStatus.process)
                       (byStatus[status]!, operationStatusColor(status)),
                   ],
                 ),
                 const SizedBox(height: 6),
-                for (final status in OperationStatus.values)
+                for (final status in OperationStatus.process)
                   _ReportRow(
                     key: ValueKey('report-status-${status.name}'),
                     label: operationStatusLabel(status),

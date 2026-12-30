@@ -64,7 +64,7 @@ Harici bir durum yönetimi paketi kullanılmaz; Flutter'ın `ChangeNotifier` ve 
 
 ## 4. Veri Akışı
 
-Talepler, bildirimler, vefat ilanları ve şehir içeriği canlı izlenir; veri değişince ekran kendiliğinden yenilenir. Birbirine bağlı kayıtlar tek bir Firestore işleminde (transaction) yazılır: ya hepsi kaydedilir ya hiçbiri.
+Talepler, bildirimler, cenaze duyuruları ve şehir içeriği canlı izlenir; veri değişince ekran kendiliğinden yenilenir. Birbirine bağlı kayıtlar tek bir Firestore işleminde (transaction) yazılır: ya hepsi kaydedilir ya hiçbiri.
 
 Birim Yöneticisinin bir talebi ataması:
 
@@ -128,8 +128,8 @@ Bu servisler üyelik ya da anahtar istemez. Yol tarifi telefonun harita uygulama
 
 | Tür | Konum | Kapsam |
 |---|---|---|
-| Birim ve widget testleri | `test/` | Oturum, yetkiler, talep akışı, bütün paneller, ulaşım, cenaze, eczane, şehir içeriği; 336 test |
-| Güvenlik kuralı testleri | `tool/firebase/firestore_rules.test.mjs` | Koleksiyonlara izin verilen ve verilmeyen erişimler; 73 test |
+| Birim ve widget testleri | `test/` | Oturum, yetkiler, talep akışı, bütün paneller, ulaşım, cenaze, eczane, şehir içeriği; 355 test |
+| Güvenlik kuralı testleri | `tool/firebase/firestore_rules.test.mjs` | Koleksiyonlara izin verilen ve verilmeyen erişimler; 76 test |
 
 Uygulama testleri internete bağlanmaz. Güvenlik kuralı testleri yerel Firestore öykünücüsünde çalışır.
 

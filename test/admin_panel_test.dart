@@ -218,23 +218,44 @@ void main() {
     expect(find.text('Pasif'), findsOneWidget);
   });
 
-  testWidgets('Yanlış vefat ilanı mezar kaydıyla birlikte kaldırılır', (
+  testWidgets('Kendi adını değiştirince panel yeni adla selamlar', (
+    tester,
+  ) async {
+    await launch(tester, size: const Size(390, 1500));
+    expect(find.textContaining(', Murat'), findsOneWidget);
+    await openManagement(tester, 'admin-users');
+    await tapKey(tester, 'user-u-admin');
+    await tester.enterText(find.byType(TextFormField).first, 'Kerem A.');
+    await tester.tap(find.text('Kaydet'));
+    await tester.pumpAndSettle();
+    await tester.binding.handlePopRoute();
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Ana sayfa'));
+    await tester.pumpAndSettle();
+    expect(find.textContaining(', Kerem'), findsOneWidget);
+    expect(find.textContaining('Murat'), findsNothing);
+    await tester.tap(find.text('Hesabım'));
+    await tester.pumpAndSettle();
+    expect(find.text('Kerem A.'), findsOneWidget);
+  });
+
+  testWidgets('Yanlış cenaze duyurusu mezar kaydıyla birlikte kaldırılır', (
     tester,
   ) async {
     final notices = FakeBackend.notices
-      ..seed('Yanlış İlan', day: -30)
-      ..seed('Doğru İlan', day: 1);
-    await notices.saveGrave('Yanlış İlan', testCemeteries[1].location);
+      ..seed('Yanlış Duyuru', day: -30)
+      ..seed('Doğru Duyuru', day: 1);
+    await notices.saveGrave('Yanlış Duyuru', testCemeteries[1].location);
     await launch(tester, size: const Size(390, 1500));
     await openManagement(tester, 'admin-notices');
-    expect(find.text('Yanlış İlan'), findsOneWidget);
+    expect(find.text('Yanlış Duyuru'), findsOneWidget);
     expect(find.text('Geçmiş'), findsOneWidget);
     expect(find.text('Paylaş'), findsNothing);
     expect(find.textContaining('bildirim gitmez'), findsOneWidget);
 
     Finder remove() => find.descendant(
-      of: find.byKey(const ValueKey('Yanlış İlan')),
-      matching: find.text('İlanı Kaldır'),
+      of: find.byKey(const ValueKey('Yanlış Duyuru')),
+      matching: find.text('Duyuruyu Kaldır'),
     );
     await tester.tap(remove());
     await tester.pumpAndSettle();
@@ -255,14 +276,14 @@ void main() {
     await tester.pumpAndSettle();
     await tester.tap(find.text('Kaldır'));
     await tester.pumpAndSettle();
-    expect(find.text('Vefat ilanı kaldırıldı.'), findsOneWidget);
-    expect(find.text('Yanlış İlan'), findsNothing);
-    expect(notices.notices.single.name, 'Doğru İlan');
-    expect(await FakeBackend.cemeteries.searchGraves('yanlış ilan'), isEmpty);
+    expect(find.text('Cenaze duyurusu kaldırıldı.'), findsOneWidget);
+    expect(find.text('Yanlış Duyuru'), findsNothing);
+    expect(notices.notices.single.name, 'Doğru Duyuru');
+    expect(await FakeBackend.cemeteries.searchGraves('yanlış duyuru'), isEmpty);
   });
 
   test(
-    'Vefat ilanlarını kaldırma yetkisi yalnızca Sistem Yöneticisindedir',
+    'Cenaze duyurularını kaldırma yetkisi yalnızca Sistem Yöneticisindedir',
     () {
       for (final role in UserRole.values) {
         expect(

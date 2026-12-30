@@ -54,7 +54,7 @@ class FakeDeathNoticeRepository implements DeathNoticeRepository {
     streamFailure = null;
   }
 
-  /// Hazır ilan; [day] verilmezse programı belli değildir.
+  /// Hazır duyuru; [day] verilmezse programı belli değildir.
   DeathNotice seed(
     String name, {
     int? day,
@@ -108,7 +108,7 @@ class FakeDeathNoticeRepository implements DeathNoticeRepository {
     required String ownerId,
   }) async {
     _maybeFail();
-    final id = 'ilan-${notices.length}';
+    final id = 'duyuru-${notices.length}';
     notices.add(
       DeathNotice(
         id: id,

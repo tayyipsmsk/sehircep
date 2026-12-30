@@ -120,6 +120,22 @@ void main() {
     expect(store.activities, isEmpty);
   });
 
+  test(
+    'Vatandaşın iptal ettiği bildirim personel listelerinden kalkar',
+    () async {
+      final id = await sendReport();
+      expect(store.ticketById(id), isNotNull);
+      await FakeBackend.reports.apply(
+        ReportTransition.cancel(reportId: id, actorId: 'u-citizen'),
+      );
+      expect(store.ticketById(id), isNull);
+      expect(await store.assign(id, 'Elektrik ve Aydınlatma'), isNotNull);
+      expect(FakeBackend.reports.byId(id).status, OperationStatus.cancelled);
+      final recent = store.recentActivities(store.tickets, limit: 100);
+      expect(recent.map((activity) => activity.ticketId), isNot(contains(id)));
+    },
+  );
+
   test('Okuma hatası bildirilir, tekrar denenince talepler gelir', () async {
     FakeBackend.reports.streamFailure = const AppFailure('İnternet yok.');
     store.connect(account('u-admin'));

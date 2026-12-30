@@ -22,12 +22,12 @@ enum _DayFilter {
   final String label;
 }
 
-/// Yakınlarının yayımladığı vefat ilanları: bugünkü ve yaklaşan törenler,
+/// Yakınlarının yayımladığı cenaze duyuruları: bugünkü ve yaklaşan törenler,
 /// programı beklenenler ve son bir hafta. Giriş yapmadan görülebilir.
 class DeathNoticesScreen extends StatefulWidget {
   const DeathNoticesScreen({super.key, this.manage = false});
 
-  /// Sistem Yöneticisinin görünümü: son bir yılın ilanları listelenir ve
+  /// Sistem Yöneticisinin görünümü: son bir yılın duyuruları listelenir ve
   /// yanlış ya da uygunsuz olan kaldırılır.
   final bool manage;
 
@@ -40,7 +40,7 @@ class _DeathNoticesScreenState extends State<DeathNoticesScreen> {
   _DayFilter _filter = _DayFilter.all;
   String _query = '';
 
-  /// Kaldırılmakta olan ilanın kimliği.
+  /// Kaldırılmakta olan duyurunun kimliği.
   String? _removing;
 
   @override
@@ -68,7 +68,7 @@ class _DeathNoticesScreenState extends State<DeathNoticesScreen> {
     final confirmed = await confirmNoticeRemoval(context, notice);
     if (!mounted || !confirmed) return;
     setState(() => _removing = notice.id);
-    var message = 'Vefat ilanı kaldırıldı.';
+    var message = 'Cenaze duyurusu kaldırıldı.';
     try {
       await DeathNoticeRepository.instance.remove(notice.id);
     } on AppFailure catch (failure) {
@@ -80,7 +80,7 @@ class _DeathNoticesScreenState extends State<DeathNoticesScreen> {
     if (mounted) setState(() => _removing = null);
   }
 
-  /// Önce bugünkü ve yaklaşan törenler, sonra programı beklenen ilanlar, en
+  /// Önce bugünkü ve yaklaşan törenler, sonra programı beklenen duyurular, en
   /// sonda geçmiştekiler (yakından uzağa).
   List<DeathNotice> _visible(List<DeathNotice> all, DateTime now) {
     final today = DateTime(now.year, now.month, now.day);
@@ -174,11 +174,11 @@ class _DeathNoticesScreenState extends State<DeathNoticesScreen> {
                     Expanded(
                       child: Text(
                         widget.manage
-                            ? 'Kaldırılan ilan geri getirilemez; varsa mezar '
-                                  'yeri kaydı da silinir. İlanı yayımlayana '
+                            ? 'Kaldırılan duyuru geri getirilemez; varsa mezar '
+                                  'yeri kaydı da silinir. Duyuruyu yayımlayana '
                                   'bildirim gitmez.'
-                            : 'İlanları vefat edenlerin yakınları yayımlar; '
-                                  'program değişirse ilan da yenilenir.',
+                            : 'Duyuruları vefat edenlerin yakınları yayımlar; '
+                                  'program değişirse duyuru da yenilenir.',
                         style: const TextStyle(
                           color: AppBrand.muted,
                           fontSize: 12,
@@ -202,7 +202,7 @@ class _DeathNoticesScreenState extends State<DeathNoticesScreen> {
         if (_notices.error case final message?)
           ErrorRetryView(message: message, onRetry: _notices.retry)
         else
-          const LoadingView(message: 'İlanlar yükleniyor…'),
+          const LoadingView(message: 'Duyurular yükleniyor…'),
       ];
     }
     final now = DateTime.now();
@@ -213,16 +213,17 @@ class _DeathNoticesScreenState extends State<DeathNoticesScreen> {
       if (all.isEmpty)
         EmptyStateView(
           icon: Icons.feed_outlined,
-          title: 'Yayında vefat ilanı yok',
+          title: 'Yayında cenaze duyurusu yok',
           message: widget.manage
-              ? 'Son bir yıla ve önümüzdeki günlere ait ilan bulunmuyor.'
-              : 'Son bir haftaya ve önümüzdeki günlere ait ilan bulunmuyor.',
+              ? 'Son bir yıla ve önümüzdeki günlere ait duyuru bulunmuyor.'
+              : 'Son bir haftaya ve önümüzdeki günlere ait duyuru bulunmuyor.',
         )
       else if (visible.isEmpty)
         const EmptyStateView(
           icon: Icons.feed_outlined,
-          title: 'İlan bulunamadı',
-          message: 'Seçtiğiniz tarihte veya aramanıza uygun vefat ilanı yok.',
+          title: 'Duyuru bulunamadı',
+          message:
+              'Seçtiğiniz tarihte veya aramanıza uygun cenaze duyurusu yok.',
         )
       else
         for (final notice in visible)

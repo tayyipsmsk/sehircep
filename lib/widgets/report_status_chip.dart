@@ -10,6 +10,7 @@ Color reportStatusColor(String status) => switch (status) {
   'Saha ekibine atandı' ||
   'Program Bekleniyor' => const Color(0xFFB07A00),
   'Açık' => const Color(0xFFC44843),
+  'İptal Edildi' => AppBrand.muted,
   _ => AppBrand.primary,
 };
 

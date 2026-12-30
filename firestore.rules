@@ -284,6 +284,15 @@ service cloud.firestore {
           && logged('returned');
       }
 
+      // Bildirimi yapan vatandaş, ekip atanana kadar vazgeçebilir. Kayıt
+      // silinmez, iptal edilmiş olarak kalır.
+      function validCancellation() {
+        return moves(['received'], 'cancelled', [])
+          && resource.data.ownerId == request.auth.uid
+          && can('createRequests')
+          && logged('cancelled');
+      }
+
       // Destek ve beğeni sayacı, yalnızca kişinin kendi tepki belgesi aynı
       // işlemde eklenince bir artar, silinince bir azalır.
       function counts(kind, field) {
@@ -316,7 +325,9 @@ service cloud.firestore {
         && validNewReport()
         && logged('received');
       allow update: if request.resource.data.lastActivityId != resource.data.lastActivityId
-        ? staffSees(resource.data.departmentId) && validStep()
+        ? (request.resource.data.status == 'cancelled'
+          ? validCancellation()
+          : staffSees(resource.data.departmentId) && validStep())
         : can('supportReports') && validReaction();
       allow delete: if false;
     }
@@ -360,8 +371,8 @@ service cloud.firestore {
       allow delete: if false;
     }
 
-    // Vefat bildirimleri: bildirim gönderildiği anda herkese açık vefat
-    // ilanıdır; bu yüzden belgede bildirenin adı ya da telefonu bulunmaz (alan
+    // Vefat bildirimleri: bildirim gönderildiği anda herkese açık cenaze
+    // duyurusudur; bu yüzden belgede bildirenin adı ya da telefonu bulunmaz (alan
     // listesi bunu da garanti eder). Programı ve mezar yerini yalnızca
     // bildiren vatandaş ekler; onay adımı yoktur.
     match /death_notices/{noticeId} {
@@ -387,7 +398,7 @@ service cloud.firestore {
           && data.cemeteryLocation == cemetery.location;
       }
 
-      // Program henüz belli değilse alanlar boş kalır; ilan, bildirildiği
+      // Program henüz belli değilse alanlar boş kalır; duyuru, bildirildiği
       // günle listelenir.
       function noPlan(data) {
         return data.ceremonyAt == null
@@ -446,7 +457,7 @@ service cloud.firestore {
       allow create: if can('createRequests') && validNewNotice();
       allow update: if owns()
         && (request.resource.data.graveLocation == null ? savesPlan() : savesGrave());
-      // İlanı bildiren vatandaş, yanlış ya da uygunsuz ilanı Sistem Yöneticisi
+      // Duyuruyu bildiren vatandaş, yanlış ya da uygunsuz duyuruyu Sistem Yöneticisi
       // kaldırır; mezar kaydı da aynı işlemde silinir.
       allow delete: if (owns() || isActiveAdmin()) && !existsAfter(gravePath());
     }
@@ -458,9 +469,9 @@ service cloud.firestore {
     }
 
     // Mezar kayıtlarını herkes arar; tamamı tek sorguda indirilemez. Kaydı
-    // yalnızca vefatı bildiren kişi, ilanıyla aynı işlemde ve oradaki
-    // bilgilerle yazar; ilan kaldırılınca kayıt da silinir. Belediyenin hazır
-    // kayıtlarının ilanı olmadığından uygulamadan değiştirilemezler.
+    // yalnızca vefatı bildiren kişi, duyurusuyla aynı işlemde ve oradaki
+    // bilgilerle yazar; duyuru kaldırılınca kayıt da silinir. Belediyenin hazır
+    // kayıtlarının duyurusu olmadığından uygulamadan değiştirilemezler.
     match /graves/{graveId} {
       function noticePath() {
         return /databases/$(database)/documents/death_notices/$(graveId);
@@ -487,7 +498,7 @@ service cloud.firestore {
       allow get: if true;
       allow list: if request.query.limit <= 50;
       allow create, update: if can('createRequests') && mirrorsNotice();
-      // Yalnızca ilanıyla birlikte silinir; şehrin hazır kayıtları silinemez.
+      // Yalnızca duyurusuyla birlikte silinir; şehrin hazır kayıtları silinemez.
       allow delete: if exists(noticePath())
         && !existsAfter(noticePath())
         && (isActiveAdmin()
@@ -631,13 +642,13 @@ service cloud.firestore {
       }
 
       // Açık bildirim desteklenir, çözülen bildirim beğenilir; kişi kendi
-      // açık bildirimini destekleyemez.
+      // açık bildirimini, kimse iptal edilen bildirimi destekleyemez.
       function reactionAllowed(data) {
         let report = get(/databases/$(database)/documents/reports/$(data.reportId)).data;
         return data.kind == 'like'
           ? report.status == 'completed'
           : data.kind == 'support'
-            && report.status != 'completed'
+            && !(report.status in ['completed', 'cancelled'])
             && report.ownerId != request.auth.uid;
       }
 
@@ -667,7 +678,7 @@ service cloud.firestore {
         && hasExactly(request.resource.data, ['ticketId', 'type', 'departmentId',
              'actorId', 'note', 'createdAt'])
         && request.resource.data.type in ['received', 'assigned', 'started',
-             'submitted', 'approved', 'returned']
+             'submitted', 'approved', 'returned', 'cancelled']
         && request.resource.data.actorId == request.auth.uid
         && request.resource.data.createdAt == request.time
         && validText(request.resource.data.note,

@@ -12,7 +12,8 @@ import 'package:sehircep/screens/staff/staff_shell.dart';
 /// Gözlemcinin paneli. Belediye genelindeki talepleri izler, hiçbir kayıtta
 /// değişiklik yapmaz: ana sayfa genel durumu, Raporlar sekmesi süreç, birim
 /// ve kategori dağılımını, Talepler sekmesi tüm kayıtları salt okunur
-/// gösterir.
+/// gösterir. Raporlar sekmesi ve ana sayfadaki sayılar
+/// [Permission.viewStatistics] yetkisine bağlıdır.
 class ObserverPanel extends StatelessWidget {
   const ObserverPanel({super.key, required this.user, required this.onLogout});
 
@@ -28,6 +29,7 @@ class ObserverPanel extends StatelessWidget {
     ]),
     builder: (context, _) {
       final tickets = OperationsStore.instance.ticketsFor(user);
+      final showStatistics = user.can(Permission.viewStatistics);
       return StaffShell(
         user: user,
         tabs: [
@@ -37,15 +39,17 @@ class ObserverPanel extends StatelessWidget {
             builder: (context, select) => _ObserverHome(
               user: user,
               tickets: tickets,
-              onAllRequests: () => select(2),
+              showStatistics: showStatistics,
+              onAllRequests: () => select(showStatistics ? 2 : 1),
             ),
           ),
-          StaffTab(
-            icon: Icons.bar_chart_rounded,
-            label: 'Raporlar',
-            builder: (context, _) =>
-                ObserverReportsView(user: user, tickets: tickets),
-          ),
+          if (showStatistics)
+            StaffTab(
+              icon: Icons.bar_chart_rounded,
+              label: 'Raporlar',
+              builder: (context, _) =>
+                  ObserverReportsView(user: user, tickets: tickets),
+            ),
           StaffTab(
             icon: Icons.format_list_bulleted_rounded,
             label: 'Talepler',
@@ -71,11 +75,13 @@ class _ObserverHome extends StatelessWidget {
   const _ObserverHome({
     required this.user,
     required this.tickets,
+    required this.showStatistics,
     required this.onAllRequests,
   });
 
   final AppUser user;
   final List<OperationTicket> tickets;
+  final bool showStatistics;
   final VoidCallback onAllRequests;
 
   int _count(OperationStatus status) =>
@@ -137,44 +143,47 @@ class _ObserverHome extends StatelessWidget {
         ),
       ),
       SizedBox(height: short ? 12 : 18),
-      StaffHighlightCard(
-        compact: short,
-        icon: Icons.insights_rounded,
-        title: tickets.isEmpty
-            ? 'Henüz talep bulunmuyor'
-            : 'Belediye genelinde ${tickets.length} talep',
-        subtitle: 'Tüm birimler · yalnızca görüntüleme',
-        tiles: [
-          StaffHighlightTile(
-            key: const ValueKey('observer-open'),
-            count: open,
-            label: 'Açık Talep',
-            onTap: () => _showRecords(context, 'Açık Talepler', onlyOpen: true),
-          ),
-          StaffHighlightTile(
-            key: const ValueKey('observer-completed'),
-            count: _count(OperationStatus.completed),
-            label: 'Tamamlanan',
-            onTap: () => _showRecords(
-              context,
-              'Tamamlanan',
-              status: OperationStatus.completed,
+      if (showStatistics) ...[
+        StaffHighlightCard(
+          compact: short,
+          icon: Icons.insights_rounded,
+          title: tickets.isEmpty
+              ? 'Henüz talep bulunmuyor'
+              : 'Belediye genelinde ${tickets.length} talep',
+          subtitle: 'Tüm birimler · yalnızca görüntüleme',
+          tiles: [
+            StaffHighlightTile(
+              key: const ValueKey('observer-open'),
+              count: open,
+              label: 'Açık Talep',
+              onTap: () =>
+                  _showRecords(context, 'Açık Talepler', onlyOpen: true),
             ),
-          ),
-        ],
-      ),
-      SizedBox(height: short ? 10 : 14),
-      StaffStatusStrip(
-        title: 'Açık talep aşamaları',
-        compact: short,
-        items: [
-          stage('received', 'Bekleyen', OperationStatus.received),
-          stage('assigned', 'Atanan', OperationStatus.assigned),
-          stage('in-progress', 'İşlemde', OperationStatus.inProgress),
-          stage('approval', 'Onayda', OperationStatus.awaitingApproval),
-        ],
-      ),
-      SizedBox(height: short ? 12 : 18),
+            StaffHighlightTile(
+              key: const ValueKey('observer-completed'),
+              count: _count(OperationStatus.completed),
+              label: 'Tamamlanan',
+              onTap: () => _showRecords(
+                context,
+                'Tamamlanan',
+                status: OperationStatus.completed,
+              ),
+            ),
+          ],
+        ),
+        SizedBox(height: short ? 10 : 14),
+        StaffStatusStrip(
+          title: 'Açık talep aşamaları',
+          compact: short,
+          items: [
+            stage('received', 'Bekleyen', OperationStatus.received),
+            stage('assigned', 'Atanan', OperationStatus.assigned),
+            stage('in-progress', 'İşlemde', OperationStatus.inProgress),
+            stage('approval', 'Onayda', OperationStatus.awaitingApproval),
+          ],
+        ),
+        SizedBox(height: short ? 12 : 18),
+      ],
       StaffSectionHeading(
         'Son İşlemler',
         action: 'Tüm Talepler',

@@ -34,10 +34,10 @@ Vatandaş ile belediye arasındaki iletişimi tek bir mobil uygulamada toplamak.
 
 | Rol | Sorumluluk |
 |---|---|
-| **Vatandaş** | Arıza bildirir, bildirimleri destekler, kayıtlarını izler, vefat ilanı yayımlar, ulaşım kartını ve profilini yönetir |
+| **Vatandaş** | Arıza bildirir, bildirimleri destekler, kayıtlarını izler, cenaze duyurusu yayımlar, ulaşım kartını ve profilini yönetir |
 | **Birim Yöneticisi** | Kendi biriminin taleplerini ekibe atar, biten işi onaylar ya da düzeltme notuyla geri gönderir |
 | **Saha Ekibi** | Ekibine atanan görevi başlatır, not ve isteğe bağlı fotoğrafla onaya gönderir |
-| **Sistem Yöneticisi** | Kullanıcı, rol, yetki ve birimleri yönetir; tüm talepleri görür, atar ve onaylar; yanlış ya da uygunsuz vefat ilanını kaldırır |
+| **Sistem Yöneticisi** | Kullanıcı, rol, yetki ve birimleri yönetir; tüm talepleri görür, atar ve onaylar; yanlış ya da uygunsuz cenaze duyurusunu kaldırır |
 | **Gözlemci** | Tüm talepleri, raporları ve istatistikleri yalnızca görüntüler |
 
 - **Misafir** bir rol değildir; giriş yapmadan herkese açık bilgileri görür.
@@ -77,4 +77,4 @@ Yetkilerin tamamı [06 – Kimlik ve Yetki](06-authentication-authorization.md) 
 | Bildirim / talep | Vatandaşın gönderdiği arıza kaydı; personel ekranlarında "talep" ya da "görev" olarak görünür |
 | Birim | Talepten sorumlu belediye müdürlüğü; saha ekibi de birimin adını taşır |
 | Durum | Ana sayfadaki halkalarda yayımlanan kısa süreli bilgi |
-| İlan | Vefat bildiriminin herkese açık hâli; Cenaze Duyuruları'nda listelenir |
+| Duyuru | Vefat bildiriminin herkese açık hâli; Cenaze Duyuruları'nda listelenir |

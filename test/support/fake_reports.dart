@@ -194,7 +194,7 @@ class FakeReportRepository implements ReportRepository {
   void seed(Report report) {
     reports.add(report);
     final steps = switch (report.status) {
-      OperationStatus.received => 1,
+      OperationStatus.received || OperationStatus.cancelled => 1,
       OperationStatus.assigned => 2,
       OperationStatus.inProgress => 3,
       OperationStatus.awaitingApproval => 4,
@@ -249,12 +249,14 @@ class FakeReportRepository implements ReportRepository {
   }
 
   @override
-  Stream<List<Report>> watchAll() =>
-      _live.watch(() => _where((_) => true), failure: () => streamFailure);
+  Stream<List<Report>> watchAll() => _live.watch(
+    () => _where((r) => !r.isCancelled),
+    failure: () => streamFailure,
+  );
 
   @override
   Stream<List<Report>> watchDepartment(String departmentId) => _live.watch(
-    () => _where((r) => r.departmentId == departmentId),
+    () => _where((r) => r.departmentId == departmentId && !r.isCancelled),
     failure: () => streamFailure,
   );
 
@@ -271,8 +273,9 @@ class FakeReportRepository implements ReportRepository {
   );
 
   @override
-  Future<List<Report>> fetchUnresolved(String categoryId) async =>
-      _where((r) => r.categoryId == categoryId && !r.isResolved);
+  Future<List<Report>> fetchUnresolved(String categoryId) async => _where(
+    (r) => r.categoryId == categoryId && !r.isResolved && !r.isCancelled,
+  );
 
   @override
   Future<String> create(ReportDraft draft, {required String ownerId}) async {

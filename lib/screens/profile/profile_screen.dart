@@ -1,5 +1,7 @@
 import 'package:flutter/material.dart';
 
+import 'package:sehircep/core/access/access_rules.dart';
+import 'package:sehircep/core/auth_gate.dart';
 import 'package:sehircep/core/navigation.dart';
 import 'package:sehircep/core/theme/app_brand.dart';
 import 'package:sehircep/models/user_role.dart';
@@ -36,8 +38,11 @@ class ProfileScreen extends StatefulWidget {
 }
 
 class _ProfileScreenState extends State<ProfileScreen> {
-  late String _name = widget.name;
+  late String _savedName = widget.name;
   final String _email = SessionStore.instance.user?.email ?? '';
+
+  /// Oturumdaki güncel ad; başka bir ekranda değiştiyse o görünür.
+  String get _name => SessionStore.instance.user?.name ?? _savedName;
 
   /// Profil bilgileri hesaba göre tutulur; oturum yoksa (testler) yerel anahtar.
   String get _userId => SessionStore.instance.user?.id ?? 'local';
@@ -60,7 +65,7 @@ class _ProfileScreenState extends State<ProfileScreen> {
       ),
     );
     if (!mounted || savedName == null) return;
-    setState(() => _name = savedName);
+    setState(() => _savedName = savedName);
   }
 
   void _open(Widget screen) {
@@ -78,7 +83,10 @@ class _ProfileScreenState extends State<ProfileScreen> {
           child: ConstrainedBox(
             constraints: const BoxConstraints(maxWidth: 600),
             child: ListenableBuilder(
-              listenable: ProfileStore.instance,
+              listenable: Listenable.merge([
+                ProfileStore.instance,
+                SessionStore.instance,
+              ]),
               builder: (context, _) {
                 final details = ProfileStore.instance.detailsOf(_userId);
                 return ListView(
@@ -464,7 +472,13 @@ class _ProfileBottomBar extends StatelessWidget {
                       shape: const CircleBorder(),
                       child: InkWell(
                         customBorder: const CircleBorder(),
-                        onTap: () => push(const InfrastructureReportScreen()),
+                        onTap: () => requireSignIn(
+                          context,
+                          reason: SignInReason.report,
+                          permission: Permission.createRequests,
+                          action: () =>
+                              push(const InfrastructureReportScreen()),
+                        ),
                         child: const SizedBox(
                           width: 52,
                           height: 52,

@@ -62,7 +62,7 @@ flowchart TD
 | 6 | Harita | Bildirim iğneleri, arama, durum süzgeci |
 | 7 | Arıza Bildir | Üç adımlı bildirim formu |
 | 8 | Konum seçme | Haritadan yer işaretleme |
-| 9 | Bildirim Detayı | Fotoğraf, konum, süreç, destekleme |
+| 9 | Bildirim Detayı | Fotoğraf, konum, süreç, destekleme, kendi bildirimini iptal |
 | 10 | İşlemlerim | Arıza ve vefat bildirimleri |
 | 11 | Bildirimler | Taleplerdeki gelişmeler |
 | 12 | Şehirdeki Gelişmeler | Konuya göre haberler |
@@ -78,11 +78,11 @@ flowchart TD
 
 | # | Ekran | İçerik |
 |---|---|---|
-| 20 | Cenaze Hizmetleri | Hizmetler, hat, kendi ilanları |
-| 21 | Vefat Bildir | İlan bilgileri ve cenaze programı |
+| 20 | Cenaze Hizmetleri | Hizmetler, hat, kendi duyuruları |
+| 21 | Vefat Bildir | Duyuru bilgileri ve cenaze programı |
 | 22 | Cenaze programı | Programı sonradan ekleme ya da değiştirme |
-| 23 | Vefat Bildirimi | İlan detayı, mezar yeri, paylaşma, kaldırma |
-| 24 | Cenaze Duyuruları | Yayındaki ilanlar |
+| 23 | Vefat Bildirimi | Duyuru detayı, mezar yeri, paylaşma, kaldırma |
+| 24 | Cenaze Duyuruları | Yayındaki duyurular |
 | 25 | Mezar Yeri Bul | Adla arama, harita, yol tarifi |
 
 **Ulaşım** – `lib/screens/transport/`
@@ -155,6 +155,7 @@ Kaydetme sırasında düğme kapanır; sonuç kısa bir mesajla bildirilir.
 | Açık | `#C44843` |
 | İnceleniyor | `#B07A00` |
 | Çözüldü | `#398B61` |
+| İptal Edildi | `#647779` |
 
 | Rol | Renk |
 |---|---|

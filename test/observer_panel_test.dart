@@ -247,6 +247,58 @@ void main() {
     expect(loggedOut, hasLength(1));
   });
 
+  testWidgets('İstatistik yetkisi kapalıysa Raporlar ve özet sayılar çıkmaz', (
+    tester,
+  ) async {
+    AccessControl.instance.setPermission(
+      UserRole.observer,
+      Permission.viewStatistics,
+      false,
+    );
+    await launch(tester);
+    expect(find.text('Raporlar'), findsNothing);
+    expect(find.byKey(const ValueKey('observer-open')), findsNothing);
+    expect(find.byKey(const ValueKey('observer-stage-received')), findsNothing);
+    // Talepleri görme yetkisi sürdüğü için kayıtlar ve son işlemler kalır.
+    expect(find.byKey(const ValueKey('observer-activity-0')), findsOneWidget);
+    await tester.tap(find.text('Tüm Talepler'));
+    await tester.pumpAndSettle();
+    expect(find.text('Talep, kategori, adres veya ekip ara'), findsOneWidget);
+    expect(find.text('${total()} talep'), findsOneWidget);
+    await tester.tap(find.byTooltip('Hesabım'));
+    await tester.pumpAndSettle();
+    expect(find.text('Tüm talepleri görüntüleme'), findsOneWidget);
+    expect(
+      find.text('Operasyon özeti ve istatistikleri görüntüleme'),
+      findsNothing,
+    );
+  });
+
+  testWidgets('Yetki panel açıkken değişirse açık sekme korunur', (
+    tester,
+  ) async {
+    void setStatistics(bool enabled) => AccessControl.instance.setPermission(
+      UserRole.observer,
+      Permission.viewStatistics,
+      enabled,
+    );
+    await launch(tester);
+    await openTab(tester, 'Hesabım');
+    setStatistics(false);
+    await tester.pumpAndSettle();
+    expect(tester.takeException(), isNull);
+    expect(find.text('Yetkilerim'), findsOneWidget);
+    setStatistics(true);
+    await tester.pumpAndSettle();
+    expect(find.text('Yetkilerim'), findsOneWidget);
+    // Açık olan sekme kalkarsa ana sayfaya dönülür.
+    await openTab(tester, 'Raporlar');
+    setStatistics(false);
+    await tester.pumpAndSettle();
+    expect(tester.takeException(), isNull);
+    expect(find.textContaining(', Selin'), findsOneWidget);
+  });
+
   testWidgets('Panel ve raporlar küçük ekranda ve büyük yazıda taşmaz', (
     tester,
   ) async {

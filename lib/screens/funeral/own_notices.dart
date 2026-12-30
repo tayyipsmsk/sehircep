@@ -11,8 +11,8 @@ import 'package:sehircep/widgets/app_surfaces.dart';
 import 'package:sehircep/widgets/report_status_chip.dart';
 import 'package:sehircep/widgets/state_views.dart';
 
-/// Vatandaşın kendi vefat ilanları. Cenaze Hizmetleri ekranının sonunda durur;
-/// programı ve mezar yerini eklemek için ilan buradan açılır.
+/// Vatandaşın kendi cenaze duyuruları. Cenaze Hizmetleri ekranının sonunda durur;
+/// programı ve mezar yerini eklemek için duyuru buradan açılır.
 class OwnNotices extends StatefulWidget {
   const OwnNotices({
     super.key,
@@ -22,7 +22,7 @@ class OwnNotices extends StatefulWidget {
 
   final String ownerId;
 
-  /// Henüz ilanı olmayan vatandaşa gösterilen bölüm.
+  /// Henüz duyurusu olmayan vatandaşa gösterilen bölüm.
   final Widget placeholder;
 
   @override
@@ -30,7 +30,7 @@ class OwnNotices extends StatefulWidget {
 }
 
 class _OwnNoticesState extends State<OwnNotices> {
-  /// Burada gösterilen en fazla ilan; tamamı İşlemlerim ekranındadır.
+  /// Burada gösterilen en fazla duyuru; tamamı İşlemlerim ekranındadır.
   static const _shown = 3;
 
   late final _notices = LiveData(
@@ -46,7 +46,7 @@ class _OwnNoticesState extends State<OwnNotices> {
   void _push(Widget page) =>
       Navigator.of(context).push(MaterialPageRoute<void>(builder: (_) => page));
 
-  /// İlanda sırada ne olduğu.
+  /// Duyuruda sırada ne olduğu.
   static String _nextStep(DeathNotice notice, DateTime now) {
     final plan = notice.plan;
     if (plan == null) return 'Belli olunca cenaze programını ekleyin.';

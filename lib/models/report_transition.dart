@@ -4,8 +4,9 @@ import 'package:sehircep/models/app_notification.dart';
 import 'package:sehircep/models/operation_ticket.dart';
 import 'package:sehircep/models/ticket_activity.dart';
 
-/// Personelin bir bildirimde yaptığı durum değişikliği. Bildirimin yeni
-/// durumu, işlem kaydı ve vatandaşa giden bildirim birlikte yazılır.
+/// Bir bildirimdeki durum değişikliği: personelin adımları ya da vatandaşın
+/// iptali. Yeni durum, işlem kaydı ve vatandaşa giden bildirim birlikte
+/// yazılır.
 @immutable
 class ReportTransition {
   const ReportTransition({
@@ -20,6 +21,17 @@ class ReportTransition {
     this.afterPhoto,
     this.notice,
   });
+
+  /// Vatandaşın kendi bildirimini iptali; yalnızca ekip atanana kadar yapılır.
+  const ReportTransition.cancel({required this.reportId, required this.actorId})
+    : from = const {OperationStatus.received},
+      to = OperationStatus.cancelled,
+      type = TicketActivityType.cancelled,
+      departmentId = null,
+      note = '',
+      resolutionNote = null,
+      afterPhoto = null,
+      notice = null;
 
   final String reportId;
 

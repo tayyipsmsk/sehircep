@@ -4,6 +4,7 @@ import 'package:sehircep/core/app_failure.dart';
 import 'package:sehircep/providers/profile_store.dart';
 import 'package:sehircep/providers/session_store.dart';
 import 'package:sehircep/screens/auth/login_screen.dart';
+import 'package:sehircep/screens/citizen/citizen_home.dart';
 import 'package:sehircep/screens/profile/profile_screen.dart';
 import 'package:sehircep/screens/profile/profile_support_screens.dart';
 
@@ -95,6 +96,48 @@ void main() {
     await tester.tap(find.text('Kişisel Bilgiler'));
     await tester.pumpAndSettle();
     expect(find.text('0 532 123 45 67'), findsOneWidget);
+  });
+
+  testWidgets('Değişen ad ana sayfaya ve menüye hemen yansır', (tester) async {
+    tester.view.physicalSize = const Size(390, 844);
+    tester.view.devicePixelRatio = 1;
+    addTearDown(tester.view.reset);
+    await tester.pumpWidget(const MaterialApp(home: CitizenHomeScreen()));
+    await tester.pumpAndSettle();
+    expect(find.textContaining(', Ayşe'), findsOneWidget);
+
+    await tester.tap(find.text('Profil'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Kişisel Bilgiler'));
+    await tester.pumpAndSettle();
+    await tester.enterText(
+      find.widgetWithText(TextFormField, 'Ad ve soyad'),
+      'Zehra Demir',
+    );
+    await tester.ensureVisible(find.text('Değişiklikleri Kaydet'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Değişiklikleri Kaydet'));
+    await tester.pumpAndSettle();
+
+    // Telefonun geri tuşuyla, açık duran ana sayfaya dönülür.
+    await tester.binding.handlePopRoute();
+    await tester.pumpAndSettle();
+    expect(find.textContaining(', Zehra'), findsOneWidget);
+    expect(find.textContaining('Ayşe'), findsNothing);
+    expect(find.text('Z'), findsOneWidget);
+
+    await tester.tap(find.byTooltip('Menüyü aç'));
+    await tester.pumpAndSettle();
+    expect(find.text('Zehra Demir'), findsOneWidget);
+
+    // Çıkışta ekran kapanırken misafir görünümüne dönmez.
+    await tester.tap(find.text('Çıkış Yap'));
+    await tester.pump();
+    await tester.pump(const Duration(milliseconds: 50));
+    expect(find.text('Misafir'), findsNothing);
+    expect(find.textContaining(', Zehra'), findsOneWidget);
+    await tester.pumpAndSettle();
+    expect(find.byType(LoginScreen), findsOneWidget);
   });
 
   testWidgets('Bildirim tercihleri profilden çıkınca da korunur', (

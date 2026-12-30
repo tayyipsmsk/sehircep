@@ -6,7 +6,7 @@ import 'package:sehircep/screens/funeral/funeral_plan_fields.dart';
 import 'package:sehircep/screens/funeral/funeral_widgets.dart';
 import 'package:sehircep/widgets/app_surfaces.dart';
 
-/// Yayımlanan ilana cenaze programını ekleme ya da programı değiştirme.
+/// Yayımlanan duyuruya cenaze programını ekleme ya da programı değiştirme.
 class DeathNoticePlanScreen extends StatefulWidget {
   const DeathNoticePlanScreen({super.key, required this.notice});
 
@@ -60,7 +60,7 @@ class _DeathNoticePlanScreenState extends State<DeathNoticePlanScreen> {
     }
     if (!mounted) return;
     messenger.showSnackBar(
-      const SnackBar(content: Text('Cenaze programı ilanınıza eklendi.')),
+      const SnackBar(content: Text('Cenaze programı duyurunuza eklendi.')),
     );
     Navigator.of(context).pop();
   }
@@ -92,7 +92,7 @@ class _DeathNoticePlanScreenState extends State<DeathNoticePlanScreen> {
                 ),
                 const SizedBox(height: 4),
                 const Text(
-                  'Kaydettiğinizde vefat ilanı hemen yenilenir.',
+                  'Kaydettiğinizde cenaze duyurusu hemen yenilenir.',
                   style: TextStyle(color: AppBrand.muted, height: 1.35),
                 ),
                 const SizedBox(height: 18),

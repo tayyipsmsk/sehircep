@@ -54,12 +54,29 @@ class _CitizenHomeScreenState extends State<CitizenHomeScreen> {
   );
   final _status = CityStatus();
 
+  /// Oturumdaki kişi; misafirde `null`.
+  AppUser? _user = SessionStore.instance.user;
+
   /// Telefonda beşinci halkanın bir bölümü görünür; satırın kaydırılabildiği
   /// anlaşılır.
   static const _ringWidth = 78.0;
 
   @override
+  void initState() {
+    super.initState();
+    SessionStore.instance.addListener(_showUser);
+  }
+
+  /// Profilde değişen ad, açık duran ana sayfaya da yansır. Çıkışta ekran
+  /// kapanırken misafir görünümüne dönmez.
+  void _showUser() {
+    final user = SessionStore.instance.user;
+    if (user != null) setState(() => _user = user);
+  }
+
+  @override
   void dispose() {
+    SessionStore.instance.removeListener(_showUser);
     _pageController.dispose();
     _news.dispose();
     _status.dispose();
@@ -137,6 +154,7 @@ class _CitizenHomeScreenState extends State<CitizenHomeScreen> {
   void _openInfrastructureReport() => requireSignIn(
     context,
     reason: SignInReason.report,
+    permission: Permission.createRequests,
     action: () => Navigator.of(context).push(
       MaterialPageRoute<void>(
         builder: (_) => const InfrastructureReportScreen(),
@@ -280,7 +298,7 @@ class _CitizenHomeScreenState extends State<CitizenHomeScreen> {
 
   @override
   Widget build(BuildContext context) {
-    final user = SessionStore.instance.user;
+    final user = _user;
     final now = DateTime.now();
     return Scaffold(
       backgroundColor: _background,

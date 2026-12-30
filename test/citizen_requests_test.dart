@@ -3,6 +3,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:sehircep/repositories/report_repository.dart';
 import 'package:sehircep/providers/session_store.dart';
 import 'package:sehircep/screens/citizen/infrastructure_report.dart';
+import 'package:sehircep/screens/citizen/map_report_detail.dart';
 import 'package:sehircep/screens/citizen/my_requests_screen.dart';
 import 'package:sehircep/screens/profile/profile_screen.dart';
 import 'package:sehircep/services/location_service.dart';
@@ -109,6 +110,138 @@ void main() {
     );
     await tester.pumpAndSettle();
     expect(find.text('Saha ekibine atandı'), findsOneWidget);
+  });
+
+  group('Vatandaşın kendi bildirimini iptali', () {
+    const assignment = ReportTransition(
+      reportId: 'kendi',
+      from: {OperationStatus.received},
+      to: OperationStatus.assigned,
+      type: TicketActivityType.assigned,
+      actorId: 'u-unit-fen',
+      departmentId: 'fen-isleri',
+    );
+
+    Future<void> openDetail(WidgetTester tester, String title) async {
+      tester.view.physicalSize = const Size(390, 1400);
+      tester.view.devicePixelRatio = 1;
+      addTearDown(tester.view.reset);
+      await tester.pumpWidget(const MaterialApp(home: MyRequestsScreen()));
+      await tester.pumpAndSettle();
+      await tester.tap(find.text(title));
+      await tester.pumpAndSettle();
+    }
+
+    testWidgets('ekip atanmadan önce onayla yapılır, kayıt silinmez', (
+      tester,
+    ) async {
+      FakeBackend.reports.seed(ownReport());
+      await openDetail(tester, 'Yol & Kaldırım bildirimi');
+
+      await tester.tap(find.text('Bildirimi İptal Et'));
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('Vazgeç'));
+      await tester.pumpAndSettle();
+      expect(FakeBackend.reports.byId('kendi').canCancel, isTrue);
+
+      await tester.tap(find.text('Bildirimi İptal Et'));
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('İptal Et'));
+      await tester.pumpAndSettle();
+      expect(find.text('Bildiriminiz iptal edildi.'), findsOneWidget);
+      expect(find.text('Bildirimi siz iptal ettiniz'), findsOneWidget);
+      expect(find.text('Bildirimi İptal Et'), findsNothing);
+      expect(find.text('Çözüldü'), findsNothing);
+      final log = FakeBackend.reports.activities.last;
+      expect(log.type, TicketActivityType.cancelled);
+      expect(log.actorId, 'citizen-mehmet@ornek.com');
+
+      // İşlemlerim'de iptal edilmiş olarak kalır, haritadan kalkar.
+      await tester.pageBack();
+      await tester.pumpAndSettle();
+      await tester.tap(find.widgetWithText(ChoiceChip, 'Açık'));
+      await tester.pumpAndSettle();
+      expect(find.text('Yol & Kaldırım bildirimi'), findsNothing);
+      await tester.ensureVisible(
+        find.widgetWithText(ChoiceChip, 'İptal Edildi'),
+      );
+      await tester.tap(find.widgetWithText(ChoiceChip, 'İptal Edildi'));
+      await tester.pumpAndSettle();
+      expect(find.text('Yol & Kaldırım bildirimi'), findsOneWidget);
+      final onMap = await FakeBackend.reports.watchAll().first;
+      expect(onMap.map((report) => report.id), isNot(contains('kendi')));
+      final similar = await FakeBackend.reports.fetchUnresolved('yol-kaldirim');
+      expect(similar.map((report) => report.id), isNot(contains('kendi')));
+    });
+
+    testWidgets('ekip atandıktan sonra yapılamaz', (tester) async {
+      FakeBackend.reports.seed(ownReport());
+      await openDetail(tester, 'Yol & Kaldırım bildirimi');
+      expect(find.text('Bildirimi İptal Et'), findsOneWidget);
+      await FakeBackend.reports.apply(assignment);
+      await tester.pumpAndSettle();
+      expect(find.text('Bildirimi İptal Et'), findsNothing);
+    });
+
+    testWidgets('onay sırasında ekip atanırsa uygulanmaz, nedeni yazılır', (
+      tester,
+    ) async {
+      FakeBackend.reports.seed(ownReport());
+      await openDetail(tester, 'Yol & Kaldırım bildirimi');
+      await tester.tap(find.text('Bildirimi İptal Et'));
+      await tester.pumpAndSettle();
+      await FakeBackend.reports.apply(assignment);
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('İptal Et'));
+      await tester.pumpAndSettle();
+      expect(
+        find.text('Bildiriminize ekip atandığı için iptal edilemedi.'),
+        findsOneWidget,
+      );
+      expect(
+        FakeBackend.reports.byId('kendi').status,
+        OperationStatus.assigned,
+      );
+    });
+
+    testWidgets('bağlantı yoksa bildirim açık kalır', (tester) async {
+      FakeBackend.reports.seed(ownReport());
+      await openDetail(tester, 'Yol & Kaldırım bildirimi');
+      FakeBackend.reports.failNext = const AppFailure('İnternet yok.');
+      await tester.tap(find.text('Bildirimi İptal Et'));
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('İptal Et'));
+      await tester.pumpAndSettle();
+      expect(find.text('İnternet yok.'), findsOneWidget);
+      expect(find.text('Bildirimi İptal Et'), findsOneWidget);
+    });
+
+    testWidgets(
+      'başkasının bildiriminde bulunmaz, iptal edilen desteklenemez',
+      (tester) async {
+        useTallPhone(tester);
+        await tester.pumpWidget(
+          const MaterialApp(
+            home: MapReportDetailScreen(reportId: 'demo-infrastructure-2'),
+          ),
+        );
+        await tester.pumpAndSettle();
+        expect(find.text('Destekle (9)'), findsOneWidget);
+        expect(
+          find.text('Bildirimi İptal Et', skipOffstage: false),
+          findsNothing,
+        );
+        await FakeBackend.reports.apply(
+          const ReportTransition.cancel(
+            reportId: 'demo-infrastructure-2',
+            actorId: 'baska-vatandas',
+          ),
+        );
+        await tester.pumpAndSettle();
+        expect(find.text('Destekle (9)'), findsNothing);
+        expect(find.text('İptal Edildi'), findsWidgets);
+      },
+    );
   });
 
   testWidgets('Bildirimler okunamazsa hata ve tekrar deneme gösterilir', (

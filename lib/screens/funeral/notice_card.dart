@@ -8,17 +8,17 @@ import 'package:sehircep/services/share_service.dart';
 import 'package:sehircep/widgets/app_surfaces.dart';
 import 'package:sehircep/widgets/city_map.dart';
 
-/// Vefat ilanlarının listelendiği ekranın adı.
+/// Cenaze duyurularının listelendiği ekranın adı.
 const noticesTitle = 'Cenaze Duyuruları';
 
-/// İlanı metin olarak paylaşır; paylaşım açılamazsa panoya kopyalar.
+/// Duyuruyu metin olarak paylaşır; paylaşım açılamazsa panoya kopyalar.
 Future<void> shareNotice(BuildContext context, DeathNoticeDraft notice) async {
   final messenger = ScaffoldMessenger.of(context);
   final box = context.findRenderObject() as RenderBox?;
   final plan = notice.plan;
   final shared = await ShareService.instance.shareText(
     [
-      'Vefat ilanı: ${notice.name}',
+      'Cenaze duyurusu: ${notice.name}',
       if (plan == null)
         'Cenaze programı henüz belli değil.'
       else ...[
@@ -27,18 +27,18 @@ Future<void> shareNotice(BuildContext context, DeathNoticeDraft notice) async {
       ],
       if (notice.condolence.isNotEmpty) 'Taziye: ${notice.condolence}',
     ].join('\n'),
-    subject: 'Vefat ilanı',
+    subject: 'Cenaze duyurusu',
     origin: box == null ? null : box.localToGlobal(Offset.zero) & box.size,
   );
   if (shared) return;
   messenger
     ..hideCurrentSnackBar()
     ..showSnackBar(
-      const SnackBar(content: Text('İlan metni panoya kopyalandı.')),
+      const SnackBar(content: Text('Duyuru metni panoya kopyalandı.')),
     );
 }
 
-/// Bildirenin ve Sistem Yöneticisinin ilanı kaldırmadan önceki onayı.
+/// Bildirenin ve Sistem Yöneticisinin duyuruyu kaldırmadan önceki onayı.
 Future<bool> confirmNoticeRemoval(
   BuildContext context,
   DeathNotice notice,
@@ -48,12 +48,12 @@ Future<bool> confirmNoticeRemoval(
     builder: (context) => AlertDialog(
       backgroundColor: AppBrand.card,
       surfaceTintColor: Colors.transparent,
-      title: const Text('İlan kaldırılsın mı?'),
+      title: const Text('Duyuru kaldırılsın mı?'),
       content: Text(
         notice.graveLocation == null
-            ? '${notice.name} için yayımlanan ilan herkesten kalkar. '
+            ? '${notice.name} için yayımlanan duyuru herkesten kalkar. '
                   'Bu işlem geri alınamaz.'
-            : '${notice.name} için yayımlanan ilan ve mezar yeri kaydı '
+            : '${notice.name} için yayımlanan duyuru ve mezar yeri kaydı '
                   'silinir. Bu işlem geri alınamaz.',
       ),
       actions: [
@@ -74,7 +74,7 @@ Future<bool> confirmNoticeRemoval(
 
 const noticeRemoveColor = Color(0xFFB3261E);
 
-/// Vefat ilanı kartı. İlan listesinde ve bildirimi göndermeden
+/// Cenaze duyurusu kartı. Duyuru listesinde ve bildirimi göndermeden
 /// önceki önizlemede aynı görünür.
 class NoticeCard extends StatelessWidget {
   const NoticeCard(
@@ -94,11 +94,11 @@ class NoticeCard extends StatelessWidget {
   final bool preview;
 
   /// Sistem Yöneticisinin listesinde yol tarifi ve paylaşma yerine
-  /// "İlanı Kaldır" düğmesi bulunur; [onRemove] boşken düğme kapalıdır.
+  /// "Duyuruyu Kaldır" düğmesi bulunur; [onRemove] boşken düğme kapalıdır.
   final bool manage;
   final VoidCallback? onRemove;
 
-  /// Verilirse ilan bu kişinindir; programı ve mezar yerini eklemek için
+  /// Verilirse duyuru bu kişinindir; programı ve mezar yerini eklemek için
   /// "Güncelle" düğmesi bulunur.
   final VoidCallback? onUpdate;
 
@@ -159,7 +159,7 @@ class NoticeCard extends StatelessWidget {
           const Divider(height: 24, color: AppBrand.cardBorder),
           if (plan == null)
             const Text(
-              'Cenaze programı henüz belli değil. Belli olunca bu ilanda '
+              'Cenaze programı henüz belli değil. Belli olunca bu duyuruda '
               'yazacak.',
               style: TextStyle(color: AppBrand.ink, height: 1.4),
             )
@@ -193,7 +193,7 @@ class NoticeCard extends StatelessWidget {
               width: double.infinity,
               child: FuneralOutlinedButton(
                 icon: Icons.delete_outline_rounded,
-                label: 'İlanı Kaldır',
+                label: 'Duyuruyu Kaldır',
                 color: noticeRemoveColor,
                 onPressed: onRemove,
               ),

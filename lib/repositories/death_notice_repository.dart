@@ -9,13 +9,13 @@ export 'package:sehircep/core/app_failure.dart';
 export 'package:sehircep/models/death_notice.dart';
 
 /// Vefat bildirimleri (`death_notices`) ve onlardan kaydedilen mezar yerleri
-/// (`graves`). Bildirim, gönderildiği anda herkese açık vefat ilanıdır;
+/// (`graves`). Bildirim, gönderildiği anda herkese açık cenaze duyurusudur;
 /// programını ve mezar yerini yalnızca bildiren vatandaş ekler. Yanlış ya da
-/// uygunsuz ilanı Sistem Yöneticisi de kaldırabilir.
+/// uygunsuz duyuruyu Sistem Yöneticisi de kaldırabilir.
 abstract class DeathNoticeRepository {
   static DeathNoticeRepository instance = FirestoreDeathNoticeRepository();
 
-  /// [since] sonrasındaki ilanlar: töreni, programı belli değilse
+  /// [since] sonrasındaki duyurular: töreni, programı belli değilse
   /// bildirildiği gün sayılır.
   Stream<List<DeathNotice>> watchRecent({required DateTime since});
 
@@ -25,10 +25,10 @@ abstract class DeathNoticeRepository {
   /// Tek bildirim; kaldırılmışsa `null`.
   Stream<DeathNotice?> watchOne(String id);
 
-  /// Bildirimi ilan olarak yayımlar ve kimliğini döner.
+  /// Bildirimi duyuru olarak yayımlar ve kimliğini döner.
   Future<String> create(DeathNoticeDraft draft, {required String ownerId});
 
-  /// Cenaze programını ekler ya da değiştirir; ilan da yenilenir. Mezar yeri
+  /// Cenaze programını ekler ya da değiştirir; duyuru da yenilenir. Mezar yeri
   /// kaydedildikten sonra yapılamaz.
   Future<void> savePlan(
     String id,
@@ -40,7 +40,7 @@ abstract class DeathNoticeRepository {
   /// Bul" ekranında adla aranabilir.
   Future<void> saveGrave(String id, LatLng location);
 
-  /// İlanı ve varsa mezar kaydını kaldırır.
+  /// Duyuruyu ve varsa mezar kaydını kaldırır.
   Future<void> remove(String id);
 }
 
@@ -171,7 +171,7 @@ class FirestoreDeathNoticeRepository implements DeathNoticeRepository {
     return null;
   });
 
-  /// `listedAt`, ilanın listelendiği tarihtir: tören saati, program belli
+  /// `listedAt`, duyurunun listelendiği tarihtir: tören saati, program belli
   /// değilse [createdAt]. Mezarlığın adı ve yeri de yazılır; okurken ayrıca
   /// sorgu gerekmez.
   static Map<String, Object?> _planFields(

@@ -11,7 +11,8 @@ import 'package:sehircep/screens/staff/staff_shell.dart';
 /// Birim Yöneticisinin paneli. Ana sayfa, biriminde ondan iş bekleyen
 /// vatandaş taleplerini (ekip ataması ve tamamlanma onayı) öne çıkarır;
 /// Talepler sekmesi birimin tüm kayıtlarını, Hesabım sekmesi yetkilerini
-/// gösterir.
+/// gösterir. Birim durumu sayıları [Permission.viewStatistics] yetkisine
+/// bağlıdır.
 class UnitManagerPanel extends StatelessWidget {
   const UnitManagerPanel({
     super.key,
@@ -163,44 +164,47 @@ class _UnitHome extends StatelessWidget {
           ),
         ],
       ),
-      SizedBox(height: short ? 10 : 14),
-      StaffStatusStrip(
-        title: 'Birim durumu',
-        compact: short,
-        items: [
-          StaffStatusItem(
-            key: const ValueKey('unit-open'),
-            label: 'Açık talep',
-            value: tickets
-                .where((t) => t.status != OperationStatus.completed)
-                .length,
-            color: AppBrand.primaryDark,
-            onTap: () => _showRecords(context, 'Açık Talepler', onlyOpen: true),
-          ),
-          StaffStatusItem(
-            key: const ValueKey('unit-in-progress'),
-            label: 'İşlemde',
-            value: _count(OperationStatus.inProgress),
-            color: operationStatusColor(OperationStatus.inProgress),
-            onTap: () => _showRecords(
-              context,
-              'İşlemde',
-              status: OperationStatus.inProgress,
+      if (user.can(Permission.viewStatistics)) ...[
+        SizedBox(height: short ? 10 : 14),
+        StaffStatusStrip(
+          title: 'Birim durumu',
+          compact: short,
+          items: [
+            StaffStatusItem(
+              key: const ValueKey('unit-open'),
+              label: 'Açık talep',
+              value: tickets
+                  .where((t) => t.status != OperationStatus.completed)
+                  .length,
+              color: AppBrand.primaryDark,
+              onTap: () =>
+                  _showRecords(context, 'Açık Talepler', onlyOpen: true),
             ),
-          ),
-          StaffStatusItem(
-            key: const ValueKey('unit-completed'),
-            label: 'Tamamlanan',
-            value: _count(OperationStatus.completed),
-            color: operationStatusColor(OperationStatus.completed),
-            onTap: () => _showRecords(
-              context,
-              'Tamamlanan',
-              status: OperationStatus.completed,
+            StaffStatusItem(
+              key: const ValueKey('unit-in-progress'),
+              label: 'İşlemde',
+              value: _count(OperationStatus.inProgress),
+              color: operationStatusColor(OperationStatus.inProgress),
+              onTap: () => _showRecords(
+                context,
+                'İşlemde',
+                status: OperationStatus.inProgress,
+              ),
             ),
-          ),
-        ],
-      ),
+            StaffStatusItem(
+              key: const ValueKey('unit-completed'),
+              label: 'Tamamlanan',
+              value: _count(OperationStatus.completed),
+              color: operationStatusColor(OperationStatus.completed),
+              onTap: () => _showRecords(
+                context,
+                'Tamamlanan',
+                status: OperationStatus.completed,
+              ),
+            ),
+          ],
+        ),
+      ],
       SizedBox(height: short ? 12 : 18),
       StaffSectionHeading(
         'Son İşlemler',

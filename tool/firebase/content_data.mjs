@@ -129,7 +129,7 @@ export const helpArticles = [
   {
     id: 'talep-takibi',
     question: 'Talebimin durumunu nasıl takip ederim?',
-    answer: 'Alt menüden İşlemlerim ekranını açın. Arıza ve vefat bildirimleriniz ayrı sekmelerde, güncel durumlarıyla listelenir.',
+    answer: 'Alt menüden İşlemlerim ekranını açın. Arıza ve vefat bildirimleriniz ayrı sekmelerde, güncel durumlarıyla listelenir. Ekip görevlendirilene kadar arıza bildiriminizi ayrıntısından iptal edebilirsiniz.',
   },
   {
     id: 'girissiz-kullanim',
@@ -139,12 +139,12 @@ export const helpArticles = [
   {
     id: 'vefat-bildirimi',
     question: 'Bir vefatı nasıl bildiririm?',
-    answer: 'Menüden Cenaze Hizmetleri bölümünü açıp Vefat Bildir adımlarını izleyin; ilan hemen yayımlanır. Nakil aracı, taziye çadırı, masa ve sandalye için Cenaze Hizmetleri Hattı’nı arayın.',
+    answer: 'Menüden Cenaze Hizmetleri bölümünü açıp Vefat Bildir adımlarını izleyin; duyuru hemen yayımlanır. Nakil aracı, taziye çadırı, masa ve sandalye için Cenaze Hizmetleri Hattı’nı arayın.',
   },
   {
     id: 'program-ve-mezar-yeri',
     question: 'Cenaze programını ve mezar yerini nasıl eklerim?',
-    answer: 'Cenaze Hizmetleri ekranının sonundaki Bildirdiğim Vefatlar bölümünden ilanınızı açın; İşlemlerim ekranında da bulunur. Program belli olunca Programı Ekle düğmesiyle ekleyin; cenaze gününden itibaren Mezar Yerini Kaydet düğmesiyle mezarı haritada işaretleyin.',
+    answer: 'Cenaze Hizmetleri ekranının sonundaki Bildirdiğim Vefatlar bölümünden duyurunuzu açın; İşlemlerim ekranında da bulunur. Program belli olunca Programı Ekle düğmesiyle ekleyin; cenaze gününden itibaren Mezar Yerini Kaydet düğmesiyle mezarı haritada işaretleyin.',
   },
   {
     id: 'ulasim-karti',

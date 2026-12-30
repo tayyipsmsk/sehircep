@@ -29,6 +29,9 @@ class AdminPanel extends StatelessWidget {
       OrganizationStore.instance,
     ]),
     builder: (context, _) {
+      // Yönetici kendi adını değiştirirse panel yeni adı gösterir.
+      final user =
+          OrganizationStore.instance.userById(this.user.id) ?? this.user;
       final tickets = OperationsStore.instance.ticketsFor(user);
       final waiting = tickets
           .where((t) => t.status == OperationStatus.received)
