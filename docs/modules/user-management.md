@@ -4,7 +4,7 @@
 |---|---|
 | **Gereksinimler** | FR-10.1, FR-10.2, FR-10.4, BR-10, BR-11 |
 | **Roller** | Sistem Yöneticisi |
-| **Promptlar** | [18 – Kullanıcı, Rol ve Birim Yönetimi](../prompts/18-user-role-management.md) |
+| **Promptlar** | [18 – Kullanıcı, Rol ve Birim Yönetimi](../prompts/modules/18-user-role-management.md) |
 
 ## 1. Amaç ve Kapsam
 
@@ -103,6 +103,6 @@ Modülü üreten promptlar ve dosyalar:
 
 | Prompt | Dosyalar |
 |---|---|
-| [P-18.1](../prompts/18-user-role-management.md) Yönetici paneli ve ortak bileşenler | `admin_panel.dart`, `admin_widgets.dart` |
-| [P-18.2](../prompts/18-user-role-management.md) Yönetim sekmesi ve kullanıcılar | `admin_management_view.dart`, `user_management_screen.dart` |
-| [P-18.4](../prompts/18-user-role-management.md) Birimler ve ekipler | `department_management_screen.dart` |
+| [P-18.1](../prompts/modules/18-user-role-management.md) Yönetici paneli ve ortak bileşenler | `admin_panel.dart`, `admin_widgets.dart` |
+| [P-18.2](../prompts/modules/18-user-role-management.md) Yönetim sekmesi ve kullanıcılar | `admin_management_view.dart`, `user_management_screen.dart` |
+| [P-18.4](../prompts/modules/18-user-role-management.md) Birimler ve ekipler | `department_management_screen.dart` |

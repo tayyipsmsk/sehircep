@@ -23,17 +23,17 @@ Proje **Prompt Driven Development (PDD)** yöntemiyle geliştirilmiştir: her ö
 
 | Özellik | Kapsam | Prompt |
 |---|---|---|
-| **Arıza bildirimi** | Fotoğraf, konum ve kategoriyle üç adımda bildirim; 150 metre içindeki benzer bildirim için uyarı ve destekleme önerisi | [09](docs/prompts/09-infrastructure-report.md) |
-| **Harita ve takip** | Şehirdeki bildirimlerin haritası, destekleme ve bildirimin adım adım izlenmesi | [10](docs/prompts/10-map-and-tracking.md) |
-| **Talep yönetimi** | Ekibe atama, saha çalışması, onay ve geri gönderme; her adım değiştirilemeyen işlem geçmişine yazılır | [11](docs/prompts/11-ticket-management.md), [12](docs/prompts/12-field-tasks.md) |
-| **Bildirimler** | Talepteki gelişmeler için uygulama içi bildirim | [13](docs/prompts/13-notifications.md) |
-| **Cenaze hizmetleri** | Vefat bildirimi, cenaze programı, Cenaze Duyuruları ve mezar yeri sorgulama | [14](docs/prompts/14-funeral-services.md) |
-| **Ulaşım** | Hatlar, duraklar, sefer saatlerinden hesaplanan varış süreleri ve otobüs konumları, ulaşım kartı | [15](docs/prompts/15-transportation.md) |
-| **Eczaneler** | Gündüz açık olanlar ve nöbetçiler; arama, uzaklığa göre sıralama ve yol tarifi | [16](docs/prompts/16-pharmacies.md) |
-| **Şehir bilgileri** | Kesinti ve yol çalışması durumları, acil toplanma alanları, haberler, Kent Rehberi, görülecek yerler ve tesisler | [07](docs/prompts/07-city-information.md) |
-| **Ana sayfa** | Hava durumu, döviz ve değerli madenler, durumlar ve haberler tek ekranda | [08](docs/prompts/08-citizen-home.md) |
-| **Hesap ve profil** | Kayıt, giriş, misafir kullanımı, profil fotoğrafı ve bildirim tercihleri | [06](docs/prompts/06-authentication.md), [17](docs/prompts/17-profile-settings.md) |
-| **Yönetim ve raporlar** | Kullanıcı, rol, yetki ve birim yönetimi; birim ve kategori dağılımları | [18](docs/prompts/18-user-role-management.md), [19](docs/prompts/19-reporting.md) |
+| **Arıza bildirimi** | Fotoğraf, konum ve kategoriyle üç adımda bildirim; 150 metre içindeki benzer bildirim için uyarı ve destekleme önerisi | [09](docs/prompts/modules/09-infrastructure-report.md) |
+| **Harita ve takip** | Şehirdeki bildirimlerin haritası, destekleme ve bildirimin adım adım izlenmesi | [10](docs/prompts/modules/10-map-and-tracking.md) |
+| **Talep yönetimi** | Ekibe atama, saha çalışması, onay ve geri gönderme; her adım değiştirilemeyen işlem geçmişine yazılır | [11](docs/prompts/modules/11-ticket-management.md), [12](docs/prompts/modules/12-field-tasks.md) |
+| **Bildirimler** | Talepteki gelişmeler için uygulama içi bildirim | [13](docs/prompts/modules/13-notifications.md) |
+| **Cenaze hizmetleri** | Vefat bildirimi, cenaze programı, Cenaze Duyuruları ve mezar yeri sorgulama | [14](docs/prompts/modules/14-funeral-services.md) |
+| **Ulaşım** | Hatlar, duraklar, sefer saatlerinden hesaplanan varış süreleri ve otobüs konumları, ulaşım kartı | [15](docs/prompts/modules/15-transportation.md) |
+| **Eczaneler** | Gündüz açık olanlar ve nöbetçiler; arama, uzaklığa göre sıralama ve yol tarifi | [16](docs/prompts/modules/16-pharmacies.md) |
+| **Şehir bilgileri** | Kesinti ve yol çalışması durumları, acil toplanma alanları, haberler, Kent Rehberi, görülecek yerler ve tesisler | [07](docs/prompts/modules/07-city-information.md) |
+| **Ana sayfa** | Hava durumu, döviz ve değerli madenler, durumlar ve haberler tek ekranda | [08](docs/prompts/modules/08-citizen-home.md) |
+| **Hesap ve profil** | Kayıt, giriş, misafir kullanımı, profil fotoğrafı ve bildirim tercihleri | [06](docs/prompts/security/06-authentication.md), [17](docs/prompts/modules/17-profile-settings.md) |
+| **Yönetim ve raporlar** | Kullanıcı, rol, yetki ve birim yönetimi; birim ve kategori dağılımları | [18](docs/prompts/modules/18-user-role-management.md), [19](docs/prompts/modules/19-reporting.md) |
 
 Ulaşım kartına yükleme deneme amaçlıdır; gerçek ödeme alınmaz.
 
@@ -77,7 +77,9 @@ flowchart LR
 
 ```
 sehircep/
-├── docs/                   # Gereksinim, tasarım, modül ve prompt belgeleri
+├── docs/                   # Gereksinim, mimari ve tasarım belgeleri
+│   ├── modules/            # Modül belgeleri
+│   └── prompts/            # Promptlar: setup, security, modules, screens, rules
 ├── lib/
 │   ├── core/               # Tema, erişim kuralları ve ortak yardımcılar
 │   ├── models/             # Veri modelleri

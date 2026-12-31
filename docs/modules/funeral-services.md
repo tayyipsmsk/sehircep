@@ -4,7 +4,7 @@
 |---|---|
 | **Gereksinimler** | FR-6.1 – FR-6.7, BR-5, BR-6 |
 | **Roller** | Vatandaş, misafir (görüntüleme), Sistem Yöneticisi (kaldırma) |
-| **Promptlar** | [14 – Cenaze Hizmetleri](../prompts/14-funeral-services.md) |
+| **Promptlar** | [14 – Cenaze Hizmetleri](../prompts/modules/14-funeral-services.md) |
 
 ## 1. Amaç ve Kapsam
 
@@ -109,8 +109,8 @@ Modülü üreten promptlar ve dosyalar:
 
 | Prompt | Dosyalar |
 |---|---|
-| [P-14.1](../prompts/14-funeral-services.md) Depolar | `cemetery_repository.dart`, `death_notice_repository.dart` |
-| [P-14.2](../prompts/14-funeral-services.md) Cenaze Hizmetleri ekranı ve ortak bileşenler | `funeral_services.dart`, `funeral_widgets.dart` |
-| [P-14.3](../prompts/14-funeral-services.md) Vefat Bildir ve program | `death_notice_form.dart`, `funeral_plan_fields.dart`, `death_notice_plan.dart` |
-| [P-14.4](../prompts/14-funeral-services.md) Cenaze Duyuruları ve duyuru ayrıntısı | `death_notices_screen.dart`, `death_notice_detail.dart`, `notice_card.dart`, `own_notices.dart` |
-| [P-14.5](../prompts/14-funeral-services.md) Mezar Yeri Bul | `grave_search_screen.dart` |
+| [P-14.1](../prompts/modules/14-funeral-services.md) Depolar | `cemetery_repository.dart`, `death_notice_repository.dart` |
+| [P-14.2](../prompts/modules/14-funeral-services.md) Cenaze Hizmetleri ekranı ve ortak bileşenler | `funeral_services.dart`, `funeral_widgets.dart` |
+| [P-14.3](../prompts/modules/14-funeral-services.md) Vefat Bildir ve program | `death_notice_form.dart`, `funeral_plan_fields.dart`, `death_notice_plan.dart` |
+| [P-14.4](../prompts/modules/14-funeral-services.md) Cenaze Duyuruları ve duyuru ayrıntısı | `death_notices_screen.dart`, `death_notice_detail.dart`, `notice_card.dart`, `own_notices.dart` |
+| [P-14.5](../prompts/modules/14-funeral-services.md) Mezar Yeri Bul | `grave_search_screen.dart` |

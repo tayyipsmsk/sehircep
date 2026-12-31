@@ -4,7 +4,7 @@
 |---|---|
 | **Gereksinimler** | FR-9.1, FR-9.2 |
 | **Roller** | Vatandaş |
-| **Promptlar** | [13 – Bildirimler](../prompts/13-notifications.md) |
+| **Promptlar** | [13 – Bildirimler](../prompts/modules/13-notifications.md) |
 
 ## 1. Amaç ve Kapsam
 
@@ -90,6 +90,6 @@ Modülü üreten promptlar ve dosyalar:
 
 | Prompt | Dosyalar |
 |---|---|
-| [P-13.1](../prompts/13-notifications.md) Bildirim deposu | `notification_repository.dart` |
-| [P-13.2](../prompts/13-notifications.md) Okunmamış sayısı ve tercihler | `citizen_feed_store.dart` |
-| [P-13.3](../prompts/13-notifications.md) Bildirimler ekranı | `notifications_screen.dart` |
+| [P-13.1](../prompts/modules/13-notifications.md) Bildirim deposu | `notification_repository.dart` |
+| [P-13.2](../prompts/modules/13-notifications.md) Okunmamış sayısı ve tercihler | `citizen_feed_store.dart` |
+| [P-13.3](../prompts/modules/13-notifications.md) Bildirimler ekranı | `notifications_screen.dart` |

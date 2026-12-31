@@ -4,7 +4,7 @@
 |---|---|
 | **Gereksinimler** | FR-7.1 – FR-7.5, BR-7, BR-8 |
 | **Roller** | Vatandaş, misafir (kart hariç) |
-| **Promptlar** | [15 – Ulaşım & Akıllı Durak](../prompts/15-transportation.md) |
+| **Promptlar** | [15 – Ulaşım & Akıllı Durak](../prompts/modules/15-transportation.md) |
 
 ## 1. Amaç ve Kapsam
 
@@ -101,8 +101,8 @@ Modülü üreten promptlar ve dosyalar:
 
 | Prompt | Dosyalar |
 |---|---|
-| [P-15.1](../prompts/15-transportation.md) Depolar | `transit_repository.dart`, `transit_card_repository.dart` |
-| [P-15.2](../prompts/15-transportation.md) Ulaşım girişi ve ortak bileşenler | `transport_screen.dart`, `transport_widgets.dart` |
-| [P-15.3](../prompts/15-transportation.md) Hatlar, hat ayrıntısı ve yoldaki otobüsler | `transport_lines_screen.dart`, `transport_line_detail.dart`, `transport_map.dart`, `live_buses.dart` |
-| [P-15.4](../prompts/15-transportation.md) Duraklar | `transport_stops_screen.dart`, `stop_list_sheet.dart` |
-| [P-15.5](../prompts/15-transportation.md) Ulaşım Kartım | `transit_card_screen.dart`, `transit_card_sheets.dart`, `transit_card_visual.dart` |
+| [P-15.1](../prompts/modules/15-transportation.md) Depolar | `transit_repository.dart`, `transit_card_repository.dart` |
+| [P-15.2](../prompts/modules/15-transportation.md) Ulaşım girişi ve ortak bileşenler | `transport_screen.dart`, `transport_widgets.dart` |
+| [P-15.3](../prompts/modules/15-transportation.md) Hatlar, hat ayrıntısı ve yoldaki otobüsler | `transport_lines_screen.dart`, `transport_line_detail.dart`, `transport_map.dart`, `live_buses.dart` |
+| [P-15.4](../prompts/modules/15-transportation.md) Duraklar | `transport_stops_screen.dart`, `stop_list_sheet.dart` |
+| [P-15.5](../prompts/modules/15-transportation.md) Ulaşım Kartım | `transit_card_screen.dart`, `transit_card_sheets.dart`, `transit_card_visual.dart` |

@@ -4,7 +4,7 @@
 |---|---|
 | **Gereksinimler** | FR-5.1 – FR-5.4 |
 | **Roller** | Saha Ekibi |
-| **Promptlar** | [12 – Saha Görevleri](../prompts/12-field-tasks.md) |
+| **Promptlar** | [12 – Saha Görevleri](../prompts/modules/12-field-tasks.md) |
 
 ## 1. Amaç ve Kapsam
 
@@ -86,6 +86,6 @@ Modülü üreten promptlar ve dosyalar:
 
 | Prompt | Dosyalar |
 |---|---|
-| [P-12.1](../prompts/12-field-tasks.md) Saha paneli | `field_team_panel.dart` |
-| [P-12.2](../prompts/12-field-tasks.md) Görev listesi | `field_task_list.dart` |
-| [P-12.3](../prompts/12-field-tasks.md) Görev ayrıntısı | `field_task_detail.dart` |
+| [P-12.1](../prompts/modules/12-field-tasks.md) Saha paneli | `field_team_panel.dart` |
+| [P-12.2](../prompts/modules/12-field-tasks.md) Görev listesi | `field_task_list.dart` |
+| [P-12.3](../prompts/modules/12-field-tasks.md) Görev ayrıntısı | `field_task_detail.dart` |

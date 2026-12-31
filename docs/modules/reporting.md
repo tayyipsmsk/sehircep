@@ -4,7 +4,7 @@
 |---|---|
 | **Gereksinimler** | FR-10.5 |
 | **Roller** | Gözlemci |
-| **Promptlar** | [19 – İzleme ve Raporlar](../prompts/19-reporting.md) |
+| **Promptlar** | [19 – İzleme ve Raporlar](../prompts/modules/19-reporting.md) |
 
 ## 1. Amaç ve Kapsam
 
@@ -83,5 +83,5 @@ Modülü üreten promptlar ve dosyalar:
 
 | Prompt | Dosyalar |
 |---|---|
-| [P-19.1](../prompts/19-reporting.md) Gözlemci paneli | `observer_panel.dart` |
-| [P-19.2](../prompts/19-reporting.md) Raporlar | `observer_reports_view.dart` |
+| [P-19.1](../prompts/modules/19-reporting.md) Gözlemci paneli | `observer_panel.dart` |
+| [P-19.2](../prompts/modules/19-reporting.md) Raporlar | `observer_reports_view.dart` |

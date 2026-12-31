@@ -4,7 +4,7 @@
 |---|---|
 | **Gereksinimler** | FR-1.5, FR-4.4, FR-8.3, FR-8.4, FR-8.8 |
 | **Roller** | Bütün roller ve misafir |
-| **Promptlar** | [08 – Vatandaş Ana Sayfası](../prompts/08-citizen-home.md), [11 – Talep Yönetimi](../prompts/11-ticket-management.md), [12 – Saha Görevleri](../prompts/12-field-tasks.md), [18 – Kullanıcı, Rol ve Birim Yönetimi](../prompts/18-user-role-management.md), [19 – İzleme ve Raporlar](../prompts/19-reporting.md) |
+| **Promptlar** | [08 – Vatandaş Ana Sayfası](../prompts/modules/08-citizen-home.md), [11 – Talep Yönetimi](../prompts/modules/11-ticket-management.md), [12 – Saha Görevleri](../prompts/modules/12-field-tasks.md), [18 – Kullanıcı, Rol ve Birim Yönetimi](../prompts/modules/18-user-role-management.md), [19 – İzleme ve Raporlar](../prompts/modules/19-reporting.md) |
 
 ## 1. Amaç ve Kapsam
 
@@ -100,11 +100,11 @@ Modülü üreten promptlar ve dosyalar:
 
 | Prompt | Dosyalar |
 |---|---|
-| [P-8.1](../prompts/08-citizen-home.md) Hava durumu ve kur servisleri | `weather_service.dart`, `market_service.dart` |
-| [P-8.2](../prompts/08-citizen-home.md) Hava durumu ve kur kartları | `home_live_cards.dart` |
-| [P-8.3](../prompts/08-citizen-home.md) Ana sayfa | `citizen_home.dart` |
-| [P-11.2](../prompts/11-ticket-management.md) Personel iskeleti ve talep bileşenleri | `staff_shell.dart`, `operation_widgets.dart` |
-| [P-11.3](../prompts/11-ticket-management.md) Birim Yöneticisi paneli ve talep listesi | `unit_manager_panel.dart`, `manager_records_page.dart` |
-| [P-12.1](../prompts/12-field-tasks.md) Saha paneli | `field_team_panel.dart` |
-| [P-18.1](../prompts/18-user-role-management.md) Yönetici paneli ve ortak bileşenler | `admin_panel.dart`, `admin_widgets.dart` |
-| [P-19.1](../prompts/19-reporting.md) Gözlemci paneli | `observer_panel.dart` |
+| [P-8.1](../prompts/modules/08-citizen-home.md) Hava durumu ve kur servisleri | `weather_service.dart`, `market_service.dart` |
+| [P-8.2](../prompts/modules/08-citizen-home.md) Hava durumu ve kur kartları | `home_live_cards.dart` |
+| [P-8.3](../prompts/modules/08-citizen-home.md) Ana sayfa | `citizen_home.dart` |
+| [P-11.2](../prompts/modules/11-ticket-management.md) Personel iskeleti ve talep bileşenleri | `staff_shell.dart`, `operation_widgets.dart` |
+| [P-11.3](../prompts/modules/11-ticket-management.md) Birim Yöneticisi paneli ve talep listesi | `unit_manager_panel.dart`, `manager_records_page.dart` |
+| [P-12.1](../prompts/modules/12-field-tasks.md) Saha paneli | `field_team_panel.dart` |
+| [P-18.1](../prompts/modules/18-user-role-management.md) Yönetici paneli ve ortak bileşenler | `admin_panel.dart`, `admin_widgets.dart` |
+| [P-19.1](../prompts/modules/19-reporting.md) Gözlemci paneli | `observer_panel.dart` |

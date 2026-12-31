@@ -4,7 +4,7 @@
 |---|---|
 | **Gereksinimler** | FR-2.7, FR-3.1 – FR-3.6, BR-2, BR-5, BR-12 |
 | **Roller** | Vatandaş, misafir (yalnızca görüntüleme) |
-| **Promptlar** | [10 – Harita ve Talep Takibi](../prompts/10-map-and-tracking.md) |
+| **Promptlar** | [10 – Harita ve Talep Takibi](../prompts/modules/10-map-and-tracking.md) |
 
 ## 1. Amaç ve Kapsam
 
@@ -101,7 +101,7 @@ Modülü üreten promptlar ve dosyalar:
 
 | Prompt | Dosyalar |
 |---|---|
-| [P-10.1](../prompts/10-map-and-tracking.md) Tepkiler | `citizen_feed_store.dart` |
-| [P-10.2](../prompts/10-map-and-tracking.md) Harita | `citizen_map.dart`, `report_status_chip.dart` |
-| [P-10.3](../prompts/10-map-and-tracking.md) Bildirim ayrıntısı | `map_report_detail.dart`, `report_photo_view.dart` |
-| [P-10.4](../prompts/10-map-and-tracking.md) İşlemlerim | `my_requests_screen.dart` |
+| [P-10.1](../prompts/modules/10-map-and-tracking.md) Tepkiler | `citizen_feed_store.dart` |
+| [P-10.2](../prompts/modules/10-map-and-tracking.md) Harita | `citizen_map.dart`, `report_status_chip.dart` |
+| [P-10.3](../prompts/modules/10-map-and-tracking.md) Bildirim ayrıntısı | `map_report_detail.dart`, `report_photo_view.dart` |
+| [P-10.4](../prompts/modules/10-map-and-tracking.md) İşlemlerim | `my_requests_screen.dart` |

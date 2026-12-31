@@ -4,7 +4,7 @@
 |---|---|
 | **Gereksinimler** | FR-10.3 |
 | **Roller** | Sistem Yöneticisi |
-| **Promptlar** | [06 – Kimlik Doğrulama ve Yetki](../prompts/06-authentication.md), [18 – Kullanıcı, Rol ve Birim Yönetimi](../prompts/18-user-role-management.md) |
+| **Promptlar** | [06 – Yetkilendirme](../prompts/security/06-authorization.md), [18 – Kullanıcı, Rol ve Birim Yönetimi](../prompts/modules/18-user-role-management.md) |
 
 ## 1. Amaç ve Kapsam
 
@@ -82,6 +82,6 @@ Modülü üreten promptlar ve dosyalar:
 
 | Prompt | Dosyalar |
 |---|---|
-| [P-6.3](../prompts/06-authentication.md) Yetki tablosu, birimler ve roller | `organization_repository.dart`, `organization_store.dart`, `access_control.dart`, `access_rules.dart` |
-| [P-6.8](../prompts/06-authentication.md) Giriş ve yetki kapısı | `auth_gate.dart` |
-| [P-18.3](../prompts/18-user-role-management.md) Roller ve yetkiler | `role_management_screen.dart` |
+| [P-6.3](../prompts/security/06-authorization.md) Yetki tablosu, birimler ve roller | `organization_repository.dart`, `organization_store.dart`, `access_control.dart`, `access_rules.dart` |
+| [P-6.8](../prompts/security/06-authorization.md) Giriş ve yetki kapısı | `auth_gate.dart` |
+| [P-18.3](../prompts/modules/18-user-role-management.md) Roller ve yetkiler | `role_management_screen.dart` |

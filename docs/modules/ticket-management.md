@@ -4,7 +4,7 @@
 |---|---|
 | **Gereksinimler** | FR-4.1 – FR-4.5, BR-3, BR-4 |
 | **Roller** | Birim Yöneticisi, Sistem Yöneticisi; Gözlemci (salt okunur) |
-| **Promptlar** | [11 – Talep Yönetimi](../prompts/11-ticket-management.md) |
+| **Promptlar** | [11 – Talep Yönetimi](../prompts/modules/11-ticket-management.md) |
 
 ## 1. Amaç ve Kapsam
 
@@ -105,7 +105,7 @@ Modülü üreten promptlar ve dosyalar:
 
 | Prompt | Dosyalar |
 |---|---|
-| [P-11.1](../prompts/11-ticket-management.md) Ortak talep havuzu | `operations_store.dart` |
-| [P-11.2](../prompts/11-ticket-management.md) Personel iskeleti ve talep bileşenleri | `staff_shell.dart`, `operation_widgets.dart` |
-| [P-11.3](../prompts/11-ticket-management.md) Birim Yöneticisi paneli ve talep listesi | `unit_manager_panel.dart`, `manager_records_page.dart` |
-| [P-11.4](../prompts/11-ticket-management.md) Talep ayrıntısı | `manager_ticket_detail.dart` |
+| [P-11.1](../prompts/modules/11-ticket-management.md) Ortak talep havuzu | `operations_store.dart` |
+| [P-11.2](../prompts/modules/11-ticket-management.md) Personel iskeleti ve talep bileşenleri | `staff_shell.dart`, `operation_widgets.dart` |
+| [P-11.3](../prompts/modules/11-ticket-management.md) Birim Yöneticisi paneli ve talep listesi | `unit_manager_panel.dart`, `manager_records_page.dart` |
+| [P-11.4](../prompts/modules/11-ticket-management.md) Talep ayrıntısı | `manager_ticket_detail.dart` |

@@ -4,7 +4,7 @@
 |---|---|
 | **Gereksinimler** | FR-8.1, FR-8.2 |
 | **Roller** | Vatandaş, misafir |
-| **Promptlar** | [16 – Eczaneler](../prompts/16-pharmacies.md) |
+| **Promptlar** | [16 – Eczaneler](../prompts/modules/16-pharmacies.md) |
 
 ## 1. Amaç ve Kapsam
 
@@ -85,4 +85,4 @@ Modülü üreten promptlar ve dosyalar:
 
 | Prompt | Dosyalar |
 |---|---|
-| [P-16.1](../prompts/16-pharmacies.md) Eczaneler ekranı | `pharmacies_screen.dart` |
+| [P-16.1](../prompts/modules/16-pharmacies.md) Eczaneler ekranı | `pharmacies_screen.dart` |

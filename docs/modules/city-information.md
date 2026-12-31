@@ -4,7 +4,7 @@
 |---|---|
 | **Gereksinimler** | FR-8.3 – FR-8.7, BR-9 |
 | **Roller** | Bütün vatandaşlar ve misafir |
-| **Promptlar** | [07 – Şehir Bilgisi ve Durumlar](../prompts/07-city-information.md) |
+| **Promptlar** | [07 – Şehir Bilgisi ve Durumlar](../prompts/modules/07-city-information.md) |
 
 ## 1. Amaç ve Kapsam
 
@@ -107,9 +107,9 @@ Modülü üreten promptlar ve dosyalar:
 
 | Prompt | Dosyalar |
 |---|---|
-| [P-7.1](../prompts/07-city-information.md) İçerik deposu | `city_content_repository.dart` |
-| [P-7.2](../prompts/07-city-information.md) Şehir durumu ve görülen durumlar | `city_status.dart`, `city_story_store.dart` |
-| [P-7.3](../prompts/07-city-information.md) Durum görüntüleyici | `city_stories.dart` |
-| [P-7.4](../prompts/07-city-information.md) Haberler | `content_widgets.dart`, `news_screen.dart`, `news_detail_screen.dart` |
-| [P-7.5](../prompts/07-city-information.md) Kent Rehberi, Şehrimizi Keşfet, Tesisler | `city_guide_screen.dart`, `city_places_screen.dart`, `place_detail_screen.dart`, `place_widgets.dart` |
-| [P-7.6](../prompts/07-city-information.md) Yakındaki yerler listesi ve Acil Toplanma Alanları | `nearby_place_list.dart`, `city_info_screen.dart` |
+| [P-7.1](../prompts/modules/07-city-information.md) İçerik deposu | `city_content_repository.dart` |
+| [P-7.2](../prompts/modules/07-city-information.md) Şehir durumu ve görülen durumlar | `city_status.dart`, `city_story_store.dart` |
+| [P-7.3](../prompts/modules/07-city-information.md) Durum görüntüleyici | `city_stories.dart` |
+| [P-7.4](../prompts/modules/07-city-information.md) Haberler | `content_widgets.dart`, `news_screen.dart`, `news_detail_screen.dart` |
+| [P-7.5](../prompts/modules/07-city-information.md) Kent Rehberi, Şehrimizi Keşfet, Tesisler | `city_guide_screen.dart`, `city_places_screen.dart`, `place_detail_screen.dart`, `place_widgets.dart` |
+| [P-7.6](../prompts/modules/07-city-information.md) Yakındaki yerler listesi ve Acil Toplanma Alanları | `nearby_place_list.dart`, `city_info_screen.dart` |

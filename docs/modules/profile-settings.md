@@ -4,7 +4,7 @@
 |---|---|
 | **Gereksinimler** | FR-9.3 – FR-9.6 |
 | **Roller** | Vatandaş; fotoğraf ve şifre bütün roller |
-| **Promptlar** | [17 – Profil ve Ayarlar](../prompts/17-profile-settings.md) |
+| **Promptlar** | [17 – Profil ve Ayarlar](../prompts/modules/17-profile-settings.md) |
 
 ## 1. Amaç ve Kapsam
 
@@ -103,7 +103,7 @@ Modülü üreten promptlar ve dosyalar:
 
 | Prompt | Dosyalar |
 |---|---|
-| [P-17.1](../prompts/17-profile-settings.md) Profil deposu | `profile_store.dart`, `profile_photo_repository.dart` |
-| [P-17.2](../prompts/17-profile-settings.md) Profil ve Ayarlar ekranı | `profile_screen.dart`, `profile_widgets.dart` |
-| [P-17.3](../prompts/17-profile-settings.md) Profil fotoğrafı | `profile_photo.dart`, `user_avatar.dart` |
-| [P-17.4](../prompts/17-profile-settings.md) Şifre, gizlilik ve yardım | `profile_support_screens.dart` |
+| [P-17.1](../prompts/modules/17-profile-settings.md) Profil deposu | `profile_store.dart`, `profile_photo_repository.dart` |
+| [P-17.2](../prompts/modules/17-profile-settings.md) Profil ve Ayarlar ekranı | `profile_screen.dart`, `profile_widgets.dart` |
+| [P-17.3](../prompts/modules/17-profile-settings.md) Profil fotoğrafı | `profile_photo.dart`, `user_avatar.dart` |
+| [P-17.4](../prompts/modules/17-profile-settings.md) Şifre, gizlilik ve yardım | `profile_support_screens.dart` |

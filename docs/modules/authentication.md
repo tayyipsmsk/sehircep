@@ -4,7 +4,7 @@
 |---|---|
 | **Gereksinimler** | FR-1.1 – FR-1.7 |
 | **Roller** | Bütün roller ve misafir |
-| **Promptlar** | [06 – Kimlik Doğrulama ve Yetki](../prompts/06-authentication.md) |
+| **Promptlar** | [06 – Kimlik Doğrulama](../prompts/security/06-authentication.md), [06 – Yetkilendirme](../prompts/security/06-authorization.md) |
 
 ## 1. Amaç ve Kapsam
 
@@ -112,11 +112,11 @@ Modülü üreten promptlar ve dosyalar:
 
 | Prompt | Dosyalar |
 |---|---|
-| [P-6.1](../prompts/06-authentication.md) Kimlik doğrulama servisi | `auth_service.dart` |
-| [P-6.2](../prompts/06-authentication.md) Kullanıcı deposu | `user_repository.dart` |
-| [P-6.3](../prompts/06-authentication.md) Yetki tablosu, birimler ve roller | `organization_repository.dart`, `organization_store.dart`, `access_control.dart`, `access_rules.dart` |
-| [P-6.4](../prompts/06-authentication.md) Oturum | `session_store.dart`, `navigation.dart` |
-| [P-6.5](../prompts/06-authentication.md) Açılış ekranı | `startup_screen.dart` |
-| [P-6.6](../prompts/06-authentication.md) Giriş ekranı | `login_screen.dart` |
-| [P-6.7](../prompts/06-authentication.md) Vatandaş kaydı | `citizen_registration_screen.dart`, `legal_text_sheet.dart`, `turkish_phone_formatter.dart` |
-| [P-6.8](../prompts/06-authentication.md) Giriş ve yetki kapısı | `auth_gate.dart` |
+| [P-6.1](../prompts/security/06-authentication.md) Kimlik doğrulama servisi | `auth_service.dart` |
+| [P-6.2](../prompts/security/06-authentication.md) Kullanıcı deposu | `user_repository.dart` |
+| [P-6.3](../prompts/security/06-authorization.md) Yetki tablosu, birimler ve roller | `organization_repository.dart`, `organization_store.dart`, `access_control.dart`, `access_rules.dart` |
+| [P-6.4](../prompts/security/06-authentication.md) Oturum | `session_store.dart`, `navigation.dart` |
+| [P-6.5](../prompts/security/06-authentication.md) Açılış ekranı | `startup_screen.dart` |
+| [P-6.6](../prompts/security/06-authentication.md) Giriş ekranı | `login_screen.dart` |
+| [P-6.7](../prompts/security/06-authentication.md) Vatandaş kaydı | `citizen_registration_screen.dart`, `legal_text_sheet.dart`, `turkish_phone_formatter.dart` |
+| [P-6.8](../prompts/security/06-authorization.md) Giriş ve yetki kapısı | `auth_gate.dart` |

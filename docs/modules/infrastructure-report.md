@@ -4,7 +4,7 @@
 |---|---|
 | **Gereksinimler** | FR-2.1 – FR-2.6, BR-1, BR-3, BR-4 |
 | **Roller** | Vatandaş |
-| **Promptlar** | [09 – Arıza Bildirimi](../prompts/09-infrastructure-report.md) |
+| **Promptlar** | [09 – Arıza Bildirimi](../prompts/modules/09-infrastructure-report.md) |
 
 ## 1. Amaç ve Kapsam
 
@@ -105,7 +105,7 @@ Modülü üreten promptlar ve dosyalar:
 
 | Prompt | Dosyalar |
 |---|---|
-| [P-9.1](../prompts/09-infrastructure-report.md) Fotoğraf servisi | `photo_service.dart`, `photo_source_sheet.dart` |
-| [P-9.2](../prompts/09-infrastructure-report.md) Bildirim ve fotoğraf depoları | `report_repository.dart`, `report_photo_repository.dart` |
-| [P-9.3](../prompts/09-infrastructure-report.md) Konum seçme ekranı | `location_picker_screen.dart` |
-| [P-9.4](../prompts/09-infrastructure-report.md) Arıza Bildir ekranı | `infrastructure_report.dart`, `report_category_icon.dart` |
+| [P-9.1](../prompts/modules/09-infrastructure-report.md) Fotoğraf servisi | `photo_service.dart`, `photo_source_sheet.dart` |
+| [P-9.2](../prompts/modules/09-infrastructure-report.md) Bildirim ve fotoğraf depoları | `report_repository.dart`, `report_photo_repository.dart` |
+| [P-9.3](../prompts/modules/09-infrastructure-report.md) Konum seçme ekranı | `location_picker_screen.dart` |
+| [P-9.4](../prompts/modules/09-infrastructure-report.md) Arıza Bildir ekranı | `infrastructure_report.dart`, `report_category_icon.dart` |
