@@ -24,6 +24,8 @@ Promptlar, geliştirme boyunca verilen isteklerin ve alınan kararların konu ko
 | **Kapsam Dışı** | Bilinçli olarak yapılmayanlar |
 | **Çıktılar** | Üretilen dosyalar ve test senaryoları |
 
+Promptlarda Dart kodu bulunmaz. Sınıflar, alanlar, işlevler ve ekranlar düz yazıyla tarif edilir; kodun tamamını asistan yazar. Tür ve parametrelerin nasıl yazıldığı [Genel Kurallar](rules/general-rules.md) dosyasındadır.
+
 ## Klasör yapısı
 
 ```

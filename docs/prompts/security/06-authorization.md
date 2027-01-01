@@ -9,25 +9,18 @@
 ### P-6.3 – Yetki tablosu, birimler ve roller
 
 ```text
-// lib/providers/access_control.dart
-// Merkezi rol–yetki tablosu. Oturum açılırken Firestore'daki `roles` koleksiyonundan yüklenir; Sistem
-// Yöneticisi rol ekranından değiştirir ve tüm ekranlar değişikliği anında görür. Kaydetme işini
-// [OrganizationStore] yapar; bu sınıf yalnızca bellekteki tabloyu tutar.
-class AccessControl extends ChangeNotifier {
-  static final AccessControl instance = AccessControl._();
-  // Sistem Yöneticisinin yetkileri kilitlidir; kimse yönetim erişimini kaybedip sistemi kilitleyemez.
-  static bool isLocked(UserRole role) => role == UserRole.systemAdmin;
-  Set<Permission> permissionsOf(UserRole role) => Set.unmodifiable(_permissions[role] ?? const <Permission>{});
-  // Başlangıç verisindeki varsayılan yetkiler (`tool/firebase` ile aynı).
-  static Set<Permission> defaultsOf(UserRole role) => Set.unmodifiable(_defaultPermissions[role] ?? const
-      <Permission>{});
-  bool can(UserRole role, Permission permission) => _permissions[role]?.contains(permission) ?? false;
-  bool setPermission(UserRole role, Permission permission, bool enabled);
-  // Firestore'dan okunan tabloyu uygular. Tabloda olmayan roller varsayılan yetkileriyle kalır; kilitli Sistem
-  // Yöneticisi her zaman tam yetkilidir.
-  void load(Map<UserRole, Set<Permission>> table);
-  void reset();
-}
+lib/providers/access_control.dart içinde ChangeNotifier'dan türeyen, tek örnekli AccessControl sınıfını yaz. Merkezi rol–yetki
+tablosunu bellekte tutar: oturum açılırken Firestore'daki roles koleksiyonundan yüklenir, Sistem Yöneticisi rol ekranından
+değiştirir, tüm ekranlar değişikliği anında görür. Kaydetme işini OrganizationStore yapar.
+- isLocked(UserRole role), static → bool: yalnızca systemAdmin için doğru; kimse yönetim erişimini kaybedip sistemi
+  kilitleyemez.
+- permissionsOf(UserRole role) → Set<Permission>: rolün şu anki yetkileri (değiştirilemez küme).
+- defaultsOf(UserRole role), static → Set<Permission>: başlangıç verisindeki varsayılanlar (tool/firebase ile aynı).
+- can(UserRole role, Permission permission) → bool.
+- setPermission(UserRole role, Permission permission, bool enabled) → bool: kilitli rolde değişmez; bir şey değiştiyse true.
+- load(Map<UserRole, Set<Permission>> table): Firestore'dan okunan tabloyu uygular. Tabloda olmayan rol varsayılan
+  yetkileriyle kalır; Sistem Yöneticisi her zaman tam yetkilidir.
+- reset(): varsayılanlara döner.
 Varsayılan yetkiler (roles belgesi yoksa kullanılır):
 - systemAdmin: viewAllTickets, assignTickets, reviewTickets, viewStatistics, manageUsers, manageRoles,
   manageDepartments, manageNotices (kilitli; Firestore'da kısılsa da tam yetkili)
@@ -36,85 +29,51 @@ Varsayılan yetkiler (roles belgesi yoksa kullanılır):
 - citizen: createRequests, supportReports
 - observer: viewAllTickets, viewStatistics
 
-// lib/core/access/access_rules.dart
-// dışa aktarır (export): models/app_user.dart, providers/access_control.dart
-// Yetki kontrolü merkezi [AccessControl] tablosu üzerinden yapılır.
-extension UserPermissions on AppUser {
-  bool can(Permission permission) => active && AccessControl.instance.can(role, permission);
-}
-// Talebin sorumlu birimi. Atama yapıldıysa atanan birim esastır.
-String responsibleDepartment(OperationTicket ticket);
-// Yönetici atama ekranında önerilen birim: kategorinin bağlı olduğu birim (`report_categories`).
-String suggestedDepartment(OperationTicket ticket) => ticket.department;
-// Kullanıcının bir talebi görüp göremeyeceği. Görünürlük rol adına göre değil, rolün sahip olduğu görüntüleme
-// yetkisine göre belirlenir.
-bool canViewTicket(AppUser user, OperationTicket ticket);
-// İşlem yetkisi: hem yetki hem de talebi görme hakkı gerekir. Böylece bir birim yöneticisi başka birimin
-// talebinde işlem yapamaz.
-bool canActOnTicket(AppUser user, OperationTicket ticket, Permission action) => user.can(action) &&
-    canViewTicket(user, ticket);
+lib/core/access/access_rules.dart içinde yetki denetimini AccessControl tablosu üzerinden yapan işlevleri yaz; dosya
+app_user.dart ve
+access_control.dart'ı da dışa aktarsın.
+- AppUser'a eklenen (UserPermissions adlı extension) can(Permission permission) → bool: kullanıcı aktifse ve rolünün
+  yetkisi varsa.
+- responsibleDepartment(OperationTicket ticket) → String: talebin sorumlu birimi.
+- suggestedDepartment(OperationTicket ticket) → String: atama ekranında önerilen birim, kategorinin bağlı olduğu birimdir
+  (ticket.department).
+- canViewTicket(AppUser user, OperationTicket ticket) → bool: rol adına göre değil, görüntüleme yetkisine göre karar verir.
+- canActOnTicket(AppUser user, OperationTicket ticket, Permission action) → bool: hem yetki hem talebi görme hakkı gerekir;
+  böylece bir birim yöneticisi başka birimin talebinde işlem yapamaz.
+Kurallar:
 canViewTicket: pasif kullanıcı göremez; viewAllTickets hepsini; viewDepartmentTickets sorumlu birimi kendi birimi
 olanı; viewTeamTasks yalnızca bir ekibe atanmış talepleri ve bunlardan kendi ekibininkini görür (department null ise bütün
 ekiplerinkini). assignedTeam boş metinse talep atanmamıştır. responsibleDepartment: atanmış ekip varsa o, yoksa
 kategorinin birimi.
 
-// lib/repositories/organization_repository.dart
-// dışa aktarır (export): models/department.dart
-// Kimlik ve yetki verisi: `departments`, `roles` ve Sistem Yöneticisinin yönettiği `users` belgeleri. Güvenlik
-// kuralları yazmayı yalnızca aktif Sistem Yöneticisine izin verir.
-abstract class OrganizationRepository {
-  static OrganizationRepository instance = FirestoreOrganizationRepository();
-  // Birimler, [Department.order] sırasıyla.
-  Future<List<Department>> fetchDepartments();
-  Future<void> addDepartment(Department department);
-  Future<void> removeDepartment(String id);
-  // `roles` koleksiyonundaki yetki tablosu. Belgesi olmayan rol tabloda yer almaz; uygulama o rol için
-  // varsayılan yetkileri kullanır.
-  Future<Map<UserRole, Set<Permission>>> fetchRolePermissions();
-  Future<void> saveRolePermissions(UserRole role, Set<Permission> permissions);
-  // Tüm kullanıcılar (yalnızca Sistem Yöneticisi okuyabilir). [departmentNames] birim kimliğini görünen ada
-  // çevirir.
-  Future<List<AppUser>> fetchUsers({required Map<String, String> departmentNames});
-  // Yeni personelin belgesini yazar; hesap Authentication'da açılmıştır.
-  Future<void> createUser(AppUser user, {required String? departmentId});
-  // Ad, rol, birim ve aktiflik değişikliklerini kaydeder.
-  Future<void> updateUser(AppUser user, {required String? departmentId});
-}
+lib/repositories/organization_repository.dart içinde soyut OrganizationRepository'yi ve FirestoreOrganizationRepository'yi yaz
+(instance alanı, P-1.2). departments, roles ve yönetilen users belgelerini okur, yazar; yazmaya yalnızca aktif Sistem Yöneticisi
+yetkilidir. Dosya department.dart'ı da dışa aktarsın.
+- fetchDepartments() → Future<List<Department>>: order sırasıyla.
+- addDepartment(Department department), removeDepartment(id) → Future.
+- fetchRolePermissions() → Future<Map<UserRole, Set<Permission>>>: belgesi olmayan rol tabloda yer almaz.
+- saveRolePermissions(UserRole role, Set<Permission> permissions) → Future.
+- fetchUsers({Map<String, String> departmentNames}) → Future<List<AppUser>>: tüm kullanıcılar; departmentNames birim kimliğini
+  görünen ada çevirir.
+- createUser(AppUser user, {String? departmentId}) → Future: yeni personelin belgesi; hesap Authentication'da açılmıştır.
+- updateUser(AppUser user, {String? departmentId}) → Future: ad, rol, birim ve aktiflik değişiklikleri.
 
-// lib/providers/organization_store.dart
-// Birimler, rol yetkileri ve (Sistem Yöneticisi için) kullanıcılar. Veriler Firestore'dan okunur; değişiklikler
-// önce Firestore'a yazılır, başarılı olursa ekranlara yansır. Hata olursa ekranda gösterilecek Türkçe açıklama
-// döner ve hiçbir şey değişmez.
-class OrganizationStore extends ChangeNotifier {
-  static final OrganizationStore instance = OrganizationStore._();
-  List<AppUser> get users => List.unmodifiable(_users);
-  // Birim adları, listelenme sırasıyla.
-  List<String> get departments => [for (final d in _departments) d.name];
-  // Birim kimliği → görünen ad.
-  Map<String, String> get departmentNames => { for (final d in _departments) d.id: d.name };
-  String? departmentIdOf(String? name);
-  AppUser? userById(String id);
-  AppUser? userByEmail(String email);
-  // Oturum açılırken birimleri ve rol yetkilerini okur. Hata olursa [AppFailure] fırlatılır.
-  Future<void> load();
-  // Sistem Yöneticisinin yönetim ekranları için tüm kullanıcıları okur.
-  Future<void> loadUsers();
-  // Oturum kapanınca kullanıcı listesi bellekte kalmaz.
-  void clearUsers();
-  // Doğrulama hatası varsa açıklamasını döner; başarılıysa `null`.
-  String? validateUser(AppUser user, {String? excludingId});
-  // Yeni personel: Authentication'da hesap açılır, `users` belgesi yazılır ve kişiye şifresini belirlemesi için
-  // e-posta gönderilir.
-  Future<String?> addUser(AppUser draft);
-  // Ad, rol, birim ve aktiflik değişikliği. E-posta giriş adresi olduğundan burada değiştirilmez.
-  Future<String?> updateUser(AppUser updated);
-  Future<String?> addDepartment(String name);
-  // Bağlı kullanıcısı, talebi veya bildirim kategorisi olan birim silinemez (veri bütünlüğü).
-  Future<String?> removeDepartment(String name, { required bool hasTickets});
-  // Rol yetkisini açar ya da kapatır. Değişiklik ekranlara hemen yansır; kaydedilemezse geri alınır ve hata
-  // açıklaması döner.
-  Future<String?> setPermission(UserRole role, Permission permission, bool enabled);
-}
+lib/providers/organization_store.dart içinde ChangeNotifier'dan türeyen, tek örnekli OrganizationStore sınıfını yaz.
+Birimleri, rol
+yetkilerini ve (Sistem Yöneticisi için) kullanıcıları tutar. Değişiklik önce Firestore'a yazılır, başarılı olursa ekranlara
+yansır. Kaydeden metotlar Future<String?> döner: başarılıysa null, değilse ekranda gösterilecek Türkçe açıklama; hata olursa
+hiçbir şey değişmez.
+- users (List<AppUser>, değiştirilemez), departments (List<String>: birim adları, listelenme sırasıyla), departmentNames
+  (Map<String, String>: birim kimliği → görünen ad) getter'ları.
+- departmentIdOf(String? name) → String?, userById(id) → AppUser?, userByEmail(email) → AppUser?.
+- load() → Future: oturum açılırken birimleri ve rol yetkilerini okur; hata olursa AppFailure fırlatır.
+- loadUsers() → Future: yönetim ekranları için tüm kullanıcıları okur. clearUsers(): oturum kapanınca listeyi bellekten siler.
+- validateUser(AppUser user, {String? excludingId}) → String?: doğrulama hatasının açıklaması, hata yoksa null.
+- addUser(AppUser draft): hesap açılır (createStaffAccount), users belgesi yazılır, kişiye şifre e-postası gider.
+- updateUser(AppUser updated): ad, rol, birim ve aktiflik. E-posta giriş adresi olduğundan burada değişmez.
+- addDepartment(name) ve removeDepartment(name, {bool hasTickets}): bağlı kullanıcısı, talebi ya da bildirim kategorisi olan
+  birim silinemez.
+- setPermission(UserRole role, Permission permission, bool enabled): değişiklik ekranlara hemen yansır.
 Doğrulama açıklamaları: "Ad soyad girin.", "Geçerli bir e-posta adresi girin.", "Bu e-posta adresiyle kayıtlı bir
 kullanıcı var.", "{rol} için birim seçin.", "Kullanıcı bulunamadı.", "Sistemde en az bir aktif Sistem Yöneticisi
 kalmalıdır.", "Birim adı girin.", "Bu adla bir birim zaten var.", "Birim bulunamadı.", "Bu birime bağlı kullanıcılar
@@ -136,28 +95,22 @@ yetkiniz yok.", unavailable bağlantı metni, diğerleri "İşlem kaydedilemedi.
 ### P-6.8 – Giriş ve yetki kapısı
 
 ```text
-// lib/core/auth_gate.dart
-// Giriş ya da yetki gerektiren bir işlemi korur. Misafire neden giriş istendiği anlatılır. [permission]
-// verilmişse ve rolünde kapalıysa oturumu açık kişiye işlemin kapalı olduğu söylenir; böylece doldurduğu form
-// en sonda reddedilmez. Diğer durumlarda [action] çalışır.
-void requireSignIn(BuildContext context, { required String reason, required VoidCallback action, Permission?
-    permission});
-// Sık kullanılan giriş gerekçeleri; ekranlar arasında aynı dil korunur.
-abstract final class SignInReason {
-  static const report = 'Arıza bildirimi oluşturmak ve sürecini takip etmek için hesabınızla giriş yapmanız
-      gerekir.';
-  static const requests = 'Bildirim ve taleplerinizi görmek için hesabınızla giriş yapın.';
-  static const profile = 'Profil ve hesap ayarlarınız için giriş yapmanız gerekir.';
-  static const notifications = 'Size özel bildirimleri görmek için hesabınızla giriş yapın.';
-  static const support = 'Bir bildirime destek vermek için hesabınızla giriş yapın. Böylece her kişi yalnızca
-      bir kez destek verebilir.';
-  static const funeral = 'Vefat bildirimi yapmak için hesabınızla giriş yapmanız gerekir. Cenaze duyurularını ve
-      mezar yeri aramasını giriş yapmadan kullanabilirsiniz.';
-  static const transitCard = 'Ulaşım kartınızı ve bakiyenizi görmek için hesabınızla giriş yapın. Hatları ve
-      durakları giriş yapmadan kullanabilirsiniz.';
-}
+lib/core/auth_gate.dart içinde giriş ya da yetki gerektiren işlemleri koruyan işlevi ve gerekçe metinlerini yaz.
+- requireSignIn(context, {reason, action, Permission? permission}): misafire neden giriş istendiğini (reason) anlatır. permission
+  verilmişse ve kişinin rolünde kapalıysa işlemin kapalı olduğunu söyler; böylece doldurduğu form en sonda reddedilmez. Diğer
+  durumlarda parametresiz action işlevini çalıştırır.
+- SignInReason: yalnızca static metin sabitlerinden oluşur.
+  | ad | metin |
+  | report | Arıza bildirimi oluşturmak ve sürecini takip etmek için hesabınızla giriş yapmanız gerekir. |
+  | requests | Bildirim ve taleplerinizi görmek için hesabınızla giriş yapın. |
+  | profile | Profil ve hesap ayarlarınız için giriş yapmanız gerekir. |
+  | notifications | Size özel bildirimleri görmek için hesabınızla giriş yapın. |
+  | support | Bir bildirime destek vermek için hesabınızla giriş yapın. Böylece her kişi yalnızca bir kez destek verebilir. |
+  | funeral | Vefat bildirimi yapmak için hesabınızla giriş yapmanız gerekir. Cenaze duyurularını ve mezar yeri aramasını giriş yapmadan kullanabilirsiniz. |
+  | transitCard | Ulaşım kartınızı ve bakiyenizi görmek için hesabınızla giriş yapın. Hatları ve durakları giriş yapmadan kullanabilirsiniz. |
 
-- Misafire alt pencere (showModalBottomSheet; ölçüler yerleşim dosyasında): lock_person_outlined 40, "Bu işlem için giriş yapın", gerekçe; "Giriş yap" (returnToLogin),
+- Misafire alt pencere (showModalBottomSheet; ölçüler yerleşim dosyasında): lock_person_outlined 40, "Bu işlem için giriş
+  yapın", gerekçe; "Giriş yap" (returnToLogin),
   "Hesap oluştur" (kayıt ekranı), "Şimdi değil".
 - Yetkisi kapalı kişiye: block_rounded, "Bu işlem şu anda kapalı"; supportReports için "Bildirimlere destek verme ve
   beğenme şu anda hesabınıza kapalı.", diğerlerinde "Bildirim yapma ve bildirimlerinizi değiştirme şu anda hesabınıza

@@ -26,9 +26,9 @@ bildirim izlenmediği için listesi boştur.
 Simgeler: "Göreve Devam Et" arrow_forward_rounded, "Görevi İncele" assignment_outlined, düzeltme reply_rounded, görev yokken
 task_alt_rounded.
 
-Dışa açık imzalar (parametre adları ve varsayılanlar aynen):
-lib/screens/field/field_team_panel.dart
-- FieldTeamPanel({required AppUser user, required ValueChanged<BuildContext> onLogout}) → Saha ekibinin paneli.
+Bileşenlerin ve işlevlerin parametreleri:
+field_team_panel.dart:
+- FieldTeamPanel({user, onLogout}): onLogout (context alan işlev).
 ```
 
 ### P-12.2 – Görev listesi
@@ -40,7 +40,8 @@ lib/screens/field/field_task_list.dart
   | active | Aktif | Aktif Görevler | Başlanmayı bekleyen ve üzerinde çalışılan görevler | Yeni görev atandığında burada görünecek. | handyman_outlined |
   | approval | Onayda | Onay Bekleyen Görevler | Yönetici onayına gönderdiğiniz görevler | Onaya gönderdiğiniz görevler burada görünür. | pending_actions_outlined |
   | done | Tamamlanan | Tamamlanan Görevler | Yöneticinin onaylayarak kapattığı görevler | Onaylanan görevler burada listelenir. | task_alt_rounded |
-  bool includes(OperationStatus status): active → assigned ve inProgress, approval → awaitingApproval, done → completed.
+  includes(OperationStatus status) → bool, durumun gruba girip girmediğini söyler: active assigned ve inProgress, approval
+  awaitingApproval, done completed.
 - fieldTasksFor(user): görebildiği ve ekibi atanmış talepler. fieldTaskReturned: yönetici notu var ve durum assigned ya da
   inProgress. fieldReturnColor 0xFFAD7005.
 - FieldTaskListView: "{birim} ekibine atanan görevler" ("Tüm ekiplere atanan görevler"), "Görev, kategori veya adres ara",
@@ -53,22 +54,15 @@ FieldTaskListPage(group) aynı listeyi başlıklı ekranda, grup etiketleri olma
 openFieldTask(context, ticket, user) ayrıntıyı açar. Arama search_rounded, "Aramayı temizle" close_rounded; sonuç yoksa
 search_off_rounded.
 
-Dışa açık imzalar (parametre adları ve varsayılanlar aynen):
-lib/screens/field/field_task_list.dart
-- const fieldReturnColor = Color(0xFFAD7005) → Yöneticinin düzeltme isteyip geri gönderdiği görevlerin vurgu rengi.
-- List<OperationTicket> fieldTasksFor(AppUser user) → Kullanıcının ekibine atanmış görevler; henüz atanmamış talepler
-  saha ekibine görünmez.
-- bool fieldTaskReturned(OperationTicket ticket) → Yönetici düzeltme notuyla geri gönderdiyse ve görev hâlâ ekipteyse
-  true.
-- void openFieldTask(BuildContext context, OperationTicket ticket, AppUser user)
-- FieldTaskListPage({required FieldTaskGroup group, required AppUser user}) → Ana sayfadaki "Görev durumu" şeridinden
-  açılan, tek gruplu sayfa.
-- FieldTaskListView({required AppUser user, FieldTaskGroup initialGroup = FieldTaskGroup.active, bool showGroupChips =
-  true, String? title, String? intro}) → Aranabilir görev listesi.
-        title: Verilirse listenin en üstünde büyük başlık olarak gösterilir (sekme).
-        intro: Verilmezse seçili grubun açıklaması yazılır.
-- FieldTaskCard({required OperationTicket ticket, required VoidCallback onTap}) → Görev kartı: tür ikonu, kategori,
-  başlık, adres, durum ve tarih.
+Bileşenlerin ve işlevlerin parametreleri:
+field_task_list.dart:
+- fieldTasksFor(user) → List<OperationTicket>
+- fieldTaskReturned(ticket) → bool
+- FieldTaskListPage({group, user}): group (FieldTaskGroup).
+- FieldTaskListView({user, initialGroup, showGroupChips, title, intro}): initialGroup (FieldTaskGroup, varsayılan
+  active), showGroupChips (bool, varsayılan true), title (String?: verilirse listenin en üstünde büyük başlık olarak
+  gösterilir), intro (String?: verilmezse seçili grubun açıklaması yazılır).
+- FieldTaskCard({ticket, onTap}).
 ```
 
 ### P-12.3 – Görev ayrıntısı
@@ -93,10 +87,6 @@ alınamazsa AppFailure fırlatır; ekran yakalar ve açıklamasını SnackBar il
 Simgeler: play_arrow_rounded (başlat), send_outlined (gönder), add_a_photo_outlined, delete_outline_rounded, reply_rounded
 (düzeltme), hourglass_top_rounded (onay bekleniyor), task_alt_rounded (tamamlandı), engineering_outlined, note_alt_outlined,
 search_off_rounded (bulunamadı).
-
-Dışa açık imzalar (parametre adları ve varsayılanlar aynen):
-lib/screens/field/field_task_detail.dart
-- FieldTaskDetail({required String id, required AppUser user}) → Saha görevlisinin görev ayrıntısı.
 ```
 
 ### Yerleşim ve ölçüler

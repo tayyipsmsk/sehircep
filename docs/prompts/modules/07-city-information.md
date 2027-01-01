@@ -9,77 +9,48 @@
 ### P-7.1 – İçerik deposu
 
 ```text
-// lib/repositories/city_content_repository.dart
-// dışa aktarır (export): core/app_failure.dart, models/city_content.dart, models/city_place.dart
-// Belediyenin yayımladığı içerik: haberler (`news`), kısa süreli durumlar (`city_stories`), eczaneler
-// (`pharmacies`) ve nöbet çizelgesi (`duty_pharmacies`), görülecek yerler ve tesisler (`city_places`) ve yardım
-// soruları (`help_articles`). Giriş yapmadan okunur, uygulamadan değiştirilemez; içerik yenilenince ekran da
-// yenilenir.
-abstract class CityContentRepository {
-  static CityContentRepository instance = FirestoreCityContentRepository();
-  // Son haberler, yeniden eskiye.
-  Stream<List<NewsItem>> watchNews({int limit = 50});
-  // Son bir ayda paylaşılan kesintiler, yol çalışmaları ve acil toplanma yerleri, yeniden eskiye; süresi dolmuş
-  // olanlar da gelir ([CityStory.isLive]).
-  Stream<List<CityStory>> watchStories();
-  // Şehirdeki eczaneler ve çalışma saatleri, belirlenen sırayla.
-  Stream<List<Pharmacy>> watchPharmacies();
-  // Haftalık eczane nöbet çizelgesi.
-  Stream<List<DutyRoster>> watchDutyRosters();
-  // Görülecek yerler ve belediye tesisleri, belirlenen sırayla.
-  Stream<List<CityPlace>> watchPlaces();
-  // Sık sorulan sorular, belirlenen sırayla.
-  Stream<List<HelpArticle>> watchHelpArticles();
-}
-// Telefondaki kayıttan gelen boş liste (`unsure`) "içerik yok" anlamına gelmez: sunucunun cevabı beklenir,
-// [patience] içinde gelmezse bağlantı hatası verilir. Diğer listeler hemen iletilir.
-Stream<List<T>> confirmedLists<T>(Stream<({List<T> items, bool unsure})> events, { Duration patience = const
-    Duration(seconds: 8)});
+lib/repositories/city_content_repository.dart içinde soyut CityContentRepository'yi ve FirestoreCityContentRepository'yi yaz
+(instance alanı, P-1.2). Belediyenin yayımladığı içeriği okur; giriş gerekmez, uygulamadan değiştirilemez, içerik yenilenince
+ekran da yenilenir. Dosya core/app_failure.dart, city_content.dart ve city_place.dart'ı da dışa aktarsın.
+- watchNews({int limit}) → Stream<List<NewsItem>>: son haberler, yeniden eskiye; limit varsayılan 50.
+- watchStories() → Stream<List<CityStory>>: son bir ayda paylaşılan kesinti, yol çalışması ve toplanma yerleri, yeniden eskiye;
+  süresi dolanlar da gelir (CityStory.isLive ile ayrılır).
+- watchPharmacies() → Stream<List<Pharmacy>>, watchDutyRosters() → Stream<List<DutyRoster>>,
+  watchPlaces() → Stream<List<CityPlace>>, watchHelpArticles() → Stream<List<HelpArticle>>: belirlenen sırayla.
+- confirmedLists<T>(events, {Duration patience}) → Stream<List<T>>, sınıfın dışındadır. events, listeyi (items) ve unsure (bool)
+  bilgisini taşıyan kayıtların akışıdır. Telefondaki kayıttan gelen boş liste (unsure) "içerik yok" anlamına gelmez: sunucunun
+  cevabı patience süresince (varsayılan 8 saniye) beklenir; gelmezse AppFailure(offlineMessage) iletilir. Diğer listeler hemen
+  iletilir.
 
 Sorgular:
 - news: publishedAt azalan, limit 50. city_stories: publishedAt son 30 gün, azalan, limit 50.
 - pharmacies, city_places, help_articles: order artan. duty_pharmacies: weekday artan.
-Akışlar includeMetadataChanges ile dinlenir; belge yok ve sonuç önbellekten geliyorsa unsure = true.
-confirmedLists: unsure boş liste iletilmez, 8 saniye beklenir; sunucu yanıtı gelmezse AppFailure(offlineMessage).
+Akışlar includeMetadataChanges açık dinlenir; belge yoksa ve sonuç önbellekten geliyorsa unsure doğrudur.
 
 Eksik ya da bozuk belge listeye alınmaz: başlığı ya da konusu olmayan haber; kanalı, başlığı ya da yayım zamanı
-olmayan durum (headline, publishedAt; channel yalnızca outage, power, roadwork, assembly olabilir); saati olmayan eczane; adı, türü ya da konumu olmayan yer; sorusu ya da yanıtı olmayan yardım maddesi.
-Belgelerden okunan metinler kırpılır; yalnızca boşluktan oluşan metin boş sayılır. Yer bilgisi (ContentPlace) için name ve address metinleri zorunlu, konum ve telefon isteğe bağlıdır; name ya da address eksikse öğe atlanır;
+olmayan durum (headline, publishedAt; channel yalnızca outage, power, roadwork, assembly olabilir); saati olmayan eczane;
+adı, türü ya da konumu olmayan yer; sorusu ya da yanıtı olmayan yardım maddesi.
+Belgelerden okunan metinler kırpılır; yalnızca boşluktan oluşan metin boş sayılır. Yer bilgisi (ContentPlace) için name
+ve address metinleri zorunlu, konum ve telefon isteğe bağlıdır; name ya da address eksikse öğe atlanır;
 details içinde label ya da value'su metin olmayan öğe de atlanır. Bütün konum alanları (location) GeoPoint'tir.
 FirestoreCityContentRepository, belgeyi modele çeviren şu statik işlevleri testler için açık tutar (@visibleForTesting); eksik
 belgede null döner: newsFrom(id, data), pharmacyFrom(id, data), rosterFrom(id, data), placeFrom(id, data).
 newsFrom: title boşsa ya da category NewsCategory'de yoksa null; publishedAt yoksa şimdiki zaman. pharmacyFrom: yer bilgisi,
 opensAt, closesAt ya da weekdays eksikse null. rosterFrom: weekday, startsAt ya da endsAt eksikse null. placeFrom: name, type ya
 da location (GeoPoint) eksikse null.
-
-Dışa açık imzalar (parametre adları ve varsayılanlar aynen):
-lib/repositories/city_content_repository.dart (dışa aktarır: core/app_failure.dart, models/city_content.dart,
-models/city_place.dart)
-- Stream<List<T>> confirmedLists<T>(Stream<({List<T> items, bool unsure})> events, { Duration patience = const
-  Duration(seconds: 8)}) → Telefondaki kayıttan gelen boş liste (`unsure`) "içerik yok" anlamına gelmez: sunucunun
-  cevabı beklenir, patience içinde gelmezse bağlantı hatası verilir.
 ```
 
 ### P-7.2 – Şehir durumu ve görülen durumlar
 
 ```text
-// lib/providers/city_status.dart
-// Ana sayfadaki halkaların içeriği. Halka, gösterilecek durumu varken görünür: - Su ve elektrik kesintisi, yol
-// çalışması ve acil toplanma yeri paylaşılınca görünür, süresi (genelde 1 gün) dolunca kalkar. - Nöbetçi
-// eczaneler her gün mesai bitince görünür, sabah kalkar. - Yayındaki her cenaze duyurusu ayrı bir durumdur.
-// Veriler ilk istendiğinde izlenmeye başlar; [dispose] izlemeyi bitirir.
-class CityStatus extends ChangeNotifier {
-  // Halkada şu an gösterilecek durumlar; henüz yüklenmediyse `null`.
-  List<CityStory>? storiesOf(StoryChannel channel, DateTime now);
-  // Yüklenemeyen halkanın hata açıklaması; önceden gelmiş veri varsa `null`.
-  String? errorOf(StoryChannel channel);
-  void retry(StoryChannel channel) => _sourceOf(channel).retry();
-  // Yüklenemeyen bütün halkaları yeniden dener.
-  void retryFailed();
-  // Menüdeki bilgi sayfası boşken gösterilen açıklama.
-  String emptyText(StoryChannel channel, DateTime now);
-}
-
+lib/providers/city_status.dart içinde ChangeNotifier'dan türeyen, parametresiz CityStatus sınıfını yaz. Ana sayfadaki halkaların
+içeriğini hazırlar; halka, gösterilecek durumu varken görünür. Veriler ilk istendiğinde izlenmeye başlar, dispose izlemeyi
+bitirir.
+- storiesOf(StoryChannel channel, DateTime now) → List<CityStory>?: halkada şu an gösterilecek durumlar; henüz yüklenmediyse null.
+- errorOf(StoryChannel channel) → String?: yüklenemeyen halkanın açıklaması; önceden gelmiş veri varsa null.
+- retry(StoryChannel channel): o halkanın kaynağını, retryFailed(): yüklenemeyen bütün halkaları yeniden dener.
+- emptyText(StoryChannel channel, DateTime now) → String: menüdeki bilgi sayfası boşken yazılan açıklama.
+Halkaların kaynağı:
 - outage, power, roadwork, assembly → city_stories belgeleri, isLive olanlar.
 - pharmacy → bugünün ya da dün akşam başlayan nöbetin tek durumu: kimlik "nobetci-eczane", başlık "Nöbetçi
   eczaneler", açıklama "{longDate başlangıç} {saat} – {longDate bitiş} {saat}", places nöbetçi eczaneler,
@@ -94,37 +65,31 @@ class CityStatus extends ChangeNotifier {
   "Nöbetçi eczane listesi henüz yayımlanmadı."; toplanma "Şu an bildirilen acil durum yok. Toplanma yerleri acil
   durumda burada ve ana sayfada görünür."; diğerleri "Şu an yayında durum yok."
 
-// lib/providers/city_story_store.dart
-// Görülen durumlar. Giriş yapmış kişide `users` belgesinde saklanır; misafirde uygulama açık kaldığı sürece
-// hatırlanır.
-class CityStoryStore extends ChangeNotifier {
-  static final CityStoryStore instance = CityStoryStore._();
-  // Aynı kimlikle yenilenen durum (ör. her akşamın nöbetçi eczaneleri) yeniden görülmemiş olur.
-  bool isSeen(CityStory story);
-  void markSeen(CityStory story);
-  // Girişte kişinin daha önce gördüğü durumları yükler.
-  void connect(String userId, Map<String, DateTime> seen);
-  // Çıkışta ve misafir girişinde baştan başlar.
-  void reset();
-}
-Görülme bilgisi {durum kimliği: publishedAt} olarak tutulur; en çok 100 kayıt, fazlasında en eskisi silinir. Giriş
-yapmış kişide users.seenStories alanına yazılır; yazılamazsa sessizce geçilir.
-Cenaze durumu: publishedAt = duyurunun createdAt'i, expiresAt yok; hangi duyuruların gösterileceğini currentNotices belirler.
-CityStatus() parametresizdir. Duyuru sınırı: bugünün başlangıcından 7 gün öncesi. Durum, kayıtlı görülme zamanı
-publishedAt'ten önce değilse görülmüş sayılır; 100 kayıt aşılınca zamanı en eski olan silinir.
+lib/providers/city_story_store.dart içinde ChangeNotifier'dan türeyen, tek örnekli CityStoryStore sınıfını yaz. Görülen durumları
+tutar: giriş yapmış kişide users belgesinde saklanır, misafirde uygulama açık kaldığı sürece hatırlanır.
+- isSeen(CityStory story) → bool: aynı kimlikle yenilenen durum (ör. her akşamın nöbetçi eczaneleri) yeniden görülmemiş olur.
+- markSeen(CityStory story).
+- connect(userId, Map<String, DateTime> seen): girişte daha önce görülenleri yükler.
+- reset(): çıkışta ve misafir girişinde baştan başlar.
+Görülme bilgisi, durum kimliğine karşılık publishedAt olarak tutulur; durum, kayıtlı görülme zamanı publishedAt'ten önce
+değilse görülmüş sayılır. En çok 100 kayıt tutulur, aşılınca zamanı en eski olan silinir. Giriş yapmış kişide
+users.seenStories alanına yazılır; yazılamazsa sessizce geçilir.
+Cenaze durumunda publishedAt duyurunun createdAt'idir, expiresAt yoktur; hangi duyuruların gösterileceğini currentNotices
+belirler. Duyuru sınırı bugünün başlangıcından 7 gün öncesidir.
 ```
 
 ### P-7.3 – Durum görüntüleyici
 
 ```text
-lib/screens/citizen/city_stories.dart – CityStoryViewer({required List<List<CityStory>> rings, required int
-initialRing}). Instagram hikâyeleri gibi tam ekran açılır.
+lib/screens/citizen/city_stories.dart içinde CityStoryViewer({rings, initialRing}) ekranını yaz. rings (List<List<CityStory>>)
+her halkanın durumları, initialRing (int) açılacak halkadır; boş halka verilmez. Instagram hikâyeleri gibi tam ekran açılır.
 
 Davranış:
 - Açılınca halkanın ilk görülmemiş durumundan başlar (hepsi görülmüşse ilkinden). Gösterilen durum görüldü sayılır.
 - Her durum 10 saniye sürer. Bitince sıradaki duruma, halka bitince görülmemiş durumu olan sonraki halkaya geçer;
   yoksa kapanır.
-- Parmak değer değmez süre durur. 250 ms'den uzun basış "tutma" sayılır: bırakınca geçiş yapılmaz, süre sürer. Dokunuş: ekranın sol yarısı
+- Parmak değer değmez süre durur. 250 ms'den uzun basış "tutma" sayılır: bırakınca geçiş yapılmaz, süre sürer. Dokunuş:
+  ekranın sol yarısı
   önceki, sağ yarısı sonraki. Yatay kaydırma (60 px üstü): sola sonraki, sağa önceki. Dikey kaydırma geçiş yapmaz.
 - Uygulama arka plana geçince ve ayrıntı ekranı açıkken ilerlemez.
 - Ekran okuyucu: "{halka}, {n} / {toplam}. Duraklatmak için basılı tutun."; artır ve azalt eylemleri çalışır.
@@ -135,55 +100,59 @@ Görünüm: üst 5/11 ContentImage (dosya yoksa P-2.7 kutusu, ad bilinmiyorsa 0x
   "Örnek veri" etiketi, sağda "Kapat" düğmesi.
 - İçerik beyaz kartta (20 yarıçap, 18 dolgu): başlık 22/w800, açıklama 14 (0xFF526365), yerler, ayrıntılar; cenaze
   duyurusunda "Duyuruyu Aç" düğmesi (DeathNoticeDetailScreen(noticeId: story.noticeId), P-14.4; başkasına salt okunur).
-  Yeri yazılmış toplanma durumunda, kaydırmadan görünsün diye açıklamanın hemen altında aynı biçimde "Yol Tarifi" düğmesi (CityInfoScreen(assembly, "Acil Toplanma Alanları"), P-7.6). İkisinden de dönünce durum kaldığı yerden
+  Yeri yazılmış toplanma durumunda, kaydırmadan görünsün diye açıklamanın hemen altında aynı biçimde "Yol Tarifi" düğmesi
+  (CityInfoScreen(assembly, "Acil Toplanma Alanları"), P-7.6). İkisinden de dönünce durum kaldığı yerden
   sürer. En altta touch_app_outlined ve "Duraklatmak için basılı tutun, geçmek için dokunun."
 Önceki: halkanın ilk durumundayken, bu oturumda bitirilip geçilmiş son halkanın son durumuna döner; öyle bir halka yoksa
 durum kaldığı yerden sürer. Sonraki: sıradaki halkalardan görülmemiş durumu olan ilkine, onun ilk görülmemiş durumuna
 geçer; kalmadıysa ekran kapanır. Parmak basılıyken (250 ms'den uzun tutma), uygulama arka plandayken ve bu düğmelerle
-açılan sayfadayken süre ilerlemez. Yana 60'tan çok kaydırma halka içinde ileri/geri gider; ekranın sol yarısına dokunma geri, sağ yarısı ileri.
+açılan sayfadayken süre ilerlemez. Yana 60'tan çok kaydırma halka içinde ileri/geri gider; ekranın sol yarısına dokunma
+geri, sağ yarısı ileri.
 
 Görsel yüklenemezse
 0xFF174E51 zemin. Kapatma close_rounded.
 Durum kartının gölgesi 0x12053132 (12 bulanıklık, 0,4).
 
-Dışa açık imzalar (parametre adları ve varsayılanlar aynen):
-lib/screens/citizen/city_stories.dart (dışa aktarır: providers/city_story_store.dart)
-- CityStoryViewer({required List<List<CityStory>> rings, required int initialRing}) → Ana sayfadaki halkaların durum
-  ekranı.
-        rings: Her halkanın durumları; boş halka bulunmaz.
+city_stories.dart, city_story_store.dart dosyasını da dışa aktarır.
 ```
 
 ### P-7.4 – Haberler
 
 ```text
 lib/screens/citizen/content_widgets.dart:
-- ContentImage(name, fallback): ad → görsel eşlemesi: park city_park, transport transport_hero (Alignment(.55, 0)),
+- ContentImage(String? name, {Widget fallback}): uygulamadaki hazır görsel. Ad → görsel eşlemesi: park city_park,
+  transport transport_hero (Alignment(.55, 0)),
   water story_water, power story_power, roadwork story_roadwork, pharmacy story_pharmacy, assembly story_meeting,
   memorial story_memorial, bridge/hospital/concert news_*, monument/castle/museum/streets/mosque/swans place_*.
-  Ad null ya da bilinmeyense fallback, dosya yoksa const EmptyImageBox() gösterilir (P-2.7).
+  Ad null ya da bilinmeyense fallback, dosya yoksa boş görsel kutusu (EmptyImageBox) gösterilir (P-2.7).
 - StoryChannelLook: simgeler outage water_drop_outlined, power bolt_outlined, roadwork construction_rounded, pharmacy
   medical_services_outlined, assembly groups_outlined, notices volunteer_activism_outlined; görseller sırasıyla water,
   power, roadwork, pharmacy, assembly, memorial.
 - NewsCategoryLook: project location_city_rounded, event celebration_rounded, transport directions_bus_rounded,
   environment park_rounded; renkler environment 0xFF9BB5A4, event 0xFFB8A9A1, diğerleri 0xFF92BBC4.
-- NewsImage: haberin image alanı null ise kategori renginde zemin, CustomPainter ile sade şehir çizimi (güneş dairesi, zemin şeridi,
+- NewsImage(NewsItem news, {iconSize}): iconSize (double) varsayılan 54; haberin image alanı null ise kategori renginde
+  zemin, CustomPainter ile sade şehir çizimi (güneş dairesi, zemin şeridi,
   yedi bina) ve kategori simgesi.
-- ChannelBanner (150 yükseklik, 18 yarıçap), ContentHeading (18/w800 + 13 muted), ContentTag (softTint, 11/w700
-  primaryDark, 8 yarıçap), ContentParagraphs (boş satırla ayrılan paragraflar, 14.5, satır 1.5).
-- ContentDetailList(items, onCard): satırlar arasında ince çizgi; etiket 11 muted, değer 14/w700. Etikete göre simge:
+- ChannelBanner(StoryChannel channel) (150 yükseklik, 18 yarıçap), ContentHeading(title, {description}) (18/w800 + 13 muted;
+  description varsayılan boş), ContentTag(label) (softTint, 11/w700 primaryDark, 8 yarıçap), ContentParagraphs(text) (boş
+  satırla ayrılan paragraflar, 14.5, satır 1.5).
+- ContentDetailList(List<ContentDetail> items, {bool onCard}): onCard varsayılan true; beyaz kartın içindeyse zemini
+  koyulaşır, tek başınaysa kendisi karttır. Satırlar arasında ince çizgi; etiket 11 muted, değer 14/w700. Etikete göre simge:
   Mahalle location_on, Saat schedule, Tarih event, Alan park, Adres/Yer/Defin Yeri place, Cenaze Namazı mosque, Taziye
   home, Trafik traffic, Alternatif Yol alt_route, Ücret confirmation_number, Öne Çıkanlar star, Hizmetler checklist,
   diğerleri info.
-- ContentPlaceList(places, pharmacy): background zeminli, 14 yarıçaplı satırlar; ad 14/w700, adres 12 muted.
+- ContentPlaceList(List<ContentPlace> places, {bool pharmacy}): background zeminli, 14 yarıçaplı satırlar; ad 14/w700,
+  adres 12 muted.
 
-lib/screens/citizen/news_screen.dart – NewsScreen, başlık "Şehirdeki Gelişmeler". Konu etiketleri (Tümü + haberi olan
+lib/screens/citizen/news_screen.dart – NewsScreen, başlık "Şehirdeki Gelişmeler" (newsTitle sabiti). Konu etiketleri
+(Tümü + haberi olan
 konular). Haber kartı: 84'lük görsel, ContentTag, nearDay tarihi, başlık 14.5/w800, en çok iki satır özet. Durumlar:
 "Haberler yükleniyor…"; boşken newspaper_outlined, "Henüz haber yok", "Şehrin gelişmeleri ve etkinlikleri burada
 yayımlanacak."; sample varsa "Örnek haberler gösterilmektedir."
 
-lib/screens/citizen/news_detail_screen.dart – NewsDetailScreen, başlık "Haber Detayı". 200 yükseklikte görsel, konu
+lib/screens/citizen/news_detail_screen.dart – NewsDetailScreen(NewsItem news), başlık "Haber Detayı". 200 yükseklikte görsel, konu
 etiketi ve fullDate, başlık 22/w800, özet, ayrıntılar (onCard false), paragraflar; sample ise "Örnek haberdir; yer ve
-tarihler kurgudur." openNews(context, news) bu ekranı açar.
+tarihler kurgudur." openNews(context, NewsItem news) bu ekranı açar.
 
 Liste ekranları en çok 600 genişlikte ortalanır, dolgu 20,4,20,24.
 
@@ -194,25 +163,6 @@ diğerleri info_outline_rounded. Satır arası çizgi 0xFFDCE7E5, 48 girintili. 
 local_pharmacy_outlined, diğerleri place_outlined.
 Görseli olmayan içerikte çizim: beyaz (%28) güneş, 0xFF6B8F88 (%65) zemin, 0xFF456D70 (%52) yedi bina.
 Kanal görseli yoksa softTint zeminde kanal simgesi 54.
-
-Dışa açık imzalar (parametre adları ve varsayılanlar aynen):
-lib/screens/citizen/content_widgets.dart
-- ContentImage(String? name, {required Widget fallback}) → Uygulamadaki hazır görsel.
-- ChannelBanner(StoryChannel channel) → Bilgi sayfalarının başındaki halka görseli.
-- ContentHeading(String title, {String description = ''}) → Bilgi sayfalarındaki kartın başlığı ve açıklaması.
-- NewsImage(NewsItem news, {double iconSize = 54}) → Haberin görseli; yoksa kategorisinin çizimi.
-- ContentTag(String label) → Haberin konusu, yerin türü gibi kısa etiket.
-- ContentParagraphs(String text) → Boş satırla ayrılmış paragraflardan oluşan metin.
-- ContentDetailList(List<ContentDetail> items, {bool onCard = true}) → Bilgi satırları; her satır kendi simgesiyle.
-        onCard: Beyaz kartın içindeyse zemini koyulaşır; tek başına duruyorsa kendisi karttır.
-- ContentPlaceList(List<ContentPlace> places, {required bool pharmacy}) → Yer listesi (ör. nöbetçi eczaneler); dar
-  ekranda okunması zor tablo yerine kartlar.
-lib/screens/citizen/news_screen.dart
-- const newsTitle = 'Şehirdeki Gelişmeler' → Ana sayfadaki haber bölümünün ve haber listesinin adı.
-- NewsScreen() → Şehrin olumlu gelişmeleri ve etkinlikleri; konuya göre süzülür.
-lib/screens/citizen/news_detail_screen.dart
-- void openNews(BuildContext context, NewsItem news)
-- NewsDetailScreen(NewsItem news) → Haberin tamamı: görsel, tarih, bilgi satırları ve metin.
 ```
 
 ### P-7.5 – Kent Rehberi, Şehrimizi Keşfet, Tesisler
@@ -220,22 +170,26 @@ lib/screens/citizen/news_detail_screen.dart
 ```text
 lib/screens/citizen/place_widgets.dart: grup simge ve rengi – sight photo_camera_rounded 0xFFB4552D, facility
 apartment_rounded AppBrand.primary; tür simgeleri – historic account_balance, museum museum, park park, library
-local_library, sports sports_basketball, culture theater_comedy, youth diversity_3 (hepsi _rounded). PlaceImage (image
-null ise softTint zeminde tür simgesi), PlaceDistrict (location_on_outlined 15 + 12.5 muted).
+local_library, sports sports_basketball, culture theater_comedy, youth diversity_3 (hepsi _rounded). PlaceImage
+(CityPlace place, {double iconSize}) (image null ise softTint zeminde tür simgesi), PlaceDistrict(CityPlace place)
+(location_on_outlined 15 + 12.5 muted; yazılmamışsa yer kaplamaz).
 
-lib/screens/citizen/city_places_screen.dart – CityPlacesScreen(PlaceGroup group). sight → "Şehrimizi Keşfet", facility →
-"Tesisler". Üst çubukta "Haritada Gör" (map_outlined) Kent Rehberi'ni aynı bölümle açar. Birden çok tür varsa tür
+lib/screens/citizen/city_places_screen.dart – CityPlacesScreen(PlaceGroup group). sight → "Şehrimizi Keşfet"
+(discoverTitle sabiti), facility → "Tesisler" (facilitiesTitle sabiti). Üst çubukta "Haritada Gör" (map_outlined) Kent
+Rehberi'ni aynı bölümle açar. Birden çok tür varsa tür
 etiketleri (Tümü …).
 - Görülecek yer kartı: 180 yükseklikte görsel, tür etiketi, ad 17/w800, mahalle, özet.
 - Tesis kartı: TintedIcon 48, ad 15/w800, mahalle, "Saat" ayrıntısı 12.5/w700 primaryDark, sağda ok.
 - Durumlar: "Yerler yükleniyor…"; "Henüz yer eklenmedi" / "Şehrin görülecek yerleri burada tanıtılacak."; "Henüz tesis
   eklenmedi" / "Belediyenin tesisleri burada listelenecek."; sample varsa "Örnek kayıtlar gösterilmektedir."
 
-lib/screens/citizen/place_detail_screen.dart – PlaceDetailScreen, başlık yerin türü. Görsel (200; görselsiz 120), ad
+lib/screens/citizen/place_detail_screen.dart – PlaceDetailScreen(CityPlace place), başlık yerin türü. Görsel (200;
+görselsiz 120), ad
 22/w800, mahalle, özet, ayrıntılar, paragraflar, MapPreview 160, "Yol Tarifi Al". Not: sample ise "Örnek kayıttır;
 gitmeden önce çalışma saatlerini kontrol edin.", görseli varsa "Görsel temsilîdir."
 
-lib/screens/citizen/city_guide_screen.dart – CityGuideScreen({PlaceGroup? group}), başlık "Kent Rehberi". Haritada
+lib/screens/citizen/city_guide_screen.dart – CityGuideScreen({PlaceGroup? group}), başlık "Kent Rehberi" (guideTitle
+sabiti). group, harita açıldığında seçili bölümdür; null ise bütün yerler. Haritada
 tesisler ve görülecek yerler birlikte görünür.
 - Üstte arama alanı "Yer, tesis veya mahalle ara" (ad, mahalle ve türde, searchKey ile) ve Tümü / Görülecek Yerler /
   Tesisler etiketleri.
@@ -248,7 +202,8 @@ tesisler ve görülecek yerler birlikte görünür.
 Harita: başlangıç yakınlığı 12.5; bütün yerler CameraFit.coordinates ile sığdırılır (dolgu 40,48,40,40; en çok 16). Bölüm
 etiketi seçilince ve arama onaylanınca yeniden sığdırılır; aramada sonuç yoksa "Aramanıza uyan yer bulunamadı." SnackBar'ı çıkar.
 "Konumuma git" yakınlığı 15'tir; konum alınamazsa AppFailure açıklaması SnackBar ile yazılır. Kart yüksekliği 210 kabul edilir:
-"Konumuma git" ve iğne seçmek de kullanıcı hareketi sayılır; sonradan gelen veri haritayı yeniden sığdırmaz. Seçilen iğne kartın altında kalıyorsa harita (0, -105) kaydırmayla iğneye taşınır.
+"Konumuma git" ve iğne seçmek de kullanıcı hareketi sayılır; sonradan gelen veri haritayı yeniden sığdırmaz. Seçilen iğne
+kartın altında kalıyorsa harita (0, -105) kaydırmayla iğneye taşınır.
 
 PlaceGroupLook (simge, renk): sight photo_camera_rounded 0xFFB4552D, facility apartment_rounded primary. PlaceTypeLook:
 historic account_balance_rounded, museum museum_rounded, park park_rounded, library local_library_rounded, sports
@@ -257,30 +212,13 @@ yerin görseli, yoksa türünün simgesi. openPlace(context, place) ayrıntıyı
 Diğer simgeler: arama search_rounded, "Konumuma git" my_location_rounded, "Tüm yerleri göster" zoom_out_map_rounded, yol
 tarifi directions_outlined, çalışma saati schedule_rounded.
 Harita kartında yer adı 16.5/w800.
-
-Dışa açık imzalar (parametre adları ve varsayılanlar aynen):
-lib/screens/citizen/city_guide_screen.dart
-- const guideTitle = 'Kent Rehberi'
-- CityGuideScreen({PlaceGroup? group}) → Şehrin haritası: görülecek yerler ve belediye tesisleri konumlarıyla.
-        group: Harita açıldığında seçili bölüm; `null` ise bütün yerler.
-lib/screens/citizen/city_places_screen.dart
-- const discoverTitle = 'Şehrimizi Keşfet' → Menüdeki bölümlerin ve sayfalarının adları.
-- const facilitiesTitle = 'Tesisler'
-- CityPlacesScreen(PlaceGroup group) → Şehrin kendine has görülecek yerleri ya da belediye tesisleri; türe göre
-  süzülür.
-lib/screens/citizen/place_detail_screen.dart
-- void openPlace(BuildContext context, CityPlace place)
-- PlaceDetailScreen(CityPlace place) → Görülecek yerin ya da tesisin tanıtımı, haritadaki yeri ve yol tarifi.
-lib/screens/citizen/place_widgets.dart
-- PlaceImage(CityPlace place, {double iconSize = 30}) → Yerin görseli; yoksa türünün simgesi.
-- PlaceDistrict(CityPlace place) → Yerin mahallesi ve ilçesi; yazılmamışsa yer kaplamaz.
 ```
 
 ### P-7.6 – Yakındaki yerler listesi ve Acil Toplanma Alanları
 
 ```text
-lib/screens/citizen/nearby_place_list.dart – NearbyPlaceList(List<ContentPlace> places, {String query = ''}).
-Eczaneler ve toplanma yerleri için ortak liste.
+lib/screens/citizen/nearby_place_list.dart – NearbyPlaceList(List<ContentPlace> places, {query}).
+query varsayılan boştur. Eczaneler ve toplanma yerleri için ortak liste.
 - İzin önceden verildiyse konum sorulmadan alınır; verilmediyse liste görünür ve üstünde softTint kart çıkar: "Size en
   yakın olanı üstte görmek için konumunuzu kullanın. Konumunuz kaydedilmez." + "Konumumu Kullan".
 - Alınırken "Konumunuz bulunuyor…"; alınınca "Size en yakından uzağa sıralandı. Uzaklıklar kuş uçuşudur." ve "Konumumu
@@ -292,21 +230,15 @@ Eczaneler ve toplanma yerleri için ortak liste.
   "Size en yakın" etiketli. Sağda 34'lük daire düğmeler: "Ara" (telefon varsa) ve "Yol Tarifi" (konum varsa).
 - query ad ve adreste aranır; sonuç yoksa "Aramanıza uyan sonuç bulunamadı."
 
-lib/screens/citizen/city_info_screen.dart – CityInfoScreen({required StoryChannel channel, required String title}).
+lib/screens/citizen/city_info_screen.dart – CityInfoScreen({StoryChannel channel, title}).
 Menüde "Acil Toplanma Alanları" bu ekranı assembly kanalıyla açar. Yayındaki her durum bir AppPanel'dir: başlık,
-açıklama, NearbyPlaceList (uzaklık ve "Yol Tarifi"), ayrıntılar. Toplanma alanları places içinde konumlarıyla yayımlanır. Boşken "Şu an yeni durum yok" ve emptyText. sample varsa "Örnek bilgidir; gerçek
+açıklama, NearbyPlaceList (uzaklık ve "Yol Tarifi"), ayrıntılar. Toplanma alanları places içinde konumlarıyla yayımlanır.
+Boşken "Şu an yeni durum yok" ve emptyText. sample varsa "Örnek bilgidir; gerçek
 adres ve kurum değildir."
 
-Simgeler: konum satırı ve konum izni near_me_rounded, izin kapalıysa settings_outlined; "Ara" call_rounded, "Yol Tarifi" directions_rounded.
+Simgeler: konum satırı ve konum izni near_me_rounded, izin kapalıysa settings_outlined; "Ara" call_rounded, "Yol Tarifi"
+directions_rounded.
 Kartın sağındaki "Ara" ve "Yol tarifi" düğmelerinde yazı 11.5/w700, en çok 58 genişlik.
-
-Dışa açık imzalar (parametre adları ve varsayılanlar aynen):
-lib/screens/citizen/nearby_place_list.dart
-- NearbyPlaceList(List<ContentPlace> places, {String query = ''}) → Yerleri (ör. eczaneler) kullanıcıya uzaklığına
-  göre, en yakından başlayarak listeler; her yerin uzaklığı, yol tarifi ve varsa telefonu vardır.
-        query: Doluysa yalnızca adında ya da adresinde geçen yerler gösterilir.
-lib/screens/citizen/city_info_screen.dart
-- CityInfoScreen({required StoryChannel channel, required String title}) → Menüdeki Acil Toplanma Alanları sayfası.
 ```
 
 ### Yerleşim ve ölçüler

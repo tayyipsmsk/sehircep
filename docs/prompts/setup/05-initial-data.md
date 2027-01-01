@@ -11,7 +11,8 @@
 ```text
 tool/firebase/ klasöründe Node.js (ES modülleri) projesi oluştur: firebase-admin ^14.7.0; geliştirme için
 @firebase/rules-unit-testing ^6.0.0 ve firebase ^13.5.1.
-npm betikleri: "seed": "node seed.mjs" (başlangıç verisini yazar), "test:rules": "node --test firestore_rules.test.mjs".
+npm betikleri: seed başlangıç verisini yazar (seed.mjs), test:rules kural testlerini çalıştırır (node'un kendi test aracıyla
+firestore_rules.test.mjs).
 
 Seed betiği:
 - FIRESTORE_EMULATOR_HOST tanımlıysa öykünücüye, değilse GOOGLE_APPLICATION_CREDENTIALS anahtarıyla canlı projeye
@@ -21,17 +22,16 @@ Seed betiği:
 - latitude ve longitude alanlarını GeoPoint'e çevirip location adıyla yazar.
 - Zaman alanlarını betik ekler: departments.createdAt ve roles.updatedAt sunucu saati.
 Veriyi dört dosyaya ayır. Dışa aktarım adları (testler bu dosyaları okur):
-- base_data.mjs: departments [{ id, name }], rolePermissions { rolAdı: [yetki, …] },
-  reportCategories [{ id, name, description, departmentId }]. Her birim ve kategori tek satırda, anahtarlar bu sırayla
-  ve tek tırnakla yazılır; order alanı dizinin sonunda .map((x, i) => ({ ...x, order: i + 1 })) ile eklenir. Rol yetkileri
-  'yetkiAdı' metinleridir; testler bu dosyayı metin olarak da okur
-- city_data.mjs: cemeteries [{ id, name, address, latitude, longitude }], placeIn(cemetery, { north, east }),
-  searchKey, searchKeys, graves, transitStops, transitLines [{ id, number, name, headwayMinutes, firstDeparture,
-  lastDeparture, stops: [{ stopId, minutes }] }]
+- base_data.mjs: departments (id, name), rolePermissions (rol adına göre yetki adları), reportCategories (id, name,
+  description, departmentId). Her birim ve kategori tek satırda, alanlar bu sırayla ve değerler tek tırnakla yazılır; order
+  alanı satırlara yazılmaz, dizideki sıraya göre 1'den başlayarak sonradan eklenir. Testler bu dosyayı metin olarak da okur.
+- city_data.mjs: cemeteries (id, name, address, latitude, longitude), placeIn(cemetery, {north, east}), searchKey, searchKeys,
+  graves, transitStops, transitLines (id, number, name, headwayMinutes, firstDeparture, lastDeparture, stops; stops
+  öğelerinde stopId ve minutes).
 - content_data.mjs: news, pharmacies, dutyRosters, helpArticles
 - place_data.mjs: cityPlaces
-details alanı [{ label, value }] haritalarının dizisidir. Durumlardaki places ve nöbet çizelgesindeki pharmacies
-alanı { name, address, phone, latitude, longitude } haritalarının dizisidir.
+details alanı, label ve value taşıyan haritaların dizisidir. Durumlardaki places ve nöbet çizelgesindeki pharmacies alanı
+name, address, phone, latitude ve longitude taşıyan haritaların dizisidir.
 ```
 
 ### P-5.2 – Birimler, rol yetkileri, kategoriler

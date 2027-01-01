@@ -9,41 +9,30 @@
 ### P-15.1 – Depolar
 
 ```text
-// lib/repositories/transit_repository.dart
-// dışa aktarır (export): core/app_failure.dart, models/transit.dart
-// Duraklar (`transit_stops`) ve hatlar (`transit_lines`). Şehir verisidir; giriş yapmadan okunur, uygulamadan
-// değiştirilemez.
-abstract class TransitRepository {
-  static TransitRepository instance = FirestoreTransitRepository();
-  // Tüm duraklar ada, hatlar numaraya göre.
-  Future<TransitNetwork> fetchNetwork();
-}
+lib/repositories/transit_repository.dart içinde soyut TransitRepository'yi ve FirestoreTransitRepository'yi yaz (instance alanı,
+P-1.2). Duraklar (transit_stops) ve hatlar (transit_lines) giriş yapmadan okunur, uygulamadan değiştirilemez. Dosya
+core/app_failure.dart ve transit.dart'ı da dışa aktarsın.
+- fetchNetwork() → Future<TransitNetwork>: bütün duraklar ve hatlar.
 Duraklar ada, hatlar numaraya göre okunur. Durağı bulunmayan sıra atlanır; iki duraktan az ya da sıklığı olmayan hat
 listeye alınmaz.
 
-// lib/repositories/transit_card_repository.dart
-// dışa aktarır (export): core/app_failure.dart, models/transit_card.dart
-// Ulaşım kartı (`transit_cards`) ve kart hareketleri (`card_transactions`). Yalnızca kartı ekleyen vatandaş
-// görür. Kart sistemi deneme amaçlıdır: bakiye yüklemede gerçek ödeme alınmaz, banka bilgisi istenmez.
-abstract class TransitCardRepository {
-  static TransitCardRepository instance = FirestoreTransitCardRepository();
-  // Vatandaşın hesabındaki kart; eklenmemişse `null`.
-  Stream<TransitCard?> watchCard(String ownerId);
-  // Karttaki son hareketler, yeniden eskiye.
-  Stream<List<CardTransaction>> watchTransactions(TransitCard card);
-  // Kartı hesaba ekler. Daha önce kaldırılan kart bakiyesi ve hareketleriyle geri gelir; yeni kartın bakiyesi
-  // sıfırdır.
-  Future<void> addCard(String number, {required String ownerId});
-  // Kartı hesaptan kaldırır; bakiyesi kartta kalır.
-  Future<void> removeCard(String id);
-  // [amount] kuruş yükler ve hareketi kaydeder.
-  Future<void> topUp(String id, int amount);
-}
+lib/repositories/transit_card_repository.dart içinde soyut TransitCardRepository'yi ve FirestoreTransitCardRepository'yi yaz
+(instance alanı, P-1.2). Kartı (transit_cards) ve hareketlerini (card_transactions) yalnızca ekleyen vatandaş görür. Kart sistemi
+deneme amaçlıdır: gerçek ödeme alınmaz, banka bilgisi istenmez. Dosya core/app_failure.dart ve transit_card.dart'ı da dışa
+aktarsın.
+- watchCard(ownerId) → Stream<TransitCard?>: vatandaşın kartı; eklenmemişse null.
+- watchTransactions(TransitCard card) → Stream<List<CardTransaction>>: son hareketler, yeniden eskiye.
+- addCard(number, {ownerId}) → Future: daha önce kaldırılan kart bakiyesi ve hareketleriyle geri gelir; yeni kartın bakiyesi
+  sıfırdır.
+- removeCard(id) → Future: kartı hesaptan kaldırır; bakiyesi kartta kalır.
+- topUp(id, int amount) → Future: kuruş olarak yükler ve hareketi kaydeder.
+Ayrıntılar:
 Kart belgesi {kullanıcı}_{numara}. watchCard: sahibi ve active true olan tek kart. watchTransactions: son 20 hareket.
 addCard: belge varsa yalnızca active true yapılır, yoksa 0 bakiyeyle oluşturulur. removeCard: active false. topUp: işlem
 içinde karttaki bakiye okunur, TransitCard.topUpProblem denetlenir, bakiye ve hareket birlikte yazılır. Kart yoksa "Kart
 hesabınızda bulunamadı."
-Var olmayan kart belgesi işlem içinde okunabilir (P-4.6 get kuralı kimliğe bakar). active değişikliğinde updatedAt de yazılır.
+Var olmayan kart belgesi işlem içinde okunabilir (P-4.5'teki okuma kuralı kimliğe bakar). active değişikliğinde updatedAt
+de yazılır.
 
 Hat belgesindeki stops sırası {stopId, minutes} öğelerindendir. transit_cards: updatedAt ve lastTransactionId; card_transactions:
 cardId, ownerId, type, amount, line, createdAt.
@@ -78,27 +67,16 @@ Simgeler: arama search_rounded; kart özeti directions_bus_filled_rounded; alt �
 Alt çubukta ayrıca map_outlined, format_list_bulleted_rounded ve person_outline_rounded.
 Alt çubuk simgeleri 25, ortadaki düğme 52x52 ve add_rounded 34.
 
-Dışa açık imzalar (parametre adları ve varsayılanlar aynen):
-lib/screens/transport/transport_screen.dart
-- TransportScreen({required VoidCallback onMap, required VoidCallback onReport, required VoidCallback onRequests,
-  required VoidCallback onProfile}) → Ulaşım modülünün giriş ekranı: hatlar, duraklar ve ulaşım kartı.
-lib/screens/transport/transport_widgets.dart
-- PreferredSizeWidget transportAppBar(String title) → Ulaşım ekranlarında ortak kullanılan parçalar.
-- transportButtonStyle (değeri yerleşim dosyasında) → Ulaşım ekranlarındaki ana düğmenin görünümü.
-- TransitNetworkView({required Widget Function(BuildContext context, TransitNetwork network) builder}) → Durakları ve
-  hatları yükler; yüklenirken, hata olduğunda ve kayıt yokken ortak görünümleri gösterir.
-- String waitLabel(DateTime time, DateTime now) → Otobüsün gelişine kalan süre: "Şimdi", "6 dk"; bir saat ve sonrası
-  için saat, ör. "18.40".
-- String waitDetail(List<DateTime> times, DateTime now) → waitLabel altındaki açıklama: sonraki otobüsün saati; ilk
-  otobüs bir saatten uzaksa günü.
-- WaitTime({required List<DateTime> times, required DateTime now}) → Otobüsün gelişine kalan süre ve altında sonraki
-  sefer.
-- InputDecoration transportSearchDecoration(String hint) → Arama kutusunun görünümü.
-- TransportLineBadge(String number, {double size = 48}) → Hat numarasını gösteren turkuaz kutu, ör. "101".
-- TransportSegmented({required String first, required String second, required bool secondSelected, required
-  ValueChanged<bool> onChanged}) → İki seçenekli düğme grubu (Gidiş / Dönüş, Duraklar / Sefer Saatleri).
-- TransportInfoChip({required IconData icon, required String text}) → Küçük bilgi etiketi, ör. "3 durak" veya "Her 15
-  dk".
+Bileşenlerin ve işlevlerin parametreleri:
+transport_widgets.dart:
+- transportAppBar(title) → PreferredSizeWidget
+- TransitNetworkView({builder}): builder (context ve TransitNetwork alan, bileşen döndüren işlev).
+- waitLabel(time, now) → String: time (DateTime).
+- waitDetail(times, now) → String
+- transportSearchDecoration(hint) → InputDecoration
+- TransportLineBadge(number, {size}): size (double, varsayılan 48).
+- TransportSegmented({first, second, secondSelected, onChanged}): secondSelected (bool), onChanged (bool alan işlev).
+- WaitTime({times, now}), TransportInfoChip({icon, text}).
 ```
 
 ### P-15.3 – Hatlar, hat ayrıntısı ve yoldaki otobüsler
@@ -119,7 +97,7 @@ lib/screens/transport/transport_lines_screen.dart – TransportLinesScreen, baş
 veya durak"; not "Örnek hatlar ve sefer saatleri gösterilmektedir."; kartta rozet, hat adı 15.5/w800, "{ilk} → {son}", "{n}
 durak", "Her {n} dk". Boşken "Hat bulunamadı" / "Hat numarasını ya da durak adını kontrol edip yeniden deneyin."
 
-lib/screens/transport/transport_line_detail.dart – TransportLineDetailScreen(line, initialReturnTrip), başlık "Hat
+lib/screens/transport/transport_line_detail.dart – TransportLineDetailScreen({line, initialReturnTrip}), başlık "Hat
 Detayı". Yukarıdan aşağıya:
 1. Rozet 54, ad, yön, etiketler (durak sayısı, sıklık, "06.30 – 23.00").
 2. "Gidiş" / "Dönüş".
@@ -133,9 +111,11 @@ Otobüse dokununca bir şey olmaz; takip kipi yoktur.
 MapScrollPage: parmak haritaya basılıyken sayfanın kaydırma fiziği NeverScrollable olur. showsPoints: noktaların tamamı, kenar
 boşlukları düşüldükten sonra haritada görünüyorsa true.
 Harita kenar boşlukları: sol 34, üst 52, alt 26, sağ right (varsayılan 34). fitPoints ve showsPoints aynı boşluğu kullanır.
-Hat Detayı haritası line.route duraklarının konumlarıyla fitPoints(..., right: 70) kullanır; "Hattın tamamını göster" aynı sığdırmayı
+Hat Detayı haritası, hattın durak konumlarını fitPoints ile sağ boşluk 70 olacak biçimde sığdırır; "Hattın tamamını
+göster" aynı sığdırmayı
 yineler.
-typedef BusesAt = List<MovingBus> Function(DateTime now) (live_buses.dart). approachLabel: waitLabel "Şimdi" ise "{durak} durağına
+BusesAt (live_buses.dart), verilen andaki otobüsleri döndüren işlevin tür adıdır: DateTime alır, List<MovingBus> döner.
+approachLabel: waitLabel "Şimdi" ise "{durak} durağına
 varıyor", değilse "{durak} durağına {waitLabel}". BusLayer dokunmayı altındaki durağa geçirir (IgnorePointer).
 
 Simgeler: durak sayısı place_outlined, sıklık schedule_rounded, çalışma saatleri wb_twilight_rounded, sıradaki kalkış
@@ -144,34 +124,27 @@ departure_board_rounded, tamamını göster zoom_out_map_rounded, sonuç yok sea
 Otobüs simgesi directions_bus_rounded. Gölgeler: durak adı 0x30000000, durak iğnesi 0x40000000 (4 bulanıklık),
 otobüs 0x55000000 (5 bulanıklık).
 
-Dışa açık imzalar (parametre adları ve varsayılanlar aynen):
-lib/screens/transport/transport_lines_screen.dart
-- TransportLinesScreen() → Hat listesi; numara, güzergâh veya durak adıyla aranır.
-lib/screens/transport/transport_line_detail.dart
-- TransportLineDetailScreen({required TransitLine line, bool initialReturnTrip = false}) → Bir hattın güzergâhı,
-  yoldaki otobüsleri, durakları ve sefer saatleri.
-        initialReturnTrip: Durak ekranından dönüş yönündeki bir hat açıldığında `true` olur.
-lib/screens/transport/transport_map.dart
-- CameraFit fitPoints(List<LatLng> points, { double right = 34, double maxZoom = 15}) → Verilen noktaların tamamını
-  gösteren görünüm.
-- bool showsPoints(MapCamera camera, List<LatLng> points, {double right = 34}) → Noktaların tamamı, işaretleri
-  kesilmeden haritada görünüyor mu?
-- MapScrollPage({required List<Widget> above, required Widget map, required List<Widget> below}) → Ortasında harita
-  olan, kaydırılabilir ekran.
-- PolylineLayer routeLayer(List<TransitStop> stops) → Durakları sırayla birleştiren çizgi.
-- Marker routeDot(TransitStop stop, {required bool end}) → Güzergâh üzerindeki küçük durak noktası.
-- Marker stopLabel(TransitStop stop) → Durağın üstünde duran ad etiketi.
-- const busColor = Color(0xFFB85C00) → Otobüslerin rengi; duraklardan ve güzergâhtan ayrılır.
-- Marker busMarker(MovingBus bus) → Yoldaki otobüs: hat numarası ve otobüs simgesi.
-- Marker stopPin(TransitStop stop, { required bool selected, required bool isDestination, required VoidCallback
-  onTap}) → Haritada dokunularak seçilen durak.
-lib/screens/transport/live_buses.dart
-- BusLayer(BusesAt busesAt) → Haritada her saniye ilerleyen otobüsler.
-- BusStatus({required BusesAt busesAt, required String countLabel, required String emptyLabel}) → Haritanın altındaki
-  bilgi: kaç otobüs yolda ya da yaklaşıyor.
-        countLabel: Otobüs sayısının yanındaki yazı, ör. "otobüs yolda".
-- BusIcon({double size = 30, bool active = true}) → Otobüslerin listelerdeki simgesi.
-- String approachLabel(MovingBus bus, DateTime now) → Otobüsün sıradaki durağa uzaklığı, ör. "Kızılay durağına 2 dk".
+Bileşenlerin ve işlevlerin parametreleri:
+transport_line_detail.dart:
+- TransportLineDetailScreen({line, initialReturnTrip}): initialReturnTrip (bool, varsayılan false: durak ekranından
+  dönüş yönündeki bir hat açıldığında true olur).
+transport_map.dart:
+- fitPoints(points, {right, maxZoom}) → CameraFit: points (List<LatLng>), right (double, varsayılan 34), maxZoom
+  (double, varsayılan 15).
+- showsPoints(camera, points, {right}) → bool: camera (MapCamera), points (List<LatLng>), right (double, varsayılan
+  34).
+- MapScrollPage({above, map, below}): above (List<Widget>), map (Widget), below (List<Widget>).
+- routeLayer(stops) → PolylineLayer
+- routeDot(stop, {end}) → Marker: end (bool).
+- stopLabel(stop) → Marker
+- busMarker(bus) → Marker
+- stopPin(stop, {selected, isDestination, onTap}) → Marker: selected (bool), isDestination (bool).
+live_buses.dart:
+- BusLayer(busesAt): busesAt (BusesAt).
+- BusStatus({busesAt, countLabel, emptyLabel}): busesAt (BusesAt), countLabel (otobüs sayısının yanındaki yazı, ör.
+  "otobüs yolda").
+- BusIcon({size, active}): size (double, varsayılan 30), active (bool, varsayılan true).
+- approachLabel(bus, now) → String
 ```
 
 ### P-15.4 – Duraklar
@@ -195,11 +168,13 @@ lib/screens/transport/transport_stops_screen.dart – TransportStopsScreen, baş
 lib/screens/transport/stop_list_sheet.dart – showStopListSheet: ekranın %72'si (klavye açıkken tamamı), "Biniş Durağı
 Seçin" / "İniş Durağı Seçin", "Durak ara", görünür kaydırma çubuklu liste; durak adı 15/w700 ve "Hatlar: 101, 102".
 Diğer alanda seçili durak listede yer almaz. Sonuç yoksa "Bu adla bir durak bulunamadı."
-Haritada bir durağa dokununca seçili alan (_selectDestination) dolar: başta biniş; biniş seçilince,
+Haritada bir durağa dokununca seçili alan dolar: başta biniş; biniş seçilince,
 iniş boşsa iniş. Biniş temizlenince seçili alan yeniden biniş olur; iniş temizlenince değişmez. Alana dokunmak onu
 seçili yapar ve durak listesini açar; listede öbür alanın durağı seçilemez. İletiler SnackBar'dır. Seçimden sonra durak,
-güzergâh ve yaklaşan otobüsler görünecek biçimde harita kayar (sağ boşluk 84). Güzergâh yokken hepsi zaten görünüyorsa harita oynamaz,
-görünmüyorsa en çok o anki yakınlıkla sığdırılır (yakınlaşılmaz ki öbür duraklar da seçilebilsin); güzergâh varken en çok 15. En yakın durak iniş durağıyla
+güzergâh ve yaklaşan otobüsler görünecek biçimde harita kayar (sağ boşluk 84). Güzergâh yokken hepsi zaten görünüyorsa
+harita oynamaz,
+görünmüyorsa en çok o anki yakınlıkla sığdırılır (yakınlaşılmaz ki öbür duraklar da seçilebilsin); güzergâh varken en çok
+15. En yakın durak iniş durağıyla
 aynıysa iniş boşaltılır. Güzergâh, ilk gelen hattın iki durak arasındaki parçasıdır; ters yöndeki hat listeye girmez.
 
 Yönlendirme metinleri tam hâliyle: "Listeden veya haritadan biniş durağını seçin.", "Listeden veya haritadan iniş durağını
@@ -208,23 +183,23 @@ directions_outlined, hat yok alt_route_rounded, listede seçili durak check_roun
 Durak simgesi directions_bus_rounded.
 Gelen otobüs satırında hat rozeti 42.
 
-Dışa açık imzalar (parametre adları ve varsayılanlar aynen):
-lib/screens/transport/transport_stops_screen.dart
-- TransportStopsScreen() → Biniş (ve isteğe bağlı iniş) durağı seçilerek gelen hatlar listelenir.
-lib/screens/transport/stop_list_sheet.dart
-- Future<TransitStop?> showStopListSheet(BuildContext context, { required String title, required TransitNetwork
-  network, TransitStop? selected, TransitStop? excluded}) → Kaydırılabilir durak listesi.
+Bileşenlerin ve işlevlerin parametreleri:
+stop_list_sheet.dart:
+- showStopListSheet(context, {title, network, selected, excluded}) → Future<TransitStop?>: selected (TransitStop?),
+  excluded (TransitStop?).
 ```
 
 ### P-15.5 – Ulaşım Kartım
 
 ```text
-lib/widgets/transit_card_visual.dart – TransitCardVisual(number, balanceLabel): zemini transit_card_bg görsel yeri olan (P-2.7) 1.7 oranlı kart;
+lib/widgets/transit_card_visual.dart – TransitCardVisual({number, balanceLabel}): zemini transit_card_bg görsel yeri olan
+(P-2.7) 1.7 oranlı kart;
 "Ulaşım Kartım", "Deneme kartı" etiketi (0xFFADE5D5 / 0xFF07554C), gizlenmiş numara 17/w800, bakiye 19/w800. Yazı
 büyüdükçe kart uzar.
 
-lib/screens/transport/transit_card_screen.dart – TransitCardScreen(ownerId), başlık "Ulaşım Kartım".
-- Kart yoksa transit_card_empty görsel yeri (yükseklik 180, P-2.7), "Henüz kart eklenmedi", "Ulaşım kartınızı ekleyerek bakiyenizi ve son
+lib/screens/transport/transit_card_screen.dart – TransitCardScreen({ownerId}), başlık "Ulaşım Kartım".
+- Kart yoksa transit_card_empty görsel yeri (yükseklik 180, P-2.7), "Henüz kart eklenmedi", "Ulaşım kartınızı ekleyerek
+  bakiyenizi ve son
   işlemlerinizi görüntüleyin.", "Kart Ekle", "Kart sistemi deneme amaçlıdır; yeni kartın bakiyesi sıfırdır."
 - Kart varsa görsel, "Bakiye Yükle" ve "Kartı Kaldır", "Son İşlemler" ("Bakiye yükleme" / "Mobil uygulama", +tutar yeşil
   0xFF398B61; "Biniş"), boşken "Henüz işlem yok" / "Bakiye yüklediğinizde işlemleriniz burada listelenir."; not "Kart
@@ -242,24 +217,19 @@ lib/screens/transport/transit_card_sheets.dart (ikisi de sonuç metnini döndür
 "Başka tutar" yazılınca hazır tutarların seçimi kalkar; alan boşalınca tutar da boş kalır ("Tutar Seçin", düğme kapalı). Hazır
 tutara dokunmak alanı temizler. Sınır dışı tutarda topUpProblem metni düğmeye basınca gösterilir.
 
-Yüklenirken "İşlemler yükleniyor…". Simgeler: kart ekle add_card_rounded, işlem satırında yükleme account_balance_wallet_outlined ve biniş
+Yüklenirken "İşlemler yükleniyor…". Simgeler: kart ekle add_card_rounded, işlem satırında yükleme
+account_balance_wallet_outlined ve biniş
 directions_bus_outlined (38), kaldır
 credit_card_off_outlined, işlem yok receipt_long_outlined; kart görselinde directions_bus_filled_rounded ve
 contactless_rounded.
 Boş kart görseli 180 yükseklikte. Kart üzerinde numara ile bakiye arasında 175 genişlikte beyaz %38 ince çizgi.
 
-Dışa açık imzalar (parametre adları ve varsayılanlar aynen):
-lib/screens/transport/transit_card_screen.dart
-- TransitCardScreen({required String ownerId}) → Vatandaşın ulaşım kartı: ekleme, bakiye yükleme, hareketler ve
-  kaldırma.
-lib/screens/transport/transit_card_sheets.dart
-- Future<String?> showAddCardSheet(BuildContext context, String ownerId) → Ulaşım kartı ekleme ve bakiye yükleme
-  pencereleri.
-- Future<String?> showTopUpSheet(BuildContext context, TransitCard card)
-lib/widgets/transit_card_visual.dart
-- TransitCardVisual({required String number, required String balanceLabel}) → Ulaşım kartının görünümü: numarasının
-  sonu ve bakiyesi.
-        number: "•••• 1234" biçiminde.
+Bileşenlerin ve işlevlerin parametreleri:
+transit_card_sheets.dart:
+- showAddCardSheet(context, ownerId) → Future<String?>
+- showTopUpSheet(context, card) → Future<String?>: card (TransitCard).
+transit_card_visual.dart:
+- TransitCardVisual({number, balanceLabel}): number ("•••• 1234" biçiminde).
 ```
 
 ### Yerleşim ve ölçüler

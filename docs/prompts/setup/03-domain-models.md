@@ -6,99 +6,64 @@
 
 ## Promptlar
 
-Aşağıdaki sözleşmelerde bütün alanlar `final`, sınıflar `@immutable` ve kurucular adlandırılmış parametrelidir. Varsayılanı yazılmayan ve boş olamayan alanlar `required`'dır.
+Bütün sınıflar değişmezdir (immutable): alanlar final, kurucular const ve adlandırılmış parametrelidir. Türü yazılmayan alan metindir (String); türünün sonunda `?` olan alan boş olabilir. Varsayılanı yazılmayan ve boş olamayan alan zorunludur (required).
 
 ### P-3.1 – Kullanıcı, rol ve yetki
 
 ```text
-// lib/models/user_role.dart
-// Uygulamadaki kullanıcı rolleri. `roles` koleksiyonunun belge kimlikleri bu adlarla aynıdır.
-enum UserRole {
-  systemAdmin('Sistem Yöneticisi', 'Kullanıcı, rol ve birim yönetimi; tüm talepler'),
-  unitManager('Birim Yöneticisi', 'Yalnızca kendi biriminin taleplerini yönetir'),
-  fieldTeam('Saha Ekibi', 'Yalnızca kendi ekibine atanan görevleri yürütür'),
-  citizen('Vatandaş', 'Talep oluşturur, destekler, kendi kayıtlarını görür'),
-  observer('Gözlemci', 'Rapor ve istatistikleri okur, değişiklik yapamaz');
-  final String label;
-  final String description;
-  // Bu roldeki kullanıcının bir birime/ekibe bağlı olması zorunludur.
-  bool get needsDepartment => this == UserRole.unitManager || this == UserRole.fieldTeam;
-}
-// İşlem bazında yetkiler. Ekranlar ve [OperationsStore] yalnızca bu listeye bakarak karar verir; rol adlarına
-// göre dağınık kontrol yapılmaz.
-enum Permission {
-  viewAllTickets('Tüm talepleri görüntüleme', 'Talepler'),
-  viewDepartmentTickets('Kendi biriminin taleplerini görüntüleme', 'Talepler'),
-  viewTeamTasks('Kendi ekibine atanan görevleri görüntüleme', 'Talepler'),
-  assignTickets('Talebi ekibe atama', 'Talepler'),
-  reviewTickets('Tamamlanmayı onaylama / ekibe geri gönderme', 'Talepler'),
-  workOnTasks('Görevi başlatma / onaya gönderme', 'Talepler'),
-  createRequests('Arıza ve vefat bildirimi yapma', 'Vatandaş işlemleri'),
-  supportReports('Bildirimi destekleme', 'Vatandaş işlemleri'),
-  viewStatistics('Operasyon özeti ve istatistikleri görüntüleme', 'Raporlama'),
-  manageUsers('Kullanıcı yönetimi', 'Yönetim'),
-  manageRoles('Rol ve yetki yönetimi', 'Yönetim'),
-  manageDepartments('Birim ve ekip yönetimi', 'Yönetim'),
-  manageNotices('Cenaze duyurularını kaldırma', 'Yönetim');
-  final String label;
-  final String group;
-}
-// lib/models/app_user.dart
-// dışa aktarır (export): models/user_role.dart
-// Uygulamada oturum açmış (veya yönetim ekranında listelenen) kullanıcı.
-class AppUser {
-  const AppUser({required this.id, required this.name, required this.email, required this.role, this.department,
-      this.active = true});
-  final String id;
-  final String name;
-  final String email;
-  final UserRole role;
-  // Birim Yöneticisi için yönettiği birim, Saha Ekibi için bağlı olduğu ekip. Birimi olmayan saha görevlisi
-  // bütün ekiplerin görevlerini görür.
-  final String? department;
-  final bool active;  // varsayılan: true
-  AppUser copyWith({String? name, String? email, UserRole? role, String? department, bool clearDepartment =
-      false, bool? active});
-}
-// lib/models/department.dart
-// Belediye birimi. Firestore'daki `departments` koleksiyonunda belge kimliği [id], görünen adı [name] alanıdır;
-// birimler [order] sırasıyla listelenir. Her birimin tek bir saha ekibi vardır ve ekip birimin adını taşır.
-class Department {
-  const Department({required this.id, required this.name, this.order = 0});
-  final String id;
-  final String name;
-  final int order;  // varsayılan: 0
-}
-// Birim adından belge kimliği üretir: Türkçe harfler sadeleşir, "ve" bağlacı atlanır. Örnek: "Su ve
-// Kanalizasyon" → `su-kanalizasyon`.
-String departmentSlug(String name);
-departmentSlug: Türkçe harfleri sadeleştirip küçültür, sözcükleri "-" ile birleştirir, "ve" sözcüğünü atlar;
-hiçbir şey kalmazsa "birim" döner.
+lib/models/user_role.dart içinde iki enum yaz.
 
-// lib/models/profile_details.dart
-// Vatandaşın bildirim almak isteyebileceği konular.
-enum NotificationTopic {
-  requestStatus('Talep durumu', 'Başvuru ve taleplerinizle ilgili durum güncellemeleri.'),
-  announcements('Duyuru ve kesintiler', 'Önemli duyurular, planlı çalışmalar ve kesintiler.'),
-  events('Etkinlikler', 'Belediyenin düzenlediği etkinlikler ve faaliyetler.'),
-  nearby('Yakınımdaki gelişmeler', 'Çevrenizdeki belediye çalışmaları ve gelişmeler.');
-  final String title;
-  final String description;
-}
-// Profilde girilen ek bilgiler; Firestore'da kullanıcının `users` belgesinde durur. Ad ve e-posta oturumdaki
-// kullanıcıda (SessionStore) tutulur.
-class ProfileDetails {
-  const ProfileDetails({this.phone = '', this.district = '', this.notifications = defaultNotifications});
-  static const defaultNotifications = <NotificationTopic, bool>{ NotificationTopic.requestStatus: true,
-      NotificationTopic.announcements: true, NotificationTopic.events: false, NotificationTopic.nearby: true };
-  final String phone;  // varsayılan: ''
-  final String district;  // varsayılan: ''
-  final Map<NotificationTopic, bool> notifications;  // varsayılan: defaultNotifications
-  bool isOn(NotificationTopic topic) => notifications[topic] ?? false;
-  int get enabledCount => NotificationTopic.values.where(isOn).length;
-  ProfileDetails copyWith({String? phone, String? district, Map<NotificationTopic, bool>? notifications});
-}
-Varsayılan tercihler: requestStatus, announcements ve nearby açık; events kapalı.
+UserRole: her değerin label ve description metni vardır. roles koleksiyonunun belge kimlikleri bu adlarla aynıdır.
+| değer | label | description |
+| systemAdmin | Sistem Yöneticisi | Kullanıcı, rol ve birim yönetimi; tüm talepler |
+| unitManager | Birim Yöneticisi | Yalnızca kendi biriminin taleplerini yönetir |
+| fieldTeam | Saha Ekibi | Yalnızca kendi ekibine atanan görevleri yürütür |
+| citizen | Vatandaş | Talep oluşturur, destekler, kendi kayıtlarını görür |
+| observer | Gözlemci | Rapor ve istatistikleri okur, değişiklik yapamaz |
+- needsDepartment getter'ı: unitManager ve fieldTeam için doğru; bu roller bir birime bağlı olmak zorundadır.
+
+Permission: işlem bazında yetkiler; her değerin label ve group metni vardır. Ekranlar ve OperationsStore yalnızca bu listeye
+bakarak karar verir, rol adına göre dağınık denetim yapılmaz.
+| değer | label | group |
+| viewAllTickets | Tüm talepleri görüntüleme | Talepler |
+| viewDepartmentTickets | Kendi biriminin taleplerini görüntüleme | Talepler |
+| viewTeamTasks | Kendi ekibine atanan görevleri görüntüleme | Talepler |
+| assignTickets | Talebi ekibe atama | Talepler |
+| reviewTickets | Tamamlanmayı onaylama / ekibe geri gönderme | Talepler |
+| workOnTasks | Görevi başlatma / onaya gönderme | Talepler |
+| createRequests | Arıza ve vefat bildirimi yapma | Vatandaş işlemleri |
+| supportReports | Bildirimi destekleme | Vatandaş işlemleri |
+| viewStatistics | Operasyon özeti ve istatistikleri görüntüleme | Raporlama |
+| manageUsers | Kullanıcı yönetimi | Yönetim |
+| manageRoles | Rol ve yetki yönetimi | Yönetim |
+| manageDepartments | Birim ve ekip yönetimi | Yönetim |
+| manageNotices | Cenaze duyurularını kaldırma | Yönetim |
+
+lib/models/app_user.dart içinde oturum açmış ya da yönetim ekranında listelenen kullanıcıyı anlatan AppUser sınıfını yaz;
+dosya user_role.dart'ı da dışa aktarsın.
+Alanlar: id, name, email, role (UserRole), department (String?: Birim Yöneticisinin yönettiği birim, Saha Ekibinin bağlı
+olduğu ekip; birimi olmayan saha görevlisi bütün ekiplerin görevlerini görür), active (bool, varsayılan true).
+- copyWith (id hariç tüm alanlar); birimi boşaltmak için ayrıca clearDepartment (bool, varsayılan false) alır.
+
+lib/models/department.dart içinde belediye birimini anlatan Department sınıfını yaz.
+Alanlar: id (departments belgesinin kimliği), name, order (int, varsayılan 0: listelenme sırası). Her birimin tek bir saha
+ekibi vardır ve ekip birimin adını taşır.
+- departmentSlug(name) → String: birim adından belge kimliği üretir. Türkçe harfleri sadeleştirip küçültür, sözcükleri "-"
+  ile birleştirir, "ve" sözcüğünü atlar: "Su ve Kanalizasyon" → su-kanalizasyon. Hiçbir şey kalmazsa "birim" döner.
+
+lib/models/profile_details.dart içinde bildirim konularını ve profildeki ek bilgileri yaz.
+NotificationTopic enum'u; her değerin title ve description metni vardır:
+| değer | title | description | varsayılan |
+| requestStatus | Talep durumu | Başvuru ve taleplerinizle ilgili durum güncellemeleri. | açık |
+| announcements | Duyuru ve kesintiler | Önemli duyurular, planlı çalışmalar ve kesintiler. | açık |
+| events | Etkinlikler | Belediyenin düzenlediği etkinlikler ve faaliyetler. | kapalı |
+| nearby | Yakınımdaki gelişmeler | Çevrenizdeki belediye çalışmaları ve gelişmeler. | açık |
+ProfileDetails: kullanıcının users belgesindeki ek bilgiler; ad ve e-posta oturumdaki kullanıcıda durur.
+Alanlar: phone (varsayılan boş), district (varsayılan boş), notifications (her konu için açık/kapalı, Map<NotificationTopic,
+bool>; varsayılanı tablodaki değerleri tutan static defaultNotifications).
+- isOn(NotificationTopic topic) → bool: konu açık mı; kayıtta yoksa kapalı sayılır.
+- enabledCount getter'ı: açık konu sayısı.
+- copyWith (tüm alanlar).
 ```
 
 ### P-3.2 – Bildirim ve talep
@@ -106,677 +71,218 @@ Varsayılan tercihler: requestStatus, announcements ve nearby açık; events kap
 ```text
 Aynı kayıt iki açıdan modellenir: vatandaş için Report, personel için OperationTicket.
 
-// lib/models/operation_ticket.dart
-enum OperationStatus {
-  received,
-  assigned,
-  inProgress,
-  awaitingApproval,
-  completed,
-  // Vatandaşın, ekip atanmadan iptal ettiği bildirim. Yalnızca kendi İşlemlerim listesinde kalır; haritada ve
-  // personel ekranlarında bulunmaz.
-  cancelled;
-  // Personelin yürüttüğü sürecin adımları, sırasıyla.
-  static const process = [received, assigned, inProgress, awaitingApproval, completed];
-}
-// Panellerdeki "Son İşlemler" listesinin bir satırı.
-class OperationActivity {
-  const OperationActivity({required this.ticketId, required this.label, required this.time});
-  final String ticketId;
-  final String label;
-  final DateTime time;
-}
-// Vatandaşın bildirim ya da talebinin personel ekranlarındaki görünümü.
-class OperationTicket {
-  const OperationTicket({required this.id, required this.title, required this.category, required this.address,
-      required this.description, required this.createdAt, required this.status, required this.assignedTeam,
-      required this.staffNote, required this.managerNote, this.previousReportTitle, this.department = '',
-      this.location, this.hasPhoto = false, this.hasAfterPhoto = false});
-  final String id;
-  final String title;
-  final String category;
-  final String address;
-  final String description;
-  final DateTime createdAt;
-  final OperationStatus status;
-  final String assignedTeam;
-  final String staffNote;
-  final String managerNote;
-  final String? previousReportTitle;
-  // Kategorinin bağlı olduğu ya da talebin atandığı birimin adı.
-  final String department;  // varsayılan: ''
-  // Bildirimin haritadaki yeri.
-  final LatLng? location;
-  final bool hasPhoto;  // varsayılan: false
-  final bool hasAfterPhoto;  // varsayılan: false
-}
-// lib/models/ticket_activity.dart
-// Talep sürecindeki işlemler. Her işlem `ticket_activities` koleksiyonuna bir kayıt ekler; kayıtlar
-// değiştirilmez ve silinmez.
-enum TicketActivityType {
-  received,
-  assigned,
-  started,
-  submitted,
-  approved,
-  returned,
-  // Bildirimi yapan vatandaş vazgeçti.
-  cancelled;
-}
-class TicketActivity {
-  const TicketActivity({required this.id, required this.ticketId, required this.type, required
-      this.departmentId, required this.actorId, required this.createdAt, this.note = ''});
-  final String id;
-  final String ticketId;
-  final TicketActivityType type;
-  // İşlem yapıldığında talepten sorumlu olan birim.
-  final String departmentId;
-  final String actorId;
-  // Ekibin çalışma notu ya da yöneticinin düzeltme notu; yalnızca personel okur.
-  final String note;  // varsayılan: ''
-  final DateTime createdAt;
-}
-// lib/models/report.dart
-// dışa aktarır (export): package:latlong2/latlong.dart show LatLng, models/operation_ticket.dart show OperationStatus
-// Arıza bildirimi kategorisi (`report_categories`). [departmentId], bu kategorideki bildirimlerin iletildiği
-// birimdir.
-class ReportCategory {
-  const ReportCategory({required this.id, required this.name, required this.description, required
-      this.departmentId, this.order = 0});
-  final String id;
-  final String name;
-  final String description;
-  final String departmentId;
-  final int order;  // varsayılan: 0
-}
-// Vatandaşın gördüğü aşamalar: personelin beş adımlı sürecinin özeti ve vatandaşın kendi iptali.
-enum ReportStage {
-  open('Açık'),
-  inProgress('İnceleniyor'),
-  resolved('Çözüldü'),
-  cancelled('İptal Edildi');
-  final String label;
-  // Haritada gösterilen aşamalar; iptal edilen bildirim haritadan kalkar.
-  static const onMap = [open, inProgress, resolved];
-}
-// Vatandaşın bildirime verdiği tepki: açık bildirime destek, çözülen bildirime beğeni. Her kişi her tepkiyi bir
-// kez verebilir.
-enum ReactionKind {
-  support,
-  like;
-}
-// Fotoğrafın çekildiği an: vatandaşın bildirimi ya da ekibin çalışması.
-enum ReportPhotoKind {
-  before,
-  after;
-}
-// `reports` belgesi. Haritada herkese açıktır; bu yüzden vatandaşın adı, telefonu ve personelin iç notları
-// burada tutulmaz.
-class Report {
-  const Report({required this.id, required this.ownerId, required this.categoryId, required this.category,
-      required this.title, required this.address, required this.location, required this.departmentId, required
-      this.createdAt, this.note = '', this.status = OperationStatus.received, this.supportCount = 0,
-      this.likeCount = 0, this.hasPhoto = false, this.hasAfterPhoto = false, this.resolutionNote = '',
-      this.previousReportTitle, this.completedAt});
-  final String id;
-  // Bildirimi oluşturan vatandaşın kullanıcı kimliği.
-  final String ownerId;
-  final String categoryId;
-  final String category;
-  final String title;
-  final String address;
-  final LatLng location;
-  // Sorumlu birim: önce kategorinin birimi, atamadan sonra atanan birim.
-  final String departmentId;
-  final String note;  // varsayılan: ''
-  final OperationStatus status;  // varsayılan: OperationStatus.received
-  final int supportCount;  // varsayılan: 0
-  final int likeCount;  // varsayılan: 0
-  final bool hasPhoto;  // varsayılan: false
-  final bool hasAfterPhoto;  // varsayılan: false
-  // Yönetici onaylayınca vatandaşa gösterilen ekip notu.
-  final String resolutionNote;  // varsayılan: ''
-  final String? previousReportTitle;
-  final DateTime createdAt;
-  final DateTime? completedAt;
-  ReportStage get stage;
-  bool get isResolved => status == OperationStatus.completed;
-  bool get isCancelled => status == OperationStatus.cancelled;
-  // Bildirimi yapan kişi, ekip atanana kadar vazgeçebilir.
-  bool get canCancel => status == OperationStatus.received;
-  // Bildirimi yapan kişi sürecin ayrıntısını da görür ("Alındı", "Saha ekibine atandı"); haritadaki herkese üç
-  // aşamalı durum gösterilir.
-  String statusLabel({required bool own});
-  int countOf(ReactionKind kind) => kind == ReactionKind.like ? likeCount : supportCount;
-  // Bu aşamada verilebilen tepki.
-  ReactionKind get reaction => isResolved ? ReactionKind.like : ReactionKind.support;
-}
-// Bildirim formunun gönderdiği bilgiler. Kategori adı ve sorumlu birim, kayıt sırasında `report_categories`
-// belgesinden alınır.
-class ReportDraft {
-  const ReportDraft({required this.categoryId, required this.address, required this.location, required
-      this.photo, this.note = '', this.previousReportTitle});
-  final String categoryId;
-  final String address;
-  final LatLng location;
-  // Küçültülmüş JPEG (bkz. PhotoService).
-  final Uint8List photo;
-  final String note;  // varsayılan: ''
-  final String? previousReportTitle;
-}
-stage ve statusLabel:
-| status | stage | statusLabel(own: true) |
-| received | open "Açık" | "Alındı" |
-| assigned | inProgress "İnceleniyor" | "Saha ekibine atandı" |
-| inProgress, awaitingApproval | inProgress "İnceleniyor" | "İnceleniyor" |
-| completed | resolved "Çözüldü" | "Çözüldü" |
-| cancelled | cancelled "İptal Edildi" | "İptal Edildi" |
-own: false ise stage.label yazılır.
+lib/models/operation_ticket.dart
+- OperationStatus enum'u: received, assigned, inProgress, awaitingApproval, completed, cancelled. cancelled, vatandaşın
+  ekip atanmadan iptal ettiği bildirimdir; yalnızca kendi İşlemlerim listesinde kalır, haritada ve personel ekranlarında
+  bulunmaz. Static process listesi, personelin yürüttüğü ilk beş adımı sırasıyla verir.
+- OperationActivity: panellerdeki "Son İşlemler" listesinin bir satırı. Alanlar: ticketId, label, time (DateTime).
+- OperationTicket: bildirimin personel ekranlarındaki görünümü. Alanlar: id, title, category, address, description,
+  createdAt (DateTime), status (OperationStatus), assignedTeam, staffNote, managerNote, previousReportTitle (String?),
+  department (varsayılan boş: kategorinin bağlı olduğu ya da talebin atandığı birimin adı), location (LatLng?), hasPhoto
+  (bool, varsayılan false), hasAfterPhoto (bool, varsayılan false).
 
-// lib/models/report_transition.dart
-// Bir bildirimdeki durum değişikliği: personelin adımları ya da vatandaşın iptali. Yeni durum, işlem kaydı ve
-// vatandaşa giden bildirim birlikte yazılır.
-class ReportTransition {
-  const ReportTransition({required this.reportId, required this.from, required this.to, required this.type,
-      required this.actorId, this.departmentId, this.note = '', this.resolutionNote, this.afterPhoto,
-      this.notice});
-  // Vatandaşın kendi bildirimini iptali; yalnızca ekip atanana kadar yapılır.
-  const ReportTransition.cancel({required this.reportId, required this.actorId}) : from = const
-      {OperationStatus.received}, to = OperationStatus.cancelled, type = TicketActivityType.cancelled,
-      departmentId = null, note = '', resolutionNote = null, afterPhoto = null, notice = null;
-  final String reportId;
-  // İşlemin yapılabildiği durumlar; kayıt o sırada başka bir duruma geçmişse işlem uygulanmaz.
-  final Set<OperationStatus> from;
-  final OperationStatus to;
-  final TicketActivityType type;
-  final String actorId;
-  // Yalnızca atamada verilir: talebin yeni sorumlu birimi.
-  final String? departmentId;
-  // Personelin iç notu; yalnızca işlem kaydına yazılır.
-  final String note;  // varsayılan: ''
-  // Onayda verilir: vatandaşa gösterilecek ekip notu.
-  final String? resolutionNote;
-  // Ekibin çalışma sonrası çektiği fotoğraf (isteğe bağlı).
-  final Uint8List? afterPhoto;
-  // Bildirimi yapan vatandaşa gidecek bildirim; `null` ise gönderilmez.
-  final ({NotificationKind kind, String title, String body})? notice;
-}
-// lib/models/app_notification.dart
-// Vatandaşa gönderilen bildirimin türü; simgesi ve rengi buna göre seçilir.
-enum NotificationKind {
-  requestStatus('Talep', Icons.assignment_turned_in_outlined, Color(0xFF0C6E73)),
-  fieldTeam('Saha ekibi', Icons.engineering_outlined, Color(0xFFB7791F)),
-  announcement('Duyuru', Icons.campaign_outlined, Color(0xFF2F6FB0));
-  final String label;
-  final IconData icon;
-  final Color color;
-  // Talep ve saha ekibi bildirimleri kullanıcının kendi işlemleriyle ilgilidir.
-  bool get relatesToRequest => this != announcement;
-}
-// `notifications` belgesi; yalnızca bildirimin sahibi okur.
-class AppNotification {
-  const AppNotification({this.id = '', required this.kind, required this.title, required this.body, required
-      this.createdAt, this.reportId, this.read = false});
-  final String id;  // varsayılan: ''
-  final NotificationKind kind;
-  final String title;
-  final String body;
-  final DateTime createdAt;
-  // Bildirimin ilgili olduğu arıza kaydı.
-  final String? reportId;
-  final bool read;  // varsayılan: false
-}
+lib/models/ticket_activity.dart – her işlem ticket_activities koleksiyonuna bir kayıt ekler; kayıt değişmez ve silinmez.
+- TicketActivityType enum'u: received, assigned, started, submitted, approved, returned, cancelled (bildirimi yapan
+  vatandaş vazgeçti).
+- TicketActivity. Alanlar: id, ticketId, type (TicketActivityType), departmentId (işlem yapıldığında sorumlu olan birim),
+  actorId, note (varsayılan boş: ekibin çalışma notu ya da yöneticinin düzeltme notu, yalnızca personel okur), createdAt
+  (DateTime).
+
+lib/models/report.dart – dosya LatLng'yi (latlong2) ve OperationStatus'u da dışa aktarsın.
+- ReportCategory: report_categories belgesi. Alanlar: id, name, description, departmentId (bu kategorideki bildirimlerin
+  iletildiği birim), order (int, varsayılan 0).
+- ReportStage enum'u: vatandaşın gördüğü aşama; label metinleriyle open "Açık", inProgress "İnceleniyor", resolved
+  "Çözüldü", cancelled "İptal Edildi". Static onMap listesi haritada gösterilen ilk üç aşamadır.
+- ReactionKind enum'u: support (açık bildirime destek), like (çözülen bildirime beğeni). Her kişi her tepkiyi bir kez verir.
+- ReportPhotoKind enum'u: before (vatandaşın bildirimi), after (ekibin çalışması).
+- Report: reports belgesi. Haritada herkese açık olduğundan vatandaşın adı, telefonu ve personelin iç notları tutulmaz.
+  Alanlar: id, ownerId (bildirimi yapan vatandaş), categoryId, category, title, address, location (LatLng), departmentId
+  (önce kategorinin birimi, atamadan sonra atanan birim), note (varsayılan boş), status (OperationStatus, varsayılan
+  received), supportCount ve likeCount (int, varsayılan 0), hasPhoto ve hasAfterPhoto (bool, varsayılan false),
+  resolutionNote (varsayılan boş: yönetici onaylayınca vatandaşa gösterilen ekip notu), previousReportTitle (String?),
+  createdAt (DateTime), completedAt (DateTime?).
+  · stage getter'ı ve statusLabel({bool own}) → String. Bildirimi yapan kişi (own) sürecin ayrıntısını da görür; own false
+    ise stage.label yazılır:
+    | status | stage | statusLabel (own: true) |
+    | received | open | "Alındı" |
+    | assigned | inProgress | "Saha ekibine atandı" |
+    | inProgress, awaitingApproval | inProgress | "İnceleniyor" |
+    | completed | resolved | "Çözüldü" |
+    | cancelled | cancelled | "İptal Edildi" |
+  · isResolved: durum completed; isCancelled: durum cancelled.
+  · canCancel: durum received; kişi, ekip atanana kadar vazgeçebilir.
+  · reaction getter'ı: çözülen bildirimde like, diğerlerinde support.
+  · countOf(ReactionKind kind) → int: like için likeCount, support için supportCount.
+- ReportDraft: bildirim formunun gönderdiği bilgiler. Alanlar: categoryId, address, location (LatLng), photo (Uint8List:
+  P-9.1 ile küçültülmüş JPEG), note (varsayılan boş), previousReportTitle (String?). Kategori adı ve sorumlu birim kayıt
+  sırasında report_categories belgesinden alınır.
+
+lib/models/report_transition.dart içinde bir bildirimdeki durum değişikliğini anlatan ReportTransition sınıfını yaz. Yeni
+durum, işlem kaydı ve vatandaşa giden bildirim birlikte yazılır.
+Alanlar: reportId, from (Set<OperationStatus>: işlemin yapılabildiği durumlar; kayıt başka bir duruma geçmişse işlem
+uygulanmaz), to (OperationStatus), type (TicketActivityType), actorId, departmentId (String?: yalnızca atamada, yeni sorumlu
+birim), note (varsayılan boş: personelin iç notu, yalnızca işlem kaydına yazılır), resolutionNote (String?: onayda vatandaşa
+gösterilecek ekip notu), afterPhoto (Uint8List?: ekibin çalışma sonrası fotoğrafı), notice (isteğe bağlı kayıt: kind
+NotificationKind, title, body; vatandaşa gidecek bildirim, null ise gönderilmez).
+- İkinci kurucu ReportTransition.cancel({reportId, actorId}): vatandaşın iptali. from yalnızca received, to ve type
+  cancelled; diğer alanlar boştur.
+
+lib/models/app_notification.dart
+- NotificationKind enum'u; her değerin label, icon (IconData) ve color (Color) alanı vardır:
+  | değer | label | icon | color |
+  | requestStatus | Talep | assignment_turned_in_outlined | 0xFF0C6E73 |
+  | fieldTeam | Saha ekibi | engineering_outlined | 0xFFB7791F |
+  | announcement | Duyuru | campaign_outlined | 0xFF2F6FB0 |
+  relatesToRequest getter'ı: announcement dışındakiler kullanıcının kendi işlemleriyle ilgilidir.
+- AppNotification: notifications belgesi, yalnızca alıcısı okur. Alanlar: id (varsayılan boş), kind (NotificationKind),
+  title, body, createdAt (DateTime), reportId (String?: ilgili arıza kaydı), read (bool, varsayılan false).
 ```
 
 ### P-3.3 – Cenaze
 
 ```text
-// lib/models/cemetery.dart
-// dışa aktarır (export): package:latlong2/latlong.dart show LatLng
-// `cemeteries` belgesi: belediyenin mezarlığı ve haritadaki yeri.
-class Cemetery {
-  const Cemetery({required this.id, required this.name, required this.location, this.address = ''});
-  final String id;
-  final String name;
-  final String address;  // varsayılan: ''
-  final LatLng location;
-  // Mezarlığın merkezinden sınırlarına kadar kabul edilen uzaklık (metre).
-  static const reach = 3000.0;
-  // [point] bu mezarlığın içinde olabilir mi? Yanlışlıkla şehrin başka bir yerinin mezar yeri olarak
-  // kaydedilmesini önler.
-  bool contains(LatLng point) => const Distance().as(LengthUnit.Meter, location, point) <= reach;
-  // Seçilen yerin neden mezar yeri olamayacağı; uygunsa `null`.
-  String? graveProblem(LatLng point);
-}
-// `graves` belgesi: bir mezar kaydı ve haritadaki yeri. Yakınlık, telefon ya da kimlik numarası gibi bilgiler
-// tutulmaz.
-class Grave {
-  const Grave({required this.id, required this.name, required this.cemeteryId, required this.cemetery, required
-      this.burialDate, required this.location});
-  final String id;
-  final String name;
-  final String cemeteryId;
-  // Mezarlığın adı.
-  final String cemetery;
-  final DateTime burialDate;
-  // Mezarın haritadaki yeri.
-  final LatLng location;
-}
-graveProblem: mezarlığın dışındaysa "Seçtiğiniz yer {name} dışında görünüyor."; merkezin 1 metre yakınındaysa
-(iğne hiç oynatılmamışsa) "Burası mezarlığın orta noktası. İğneyi mezarın üzerine getirin."
+lib/models/cemetery.dart – dosya LatLng'yi (latlong2) de dışa aktarsın.
+- Cemetery: cemeteries belgesi. Alanlar: id, name, address (varsayılan boş), location (LatLng).
+  · Static reach sabiti 3000 metre: mezarlığın merkezinden sınırlarına kadar kabul edilen uzaklık.
+  · contains(LatLng point) → bool: nokta merkeze en çok reach kadar uzaksa doğru. Şehrin başka bir yerinin yanlışlıkla mezar
+    yeri olarak kaydedilmesini önler.
+  · graveProblem(LatLng point) → String?: seçilen yerin neden mezar yeri olamayacağı; uygunsa null. Mezarlığın dışındaysa
+    "Seçtiğiniz yer {name} dışında görünüyor."; merkezin 1 metre yakınındaysa (iğne hiç oynatılmamışsa) "Burası mezarlığın
+    orta noktası. İğneyi mezarın üzerine getirin."
+- Grave: graves belgesi. Alanlar: id, name, cemeteryId, cemetery (mezarlığın adı), burialDate (DateTime), location (LatLng).
+  Yakınlık, telefon ya da kimlik numarası tutulmaz.
 
-// lib/models/funeral_plan.dart
-// dışa aktarır (export): models/cemetery.dart
-// Cenaze namazının kılınabileceği vakitler.
-const funeralPrayers = ['Sabah', 'Öğle', 'Cuma', 'İkindi', 'Akşam', 'Yatsı'];
-// Cenaze programı: namazın günü, saati ve camisi ile defin yeri. Vefatı bildiren kişi girer; bildirirken belli
-// değilse sonradan ekler.
-class FuneralPlan {
-  const FuneralPlan({required this.at, required this.prayer, required this.mosque, required this.cemetery});
-  // Cenaze namazının günü ve saati.
-  final DateTime at;
-  final String prayer;
-  final String mosque;
-  // Defin yeri.
-  final Cemetery cemetery;
-  // Örnek: "İkindi namazı · Merkez Camii".
-  String get prayerText => '$prayer namazı · $mosque';
-  // Cenaze günü geldi mi? Mezar yeri daha önce kaydedilemez.
-  bool dayReached(DateTime now) => !now.isBefore(DateTime(at.year, at.month, at.day));
-}
-// lib/models/death_notice.dart
-// dışa aktarır (export): models/funeral_plan.dart
-// Vefat bildiriminin, bildiren kişiye gösterilen aşaması.
-enum NoticeStage {
-  planPending('Program Bekleniyor'),
-  announced('Duyuru Yayında'),
-  graveSaved('Mezar Yeri Kayıtlı');
-  final String label;
-}
-// Vatandaşın "Vefat Bildir" formunda girdiği bilgiler.
-class DeathNoticeDraft {
-  const DeathNoticeDraft({required this.name, this.plan, this.condolence = ''});
-  // Vefat edenin adı soyadı.
-  final String name;
-  // Cenaze programı; henüz belli değilse `null`.
-  final FuneralPlan? plan;
-  // Taziyelerin kabul edileceği adres; isteğe bağlıdır.
-  final String condolence;  // varsayılan: ''
-}
-// `death_notices` belgesi: vatandaşın vefat bildirimi, aynı zamanda herkese açık cenaze duyurusu. Bu yüzden
-// bildirenin adı ve telefonu burada bulunmaz.
-class DeathNotice extends DeathNoticeDraft {
-  const DeathNotice({required this.id, required this.ownerId, required super.name, required this.createdAt,
-      super.plan, super.condolence, this.graveLocation});
-  final String id;
-  // Vefatı bildiren vatandaş; programı ve mezar yerini yalnızca o ekler.
-  final String ownerId;
-  final DateTime createdAt;
-  // Mezarın haritada işaretlenen yeri; kaydedilene kadar `null`.
-  final LatLng? graveLocation;
-  NoticeStage get stage => graveLocation != null ? NoticeStage.graveSaved : plan != null ? NoticeStage.announced
-      : NoticeStage.planPending;
-  // Program belliyse ve cenaze günü geldiyse mezar yeri kaydedilebilir.
-  bool canSaveGrave(DateTime now) => plan?.dayReached(now) ?? false;
-}
-// Bugünkü ve yaklaşan törenler yakından uzağa, ardından programı beklenen duyurular.
-List<DeathNotice> currentNotices(List<DeathNotice> all, DateTime now);
-currentNotices: bugünün başından itibaren olan programlı duyurular tarihe göre artan sırada, ardından programı
-olmayanlar geldikleri sırayla. Geçmiş törenler alınmaz.
+lib/models/funeral_plan.dart – dosya cemetery.dart'ı da dışa aktarsın.
+- funeralPrayers sabiti: "Sabah", "Öğle", "Cuma", "İkindi", "Akşam", "Yatsı".
+- FuneralPlan: cenaze programı. Alanlar: at (DateTime: namazın günü ve saati), prayer, mosque, cemetery (Cemetery: defin yeri).
+  · prayerText getter'ı: "İkindi namazı · Merkez Camii" biçiminde.
+  · dayReached(DateTime now) → bool: cenaze günü (saatine bakılmadan) gelmiş mi; mezar yeri daha önce kaydedilemez.
+
+lib/models/death_notice.dart – dosya funeral_plan.dart'ı da dışa aktarsın.
+- NoticeStage enum'u, label metinleriyle: planPending "Program Bekleniyor", announced "Duyuru Yayında", graveSaved "Mezar
+  Yeri Kayıtlı".
+- DeathNoticeDraft: formda girilen bilgiler. Alanlar: name (vefat edenin adı soyadı), plan (FuneralPlan?: henüz belli değilse
+  null), condolence (varsayılan boş: taziye adresi, isteğe bağlı).
+- DeathNotice: DeathNoticeDraft'tan türer; death_notices belgesi ve herkese açık cenaze duyurusudur, bu yüzden bildirenin adı
+  ve telefonu bulunmaz. Ek alanlar: id, ownerId (bildiren vatandaş; programı ve mezar yerini yalnızca o ekler), createdAt
+  (DateTime), graveLocation (LatLng?: mezarın işaretlenen yeri).
+  · stage getter'ı: mezar yeri varsa graveSaved, yoksa program varsa announced, ikisi de yoksa planPending.
+  · canSaveGrave(DateTime now) → bool: program belliyse ve cenaze günü geldiyse doğru.
+- currentNotices(List<DeathNotice> all, DateTime now) → List<DeathNotice>: bugünün başından itibaren olan programlı duyurular
+  tarihe göre artan sırada, ardından programı olmayanlar geldikleri sırayla. Geçmiş törenler alınmaz.
 ```
 
 ### P-3.4 – Ulaşım
 
 ```text
-// lib/models/transit.dart
-// dışa aktarır (export): package:latlong2/latlong.dart show LatLng
-// `transit_stops` belgesi: bir otobüs durağı ve haritadaki yeri.
-class TransitStop {
-  const TransitStop({required this.id, required this.name, required this.location});
-  final String id;
-  final String name;
-  final LatLng location;
-  bool operator ==(Object other);  // eşitlik: other is TransitStop && other.id == id
-}
-// Hattın bir durağı ve kalkıştan kaç dakika sonra oraya varıldığı.
-typedef LineStop = ({TransitStop stop, int minutes});
-// `transit_lines` belgesi: bir otobüs hattı, durakları ve sefer saatleri.
-class TransitLine {
-  const TransitLine({required this.id, required this.number, required this.name, required this.route, required
-      this.firstDeparture, required this.lastDeparture, required this.headwayMinutes});
-  final String id;
-  final String number;
-  final String name;
-  // Gidiş yönündeki duraklar; en az iki tanedir.
-  final List<LineStop> route;
-  // Kalkış durağından ilk ve son sefer, dakika cinsinden (06.30 → 390). İki yönde de aynıdır.
-  final int firstDeparture;
-  final int lastDeparture;
-  // Seferler arası süre (dakika).
-  final int headwayMinutes;
-  // Seçilen yöndeki durak sırası.
-  List<TransitStop> stopsFor({required bool returnTrip});
-  // Yön adı: aracın gittiği son durak, ör. "Bahçelievler yönü".
-  String directionLabel({required bool returnTrip}) => '${stopsFor(returnTrip: returnTrip).last.name} yönü';
-  // Kalkış saatleri, saate göre gruplanmış: {6: [30, 45], 7: [0, 15, ...]}.
-  Map<int, List<int>> get departuresByHour;
-  // Aracın [stop] durağına [now] ve sonrasındaki ilk [count] gelişi. Sefer saatlerinden hesaplanır; bugünkü
-  // seferler bittiyse yarınkiler gelir. Hat duraktan geçmiyorsa boştur; son durakta otobüse binilemediğinden,
-  // orası yalnızca [includeLastStop] ile sorulunca yazılır.
-  List<DateTime> nextArrivals(TransitStop stop, { required bool returnTrip, required DateTime now, int count =
-      2, bool includeLastStop = false});
-  // [now] anında bu yönde yolda olan bütün otobüsler, en öndekinden başlayarak. Araçlarda konum cihazı
-  // olmadığından yerleri sefer saatlerinden hesaplanır: otobüs iki durak arasında sabit hızla ilerler.
-  List<MovingBus> busesAt(DateTime now, {required bool returnTrip});
-}
-// Yoldaki bir otobüs ve [TransitLine.busesAt] ile hesaplanan yeri.
-class MovingBus {
-  const MovingBus({required this.line, required this.returnTrip, required this.departure, required
-      this.nextIndex, required this.nextStop, required this.location});
-  final TransitLine line;
-  final bool returnTrip;
-  // Kalkış saati.
-  final DateTime departure;
-  // Sıradaki durağın, gidilen yöndeki sırası (en az 1).
-  final int nextIndex;
-  final TransitStop nextStop;
-  final LatLng location;
-  // Otobüsü öbürlerinden ayıran ad: hattı, yönü ve kalkış saati.
-  String get id => '${line.id}-$returnTrip-${departure.toIso8601String()}';
-  // Hattın [stop] durağına varış saati.
-  DateTime arrivalAt(TransitStop stop);
-}
-// Bir durağa gelen hat: yönü ve en yakın geliş saatleri.
-typedef StopArrival = ({TransitLine line, bool returnTrip, List<DateTime> times});
-// Şehrin tüm durakları ve hatları.
-class TransitNetwork {
-  const TransitNetwork({required this.stops, required this.lines});
-  final List<TransitStop> stops;
-  final List<TransitLine> lines;
-  // Adında [query] geçen duraklar; Türkçe harf farkı aranmaz.
-  List<TransitStop> stopsMatching(String query) => [for (final stop in stops) if
-      (searchKey(stop.name).contains(searchKey(query))) stop];
-  // [stop] durağından geçen hatlar.
-  List<TransitLine> linesAt(TransitStop stop) => [for (final line in lines) if (line.route.any((item) =>
-      item.stop == stop)) line];
-  // Numarası, adı ya da duraklarından biri [query] ile eşleşen hatlar.
-  List<TransitLine> linesMatching(String query);
-  // [point] noktasına en yakın durak ve metre cinsinden uzaklığı.
-  ({TransitStop stop, double meters})? nearestTo(LatLng point);
-  // [from] durağına gelen hatlar, en yakın varıştan başlayarak. [to] verilirse yalnızca o durağa giden yön
-  // listelenir.
-  List<StopArrival> arrivalsAt(TransitStop from, { TransitStop? to, required DateTime now});
-  // [from] durağına yaklaşan, orayı henüz geçmemiş bütün otobüsler. [to] verilirse yalnızca o durağa gidenler.
-  List<MovingBus> busesTowards(TransitStop from, { TransitStop? to, required DateTime now});
-}
-// "06.30" biçiminde sefer saati.
-String clockLabel(int minutes) => '${(minutes ~/ 60 % 24).toString().padLeft(2, '0')}.${(minutes %
-    60).toString().padLeft(2, '0')}';
-Hesaplama kuralları:
-- departuresByHour: ilk seferden son sefere headwayMinutes aralığıyla kalkışlar.
-- Dönüşte duraklar ters sıradadır; süre, toplam süreden durağın gidiş süresi çıkarılarak bulunur.
-- nextArrivals: dün, bugün ve yarının kalkışları hesaba katılır (gece yarısını geçen sefer kaçmasın). Son durağa
-  geliş yalnızca includeLastStop ile yazılır.
-- busesAt: kalkışı ile son durağa varışı arasındaki her sefer bir otobüstür. Yeri, içinde bulunduğu iki durağın
-  arasında geçen süreyle orantılıdır.
-- nearestTo: kuş uçuşu en yakın durak; durak yoksa null.
-  Kalkış anı dahil, son durağa varış anı hariçtir. Tam duraktayken sıradaki durak bir sonrakidir (minutes > geçen süre).
-- MovingBus.nextIndex en az 1'dir. busesTowards: arrivalsAt sırasındaki hatların, nextIndex'i biniş durağının sırasından
-  büyük olmayan otobüsleri; kendi içinde yeniden sıralanmaz. from hattın son durağıysa o yön listeye girmez.
-- arrivalsAt: hatlar en yakın varışa göre sıralanır; to verilirse yalnızca o durağa giden yön kalır.
+lib/models/transit.dart – dosya LatLng'yi (latlong2) de dışa aktarsın. Saatler günün dakikası olarak tutulur (06.30 → 390).
 
-// lib/models/transit_card.dart
-// `transit_cards` belgesi: vatandaşın hesabına eklediği ulaşım kartı. Tutarlar kuruştur.
-class TransitCard {
-  const TransitCard({required this.id, required this.ownerId, required this.number, required this.balance});
-  // Kartın üzerindeki numaranın uzunluğu. Yanlışlıkla banka kartı numarası (16 hane) girilemesin diye ondan
-  // kısadır.
-  static const numberLength = 10;
-  // Kartta bulunabilecek en yüksek bakiye.
-  static const maxBalance = 500000;
-  // Bir seferde yüklenebilen en düşük ve en yüksek tutar.
-  static const minTopUp = 1000;
-  static const maxTopUp = 100000;
-  final String id;
-  final String ownerId;
-  final String number;
-  final int balance;
-  // Ekranda numaranın yalnızca sonu görünür: "•••• 1234".
-  String get maskedNumber => '•••• ${number.length > 4 ? number.substring(number.length - 4) : number}';
-  // [amount] yüklenemiyorsa nedeni; yüklenebiliyorsa `null`.
-  String? topUpProblem(int amount);
-}
-enum CardTransactionType {
-  topUp,
-  ride;
-}
-// `card_transactions` belgesi: karttaki bir yükleme ya da biniş.
-class CardTransaction {
-  const CardTransaction({required this.id, required this.type, required this.amount, required this.createdAt,
-      this.line = ''});
-  final String id;
-  final CardTransactionType type;
-  // Her zaman artıdır; bakiyeye etkisini [type] belirler.
-  final int amount;
-  // Binişte hattın adı, ör. "101 · Ulus – Bahçelievler".
-  final String line;  // varsayılan: ''
-  final DateTime createdAt;
-}
-topUpProblem: sınır dışı tutarda "Bir seferde 10 ₺ ile 1.000 ₺ arasında yükleyebilirsiniz.", yükleme bakiyeyi
-5.000 ₺ üstüne çıkarıyorsa "Kart bakiyesi en fazla 5.000 ₺ olabilir."
-departuresByHour anahtarı dakika ~/ 60'tır (24.00 sonrası 24, 25 … olarak kalır), değeri dakikaların listesidir.
+- TransitStop: transit_stops belgesi. Alanlar: id, name, location (LatLng). Kimliği aynı olan iki durak eşittir.
+- LineStop: hattın bir durağı ve kalkıştan kaç dakika sonra oraya varıldığı; adlı alanlı kayıttır (record): stop
+  (TransitStop), minutes (int).
+- TransitLine: transit_lines belgesi. Alanlar: id, number, name, route (List<LineStop>: gidiş yönündeki en az iki durak),
+  firstDeparture ve lastDeparture (int: kalkış durağından ilk ve son sefer, iki yönde aynı), headwayMinutes (int: seferler
+  arası dakika).
+  · stopsFor({bool returnTrip}) → List<TransitStop>: seçilen yöndeki durak sırası; dönüşte ters çevrilir.
+  · directionLabel({bool returnTrip}) → String: aracın gittiği son durak, ör. "Bahçelievler yönü".
+  · departuresByHour getter'ı (Map<int, List<int>>): ilk seferden son sefere headwayMinutes aralığıyla kalkışlar, saate göre
+    gruplu: 6 → 30, 45; 7 → 0, 15 … Saat, dakikanın 60'a tam bölümüdür; gece yarısından sonrası 24, 25 … olarak kalır.
+  · nextArrivals(TransitStop stop, {bool returnTrip, DateTime now, int count, bool includeLastStop}) → List<DateTime>: aracın
+    durağa now ve sonrasındaki ilk count (varsayılan 2) gelişi. Dün, bugün ve yarının kalkışları hesaba katılır (gece
+    yarısını geçen sefer kaçmasın). Dönüşte süre, toplam süreden durağın gidiş süresi çıkarılarak bulunur. Hat duraktan
+    geçmiyorsa liste boştur. Son durakta otobüse binilemediğinden oraya geliş yalnızca includeLastStop (varsayılan false)
+    ile yazılır.
+  · busesAt(DateTime now, {bool returnTrip}) → List<MovingBus>: o anda bu yönde yolda olan bütün otobüsler, en öndekinden
+    başlayarak. Araçlarda konum cihazı olmadığından yerleri sefer saatlerinden hesaplanır: kalkışı ile son durağa varışı
+    arasındaki her sefer bir otobüstür; yeri, içinde bulunduğu iki durağın arasında geçen süreyle orantılıdır. Kalkış anı
+    dahil, son durağa varış anı hariçtir. Tam duraktayken sıradaki durak bir sonrakidir.
+- MovingBus: yoldaki otobüs. Alanlar: line (TransitLine), returnTrip (bool), departure (DateTime: kalkış), nextIndex (int:
+  sıradaki durağın gidilen yöndeki sırası, en az 1), nextStop (TransitStop), location (LatLng).
+  · id getter'ı: hattın kimliği, yönü ve kalkış saati "-" ile birleşir; otobüsü öbürlerinden ayırır.
+  · arrivalAt(TransitStop stop) → DateTime: durağa varış saati.
+- StopArrival: bir durağa gelen hat; adlı alanlı kayıttır: line (TransitLine), returnTrip (bool), times (List<DateTime>).
+- TransitNetwork: şehrin bütün durakları ve hatları. Alanlar: stops (List<TransitStop>), lines (List<TransitLine>).
+  · stopsMatching(query) → List<TransitStop>: adında aranan geçen duraklar; Türkçe harf farkı aranmaz (searchKey).
+  · linesMatching(query) → List<TransitLine>: numarası, adı ya da duraklarından biri eşleşen hatlar.
+  · linesAt(TransitStop stop) → List<TransitLine>: duraktan geçen hatlar.
+  · nearestTo(LatLng point): kuş uçuşu en yakın durak ve uzaklığı (stop, meters double); durak yoksa null.
+  · arrivalsAt(TransitStop from, {TransitStop? to, DateTime now}) → List<StopArrival>: durağa gelen hatlar, en yakın varıştan
+    başlayarak; to verilirse yalnızca o durağa giden yön kalır. from hattın son durağıysa o yön listeye girmez.
+  · busesTowards(TransitStop from, {TransitStop? to, DateTime now}) → List<MovingBus>: arrivalsAt sırasındaki hatların, durağa
+    yaklaşan ve orayı henüz geçmemiş bütün otobüsleri (nextIndex, biniş durağının sırasından büyük değil); yeniden
+    sıralanmaz. to verilirse yalnızca o durağa gidenler.
+- clockLabel(int minutes) → String: "06.30" biçiminde sefer saati; 24.00 ve sonrası günün başından yazılır.
+
+lib/models/transit_card.dart – tutarlar kuruştur.
+- TransitCard: transit_cards belgesi. Alanlar: id, ownerId, number, balance (int).
+  · Static sabitler: numberLength 10 (yanlışlıkla 16 haneli banka kartı numarası girilemesin diye ondan kısadır), maxBalance
+    500000, minTopUp 1000, maxTopUp 100000.
+  · maskedNumber getter'ı: numaranın yalnızca son dört hanesi, "•••• 1234".
+  · topUpProblem(int amount) → String?: yüklenemiyorsa nedeni, yüklenebiliyorsa null. Sınır dışı tutarda "Bir seferde 10 ₺
+    ile 1.000 ₺ arasında yükleyebilirsiniz."; bakiye 5.000 ₺ üstüne çıkıyorsa "Kart bakiyesi en fazla 5.000 ₺ olabilir."
+- CardTransactionType enum'u: topUp, ride.
+- CardTransaction: card_transactions belgesi. Alanlar: id, type (CardTransactionType), amount (int: her zaman artı, bakiyeye
+  etkisini type belirler), line (varsayılan boş: binişte hattın adı, ör. "101 · Ulus – Bahçelievler"), createdAt (DateTime).
 ```
 
 ### P-3.5 – Şehir içeriği
 
 ```text
-// lib/models/city_content.dart
-// Haberde ve durumda gösterilen bilgi satırı, ör. "Saat: 09.00 – 12.00".
-typedef ContentDetail = ({String label, String value});
-// Durumda listelenen yer, ör. nöbetçi eczane. Haritadaki yeri ya da telefonu yazılmamışsa [location] ve [phone]
-// `null`'dır.
-typedef ContentPlace = ({String name, String address, LatLng? location, String? phone});
-// Yerler ve [from] noktasına metre cinsinden kuş uçuşu uzaklıkları, yakından uzağa. Yeri yazılmamış olanlar
-// sona kalır; [from] bilinmiyorsa sıra değişmez.
-List<({ContentPlace place, double? meters})> placesByDistance(List<ContentPlace> places, LatLng? from);
-// Haber konuları. Kesinti ve yol çalışması gibi aksaklıklar haber değildir; kısa süreli durumlar [CityStory]
-// ile halkalarda bildirilir.
-enum NewsCategory {
-  project('Şehir Projesi'),
-  event('Etkinlik'),
-  transport('Ulaşım'),
-  environment('Çevre');
-  final String label;
-}
-// `news` belgesi: şehrin olumlu gelişmeleri ve etkinlikleri, ör. açılan köprü, yenilenen park, konser. Süresi
-// dolmaz.
-class NewsItem {
-  const NewsItem({required this.id, required this.title, required this.category, required this.publishedAt,
-      this.summary = '', this.body = '', this.image, this.details = const [], this.sample = false});
-  final String id;
-  final String title;
-  final NewsCategory category;
-  final DateTime publishedAt;
-  // Listede ve haberin başında gösterilen kısa açıklama.
-  final String summary;  // varsayılan: ''
-  // Haber metni; paragraflar boş satırla ayrılır.
-  final String body;  // varsayılan: ''
-  // Uygulamadaki hazır görselin adı; yoksa kategoriye özgü çizim gösterilir.
-  final String? image;
-  final List<ContentDetail> details;  // varsayılan: const []
-  // Kurgusal örnek içerik; ekranda böyle belirtilir.
-  final bool sample;  // varsayılan: false
-}
-// Ana sayfadaki halkalar, gösterim sırasıyla. Yayında durumu olmayan halka görünmez.
-enum StoryChannel {
-  outage('Su Kesintisi'),
-  power('Elektrik Kesintisi'),
-  pharmacy('Nöbetçi Eczane'),
-  assembly('Toplanma'),
-  roadwork('Yol Çalışması'),
-  notices('Cenaze Duyuruları');
-  final String label;
-}
-// Bir halkanın içindeki tek durum. Kesintiler, yol çalışmaları ve acil toplanma yerleri `city_stories`
-// belgesidir; nöbetçi eczaneler [DutyRoster] çizelgesinden, cenaze duyuruları vefat bildirimlerinden
-// hazırlanır.
-class CityStory {
-  const CityStory({required this.id, required this.channel, required this.headline, required this.publishedAt,
-      this.description = '', this.details = const [], this.places = const [], this.expiresAt, this.noticeId,
-      this.sample = false});
-  // Bitişi ayrıca yazılmamış durum bu kadar yayında kalır.
-  static const lifetime = Duration(days: 1);
-  final String id;
-  final StoryChannel channel;
-  final String headline;
-  final String description;  // varsayılan: ''
-  final List<ContentDetail> details;  // varsayılan: const []
-  final List<ContentPlace> places;  // varsayılan: const []
-  final DateTime publishedAt;
-  // Bir günden farklı sürecekse durumun kalkacağı an.
-  final DateTime? expiresAt;
-  // Cenaze duyurusunda vefat bildiriminin kimliği.
-  final String? noticeId;
-  final bool sample;  // varsayılan: false
-  bool isLive(DateTime now) => !now.isBefore(publishedAt) && now.isBefore(expiresAt ??
-      publishedAt.add(lifetime));
-}
-// `pharmacies` belgesi: eczane ve olağan çalışma saatleri. Gece ve tatil nöbetleri [DutyRoster]
-// çizelgesindedir.
-class Pharmacy {
-  const Pharmacy({required this.id, required this.place, required this.opensAt, required this.closesAt, required
-      this.weekdays, this.sample = false});
-  final String id;
-  final ContentPlace place;
-  // Açılış ve kapanış dakikası, ör. 09.00 için 540, 19.00 için 1140.
-  final int opensAt;
-  final int closesAt;
-  // Açık olduğu günler; 1 pazartesi, 7 pazar.
-  final Set<int> weekdays;
-  final bool sample;  // varsayılan: false
-  bool isOpen(DateTime now);
-}
-// `duty_pharmacies` belgesi: haftanın bir gününde nöbetçi olan eczaneler. Çizelge her hafta kendiliğinden
-// tekrarlanır.
-class DutyRoster {
-  const DutyRoster({required this.weekday, required this.startsAt, required this.endsAt, required
-      this.pharmacies, this.sample = false});
-  // 1 pazartesi, 7 pazar.
-  final int weekday;
-  // Mesainin bitip nöbetin başladığı dakika, ör. 19.00 için 1140.
-  final int startsAt;
-  // Nöbetin ertesi sabah bittiği dakika, ör. 09.00 için 540.
-  final int endsAt;
-  final List<ContentPlace> pharmacies;
-  final bool sample;  // varsayılan: false
-  // [day] günü başlayan nöbetin başlangıcı ve bitişi.
-  (DateTime, DateTime) shiftOn(DateTime day);
-}
-// `help_articles` belgesi: Yardım ve Destek ekranındaki soru ve yanıtı.
-class HelpArticle {
-  const HelpArticle({required this.id, required this.question, required this.answer});
-  final String id;
-  final String question;
-  final String answer;
-}
-- Pharmacy.isOpen: gün weekdays içinde ve opensAt ≤ dakika < closesAt ise açık.
-- DutyRoster.shiftOn(day): başlangıç o gün startsAt, bitiş ertesi gün endsAt.
-- placesByDistance: from yoksa sıra değişmez; konumu olmayanlar sonda ve uzaklıksızdır.
-
-// lib/models/city_place.dart
-// dışa aktarır (export): package:latlong2/latlong.dart show LatLng
-// Kent Rehberi'ndeki iki bölüm.
-enum PlaceGroup {
-  sight('Görülecek Yerler'),
-  facility('Tesisler');
-  final String label;
-}
-// Yerin türü; hangi bölümde görüneceğini de belirler.
-enum PlaceType {
-  historic('Tarihi Yer', PlaceGroup.sight),
-  museum('Müze', PlaceGroup.sight),
-  park('Park', PlaceGroup.sight),
-  library('Kütüphane', PlaceGroup.facility),
-  sports('Spor Tesisi', PlaceGroup.facility),
-  culture('Kültür Merkezi', PlaceGroup.facility),
-  youth('Gençlik Merkezi', PlaceGroup.facility);
-  final String label;
-  final PlaceGroup group;
-}
-// `city_places` belgesi: şehrin görülecek yeri ya da belediye tesisi.
-class CityPlace {
-  const CityPlace({required this.id, required this.name, required this.type, required this.location,
-      this.district = '', this.summary = '', this.body = '', this.image, this.details = const [], this.sample =
-      false});
-  final String id;
-  final String name;
-  final PlaceType type;
-  final LatLng location;
-  // Mahalle ve ilçe, ör. "Kale Mahallesi, Altındağ".
-  final String district;  // varsayılan: ''
-  // Listede ve ayrıntının başında gösterilen kısa tanıtım.
-  final String summary;  // varsayılan: ''
-  // Tanıtım metni; paragraflar boş satırla ayrılır.
-  final String body;  // varsayılan: ''
-  // Uygulamadaki hazır görselin adı; yoksa türünün simgesi gösterilir.
-  final String? image;
-  final List<ContentDetail> details;  // varsayılan: const []
-  final bool sample;  // varsayılan: false
-  PlaceGroup get group => type.group;
-}
-// lib/models/city_weather.dart
-// Gökyüzünün durumu ve ekrandaki adı.
-enum WeatherKind {
-  clear('Açık'),
-  fewClouds('Az bulutlu'),
-  partlyCloudy('Parçalı bulutlu'),
-  cloudy('Bulutlu'),
-  fog('Sisli'),
-  drizzle('Çiseleme'),
-  rain('Yağmurlu'),
-  showers('Sağanak yağışlı'),
-  snow('Kar yağışlı'),
-  storm('Gök gürültülü fırtına');
-  final String label;
-  // Dünya Meteoroloji Örgütü (WMO) hava kodunun karşılığı.
-  static WeatherKind fromCode(int code);
-}
-// Bir günün hava tahmini; sıcaklıklar santigrat derecedir.
-typedef DayForecast = ({DateTime day, WeatherKind kind, int low, int high});
-// Şehrin o anki havası ve önündeki günlerin tahmini.
-class CityWeather {
-  const CityWeather({required this.time, required this.temperature, required this.feelsLike, required this.kind,
-      required this.isDay, this.days = const []});
-  // Ölçümün şehirdeki saati.
-  final DateTime time;
-  final int temperature;
-  final int feelsLike;
-  final WeatherKind kind;
-  // Yanlışsa açık havada güneş yerine ay gösterilir.
-  final bool isDay;
-  // Bugünden başlayarak günlük tahminler.
-  final List<DayForecast> days;  // varsayılan: const []
-}
-fromCode (WMO): 0 açık, 1 az bulutlu, 2 parçalı bulutlu, 3 bulutlu, 48'e kadar sisli, 57'ye kadar çiseleme,
-67'ye kadar yağmurlu, 77'ye kadar kar, 82'ye kadar sağanak, 86'ya kadar kar, üstü fırtına.
-
-// lib/models/market_rates.dart
-// Döviz ve değerli maden fiyatları; tutarlar kuruştur.
-class MarketRates {
-  const MarketRates({required this.date, required this.usd, required this.eur, required this.goldGram, required
-      this.silverGram});
-  // Fiyatların ait olduğu gün.
-  final DateTime date;
-  final int usd;
-  final int eur;
-  final int goldGram;
-  final int silverGram;
-}
-
-Dışa açık imzalar (parametre adları ve varsayılanlar aynen):
 lib/models/city_content.dart
-- List<({ContentPlace place, double? meters})> placesByDistance(List<ContentPlace> places, LatLng? from) → Yerler ve
-  from noktasına metre cinsinden kuş uçuşu uzaklıkları, yakından uzağa.
+- ContentDetail: haberdeki ya da durumdaki bilgi satırı, ör. "Saat: 09.00 – 12.00"; adlı alanlı kayıttır (record): label, value.
+- ContentPlace: durumda listelenen yer, ör. nöbetçi eczane; adlı alanlı kayıttır: name, address, location (LatLng?), phone
+  (String?). Yeri ya da telefonu yazılmamışsa null'dır.
+- placesByDistance(List<ContentPlace> places, LatLng? from): her yeri (place) ve from noktasına metre cinsinden kuş uçuşu
+  uzaklığını (meters, double?) yakından uzağa verir. Konumu olmayanlar sonda ve uzaklıksızdır; from yoksa sıra değişmez.
+- NewsCategory enum'u, label metinleriyle: project "Şehir Projesi", event "Etkinlik", transport "Ulaşım", environment "Çevre".
+  Kesinti ve yol çalışması haber değildir; kısa süreli durumlar halkalarda bildirilir.
+- NewsItem: news belgesi, şehrin olumlu gelişmeleri; süresi dolmaz. Alanlar: id, title, category (NewsCategory), publishedAt
+  (DateTime), summary (varsayılan boş: kısa açıklama), body (varsayılan boş: paragraflar boş satırla ayrılır), image (String?:
+  hazır görselin adı; yoksa kategoriye özgü çizim), details (List<ContentDetail>, varsayılan boş), sample (bool, varsayılan
+  false: kurgusal örnek içerik, ekranda böyle belirtilir).
+- StoryChannel enum'u: ana sayfadaki halkalar, gösterim sırasıyla ve label metinleriyle: outage "Su Kesintisi", power "Elektrik
+  Kesintisi", pharmacy "Nöbetçi Eczane", assembly "Toplanma", roadwork "Yol Çalışması", notices "Cenaze Duyuruları". Yayında
+  durumu olmayan halka görünmez.
+- CityStory: bir halkanın içindeki tek durum. Kesinti, yol çalışması ve toplanma yerleri city_stories belgesidir; nöbetçi
+  eczaneler DutyRoster çizelgesinden, cenaze duyuruları vefat bildirimlerinden hazırlanır.
+  Alanlar: id, channel (StoryChannel), headline, description (varsayılan boş), details (List<ContentDetail>, varsayılan boş),
+  places (List<ContentPlace>, varsayılan boş), publishedAt (DateTime), expiresAt (DateTime?: bir günden farklı sürecekse
+  kalkacağı an), noticeId (String?: cenaze duyurusunun kimliği), sample (bool, varsayılan false).
+  · Static lifetime sabiti 1 gün: bitişi yazılmamış durum bu kadar yayında kalır.
+  · isLive(DateTime now) → bool: publishedAt geldiyse ve expiresAt (yoksa publishedAt + lifetime) henüz gelmediyse doğru.
+- Pharmacy: pharmacies belgesi. Alanlar: id, place (ContentPlace), opensAt ve closesAt (int: günün dakikası, 09.00 için 540,
+  19.00 için 1140), weekdays (Set<int>: 1 pazartesi, 7 pazar), sample (bool, varsayılan false).
+  · isOpen(DateTime now) → bool: gün weekdays içindeyse ve dakika opensAt ile closesAt arasındaysa (closesAt hariç) açık.
+- DutyRoster: duty_pharmacies belgesi; haftanın bir gününün nöbetçileri, çizelge her hafta tekrarlanır. Alanlar: weekday
+  (int: 1 pazartesi, 7 pazar), startsAt (int: nöbetin başladığı dakika, 19.00 için 1140), endsAt (int: ertesi sabah bittiği
+  dakika, 09.00 için 540), pharmacies (List<ContentPlace>), sample (bool, varsayılan false).
+  · shiftOn(DateTime day): o gün başlayan nöbetin başlangıç ve bitiş zamanı (iki DateTime'lık kayıt); başlangıç o gün startsAt,
+    bitiş ertesi gün endsAt.
+- HelpArticle: help_articles belgesi. Alanlar: id, question, answer.
+
+lib/models/city_place.dart – dosya LatLng'yi (latlong2) de dışa aktarsın.
+- PlaceGroup enum'u, label metinleriyle: sight "Görülecek Yerler", facility "Tesisler".
+- PlaceType enum'u; her değerin label ve group (PlaceGroup) alanı vardır. sight grubunda historic "Tarihi Yer", museum "Müze",
+  park "Park"; facility grubunda library "Kütüphane", sports "Spor Tesisi", culture "Kültür Merkezi", youth "Gençlik Merkezi".
+- CityPlace: city_places belgesi. Alanlar: id, name, type (PlaceType), location (LatLng), district (varsayılan boş: mahalle ve
+  ilçe, ör. "Kale Mahallesi, Altındağ"), summary (varsayılan boş), body (varsayılan boş: paragraflar boş satırla ayrılır),
+  image (String?: yoksa türünün simgesi), details (List<ContentDetail>, varsayılan boş), sample (bool, varsayılan false).
+  group getter'ı türün grubudur.
+
+lib/models/city_weather.dart
+- WeatherKind enum'u, label metinleriyle: clear "Açık", fewClouds "Az bulutlu", partlyCloudy "Parçalı bulutlu", cloudy
+  "Bulutlu", fog "Sisli", drizzle "Çiseleme", rain "Yağmurlu", showers "Sağanak yağışlı", snow "Kar yağışlı", storm "Gök
+  gürültülü fırtına".
+  Static fromCode(int code) → WeatherKind, Dünya Meteoroloji Örgütü (WMO) hava kodunu çevirir: 0 açık, 1 az bulutlu, 2 parçalı
+  bulutlu, 3 bulutlu, 48'e kadar sisli, 57'ye kadar çiseleme, 67'ye kadar yağmurlu, 77'ye kadar kar, 82'ye kadar sağanak,
+  86'ya kadar kar, üstü fırtına.
+- DayForecast: bir günün tahmini; adlı alanlı kayıttır: day (DateTime), kind (WeatherKind), low ve high (int, santigrat derece).
+- CityWeather: şehrin o anki havası. Alanlar: time (DateTime: ölçümün şehirdeki saati), temperature ve feelsLike (int), kind
+  (WeatherKind), isDay (bool: yanlışsa açık havada güneş yerine ay gösterilir), days (List<DayForecast>, varsayılan boş:
+  bugünden başlayarak günlük tahminler).
+
+lib/models/market_rates.dart içinde döviz ve değerli maden fiyatlarını tutan MarketRates sınıfını yaz.
+Alanlar: date (DateTime: fiyatların ait olduğu gün), usd, eur, goldGram, silverGram (int, kuruş).
 ```
 
 ## Kabul Kriterleri

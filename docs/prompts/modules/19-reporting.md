@@ -21,11 +21,12 @@ Ana sayfa:
 - "Son İşlemler" ve "Tüm Talepler"; boşken "Henüz işlem bulunmuyor." Kısa ekran eşiği 700, davranış P-11.3 gibi.
 Kayıt ManagerTicketDetail ile açılır; yetki olmadığı için işlem düğmesi çıkmaz.
 viewStatistics yoksa hem özet kartı hem aşama şeridi gizlenir. Açılan listelerin başlıkları: "Açık Talepler", "Tamamlanan";
-aşama şeridinden açılanda operationStatusLabel ("Atama Bekliyor", "Ekibe Atandı", "İşlemde", "Onay Bekliyor"). Açık talep: completed dışındaki bütün talepler.
+aşama şeridinden açılanda operationStatusLabel ("Atama Bekliyor", "Ekibe Atandı", "İşlemde", "Onay Bekliyor"). Açık
+talep: completed dışındaki bütün talepler.
 
-Dışa açık imzalar (parametre adları ve varsayılanlar aynen):
-lib/screens/observer/observer_panel.dart
-- ObserverPanel({required AppUser user, required ValueChanged<BuildContext> onLogout}) → Gözlemcinin paneli.
+Bileşenlerin ve işlevlerin parametreleri:
+observer_panel.dart:
+- ObserverPanel({user, onLogout}): onLogout (context alan işlev).
 ```
 
 ### P-19.2 – Raporlar
@@ -41,13 +42,13 @@ genelindeki taleplerin dağılımı". Üç kart (card, yarıçap 16, dolgu 12,12
 Satır: ad 13/w600, sayı 14/w800, ok. Dokununca süzülmüş liste açılır (birimde yalnızca açık talepler).
 Not: "Raporlar, taleplerin güncel durumundan anlık hesaplanır."
 Açılan listenin başlığı satırın adıdır (operationStatusLabel, birim ya da kategori adı). Birim listesi
-OrganizationStore.departments'taki bütün birimlerle (0 olanlar da) başlar; her açık talep (completed dışındakiler) responsibleDepartment adıyla sayılır, listede olmayan ad sona eklenir.
+OrganizationStore.departments'taki bütün birimlerle (0 olanlar da) başlar; her açık talep (completed dışındakiler)
+responsibleDepartment adıyla sayılır, listede olmayan ad sona eklenir.
 Eşitlikte ilk görülme sırası korunur. Talep yokken yüzde "%0".
 
-Dışa açık imzalar (parametre adları ve varsayılanlar aynen):
-lib/screens/observer/observer_reports_view.dart
-- ObserverReportsView({required AppUser user, required List<OperationTicket> tickets}) → Gözlemcinin "Raporlar"
-  sekmesi: talepleri süreç aşamasına, birime ve kategoriye göre dağılımıyla gösterir.
+Bileşenlerin ve işlevlerin parametreleri:
+observer_reports_view.dart:
+- ObserverReportsView({user, tickets}): tickets (List<OperationTicket>).
 ```
 
 ### Yerleşim ve ölçüler

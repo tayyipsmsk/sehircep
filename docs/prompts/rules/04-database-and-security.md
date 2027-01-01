@@ -32,48 +32,28 @@ sunucu saati (FieldValue.serverTimestamp) olarak yazılır. Fotoğraf Storage ye
 ### P-4.2 – Firestore yardımcıları
 
 ```text
-// lib/repositories/firestore_values.dart
-// Sunucu saati henüz yazılmamış belgede `null` olabilir.
-DateTime? dateOf(Object? value) => value is Timestamp ? value.toDate() : null;
-// `GeoPoint` alanının haritadaki karşılığı.
-LatLng pointOf(Object? value) => value is GeoPoint ? LatLng(value.latitude, value.longitude) : const LatLng(0,
-    0);
-GeoPoint geoPointOf(LatLng point) => GeoPoint(point.latitude, point.longitude);
+lib/repositories/firestore_values.dart içinde alan çevirilerini yaz:
+- dateOf(Object? value) → DateTime?: Timestamp'ın tarihi; başka türde ya da sunucu saati henüz yazılmamışsa null.
+- pointOf(Object? value) → LatLng: GeoPoint'in haritadaki karşılığı; başka türdeyse 0, 0.
+- geoPointOf(LatLng point) → GeoPoint.
 
-// lib/repositories/firestore_failures.dart
-// İnternet yokken gösterilen açıklama.
-const offlineMessage = 'Sunucuya ulaşılamadı. İnternet bağlantınızı kontrol edip tekrar deneyin.';
-// Firestore hatasını kullanıcıya gösterilecek Türkçe açıklamaya çevirir.
-AppFailure firestoreFailure(Object error, {required String fallback});
-// Firestore işlemini çalıştırır; hata olursa [AppFailure] fırlatır.
-Future<T> guardFirestore<T>(Future<T> Function() action, { required String fallback});
-// Canlı sorgunun hatalarını [AppFailure] olarak iletir.
-Stream<T> guardStream<T>(Stream<T> stream);
-// Okuma hatalarının ortak açıklaması.
-const loadFailed = 'Bilgiler yüklenemedi. Lütfen tekrar deneyin.';
-// Birbirine bağlı kayıtları tek işlemde yazar. [action] kullanıcıya gösterilecek bir engel dönerse hiçbir şey
-// yazılmaz ve açıklama [AppFailure] olarak fırlatılır. İşlem internet olmadan kaydedilmiş gibi görünmez;
-// bağlantı yoksa hata verir.
-Future<void> runWrite(Future<String?> Function(Transaction transaction) action);
-- firestoreFailure: AppFailure aynen; TimeoutException, unavailable, deadline-exceeded → offlineMessage;
-  permission-denied → "Bu işlem için yetkiniz yok."; resource-exhausted → "Günlük kullanım sınırına ulaşıldı.
-  Lütfen daha sonra tekrar deneyin."; diğerleri fallback.
-- runWrite: runTransaction (20 sn), tamamı en çok 30 sn; hata açıklaması "İşlem kaydedilemedi. Lütfen tekrar
-  deneyin." İşlev bir açıklama (metin) döndürürse yazma yapılmaz ve bu metin AppFailure olarak fırlatılır; null
-  başarı demektir. Bu yüzden denetimler tx.set/update çağrılarından önce yapılır.
+lib/repositories/firestore_failures.dart içinde hata çevirilerini ve ortak yazma işlevini yaz:
+- offlineMessage sabiti: "Sunucuya ulaşılamadı. İnternet bağlantınızı kontrol edip tekrar deneyin."
+- loadFailed sabiti: "Bilgiler yüklenemedi. Lütfen tekrar deneyin." Okuma hatalarının ortak açıklamasıdır.
+- firestoreFailure(Object error, {fallback}) → AppFailure: hatayı Türkçe açıklamaya çevirir. AppFailure aynen;
+  TimeoutException, unavailable, deadline-exceeded → offlineMessage; permission-denied → "Bu işlem için yetkiniz yok.";
+  resource-exhausted → "Günlük kullanım sınırına ulaşıldı. Lütfen daha sonra tekrar deneyin."; diğerleri fallback.
+- guardFirestore<T>(action, {fallback}) → Future<T>: verilen Firestore işlemini çalıştırır, hatasını AppFailure olarak
+  fırlatır.
+- guardStream<T>(Stream<T> stream) → Stream<T>: canlı sorgunun hatalarını AppFailure olarak iletir.
+- runWrite(action) → Future: birbirine bağlı kayıtları tek işlemde (runTransaction) yazar. action işlemi (Transaction) alır ve
+  String? döndürür: null başarı demektir; bir açıklama döndürürse hiçbir şey yazılmaz ve bu metin AppFailure olarak
+  fırlatılır. Bu yüzden denetimler yazma çağrılarından önce yapılır. Süre işlemde 20 saniye, tamamında en çok 30 saniyedir;
+  hata açıklaması "İşlem kaydedilemedi. Lütfen tekrar deneyin." Bağlantı yokken kaydedilmiş gibi görünmez, hata verir.
 
 Birden çok belgeyi ilgilendiren her yazma runWrite ile tek işlemde yapılır: bildirim + fotoğraf + işlem kaydı;
 durum değişikliği + işlem kaydı + vatandaşa bildirim; destek + sayaç; kart + hareket; duyuru + mezar kaydı.
 Belgeler okunurken eksik ya da yanlış türdeki alan uygulamayı çökertmez, varsayılan değer kullanılır.
-
-Dışa açık imzalar (parametre adları ve varsayılanlar aynen):
-lib/repositories/firestore_values.dart
-- DateTime? dateOf(Object? value) → Sunucu saati henüz yazılmamış belgede `null` olabilir.
-- LatLng pointOf(Object? value) → `GeoPoint` alanının haritadaki karşılığı.
-lib/repositories/firestore_failures.dart
-- Future<T> guardFirestore<T>(Future<T> Function() action, { required String fallback}) → Firestore işlemini
-  çalıştırır; hata olursa AppFailure fırlatır.
-- Stream<T> guardStream<T>(Stream<T> stream) → Canlı sorgunun hatalarını AppFailure olarak iletir.
 ```
 
 ### P-4.3 – Security Rules: yardımcılar, kullanıcı, birim, rol
@@ -108,7 +88,8 @@ contentType ('image/jpeg'), data (bytes, en çok 200 * 1024), updatedAt.
 
 departments: read oturum açmış herkes; create ve delete aktif yönetici (name 2–80 karakter, order int, createdAt sunucu saati);
 update yok.
-roles: read oturum açmış herkes; belge kimliği beş rol adından biri; create/update aktif yönetici, 'systemAdmin' rolü hariç, permissions yalnızca
+roles: read oturum açmış herkes; belge kimliği beş rol adından biri; create/update aktif yönetici, 'systemAdmin' rolü
+hariç, permissions yalnızca
 bilinen 13 yetki adından; delete yok. Yazılan alanlar permissions ve updatedAt'tir (sunucu saati).
 ```
 
@@ -167,16 +148,19 @@ death_notices/{noticeId}
   listedAt = ceremonyAt. Boş program: ceremonyAt, cemeteryId, cemeteryLocation null; metinler ''; listedAt = createdAt.
 - update: yalnızca sahibi ve can('createRequests'). Program değişikliği mezar yeri kaydedilmemişken yapılır. Mezar
   yeri: programı var, ceremonyAt'ten en erken 1 gün önce, mezarlık merkezine en çok 3100 m ve graves belgesi aynı
-  işlemde aynı konumla yazılır. Kaydedilmiş program boşaltılamaz, yalnızca geçerli başka bir programla değişir. Ad, sahip ve oluşturma tarihi değişmez.
+  işlemde aynı konumla yazılır. Kaydedilmiş program boşaltılamaz, yalnızca geçerli başka bir programla değişir. Ad, sahip
+  ve oluşturma tarihi değişmez.
 - delete: sahibi ya da aktif Sistem Yöneticisi; mezar kaydı varsa aynı işlemde silinir.
 
 graves: get herkes; list sorgu sınırı en çok 50; create/update yalnızca aynı kimlikli duyurunun sahibi ve duyuruyla
-aynı bilgilerle (tam olarak name, cemeteryId, cemetery, location, burialDate = ceremonyAt, searchKeys), searchKeys 1–150 öğe; delete yalnızca aynı kimlikli duyuru
+aynı bilgilerle (tam olarak name, cemeteryId, cemetery, location, burialDate = ceremonyAt, searchKeys), searchKeys 1–150
+öğe; delete yalnızca aynı kimlikli duyuru
 işlemden önce var ve aynı işlemde siliniyorsa (duyurusu olmayan hazır kayıtlar silinemez); aktif Sistem Yöneticisi ya da
 createRequests yetkili duyuru sahibi. cemeteries: read herkes, write yok.
 
 transit_cards/{uid}_{number}: list sahibi; get belge kimliği kendi uid'siyle başlayana (belge henüz yokken de okunur;
-kart eklenirken var mı diye bakılır); create ve update için me().active; create kendi kartı, lastTransactionId null, numara 10 rakam, bakiye 0, active true;
+kart eklenirken var mı diye bakılır); create ve update için me().active; create kendi kartı, lastTransactionId null,
+numara 10 rakam, bakiye 0, active true;
 update ya yalnızca active ya da yükleme: kart aktif, yeni topUp hareketi aynı işlemde, bakiye tam o tutar kadar artar
 ve 500000'i aşmaz. delete yok.
 card_transactions: get ve list sahibi (sınır en çok 50); create yalnızca 'topUp', 1000–100000 kuruş, line '';

@@ -2,88 +2,90 @@
 
 Küme: [10-map-and-tracking.md](../modules/10-map-and-tracking.md)
 
-Bu dosya, kümedeki ekranların yerleşimini ve ölçülerini verir. Kodu yazarken prompt metniyle birlikte kullanılır:
-davranışı prompt, görünümü bu döküm belirler. Ölçüler mantıksal piksel, renk adları `AppBrand` renkleridir.
+Bu dosya, kümedeki ekranların yerleşimini ve ölçülerini verir; promptla birlikte kullanılır: davranışı prompt, görünümü bu
+döküm belirler. Ölçüler mantıksal piksel, renk adları `AppBrand` renkleridir. Kodu sen yazarsın.
 
 | Yazım | Anlamı |
 |---|---|
-| `A > B` | B, A'nın tek çocuğudur (`child`) |
-| girintili satırlar | çocuklar (`children`) sırasıyla |
+| `A > B` | B, A'nın tek çocuğudur |
+| girintili satırlar | çocuklar, sırasıyla |
 | `· 10` | 10 boşluk (sütunda yükseklik, satırda genişlik) |
 | `Text('…', 14/w700 ink satır 1.3)` | yazı boyutu / kalınlık, renk, satır yüksekliği |
 | `dolgu 20,4,20,14` | sol, üst, sağ, alt iç boşluk; `yatay`, `dikey`, `üst`, `alt` tek yönlüdür |
 | `yarıçap 18 kenar 1px cardBorder` | köşe yarıçapı ve kenarlık |
-| `x ise:` … `değilse:` | koşula göre gösterilen parça |
-| `her … için:` | listedeki her öğe için yinelenen parça |
-| `ipucu`, `örnek yazı`, `etiket` | `tooltip`, `hintText`, `labelText` |
-| `_Ad(…):` | yalnızca o dosyada kullanılan yardımcı bileşen |
+| `mesaj varsa:` … `değilse:` | koşula göre gösterilen parça |
+| `… içindeki her … için:` | listedeki her öğe için yinelenen parça |
+| `(a ise 8, değilse 10)` | duruma göre değişen değer |
+| `'{n} kayıt'` | süslü ayraç içi, o andaki değerle yazılır |
+| `dokununca → …`, `basınca → …` | o işlev çalışır; ne yaptığı promptta anlatılır |
+| `denetim (value) → …` | form alanının uyarı kuralı |
+| `cardBorder %55` | rengin saydamlığı |
 
-`onTap → …`, `onPressed → …` dokununca çalışan işlevi, `denetim(v) → …` alanın `validator` kuralını verir. Alt çizgiyle başlayan işlevler
-(`_save` gibi) o ekrana özeldir; ne yaptıkları promptta anlatılır.
+Promptta adı geçmeyen bileşen ve işlevler yalnızca o dosyada kullanılır; gizli (`_` ile başlayan) tanımlanır.
 
 ## P-10.2 · `lib/screens/citizen/citizen_map.dart`
 
 ```text
-_teal = primaryDark
+teal = primaryDark
 CitizenMapScreen:
   Scaffold(zemin background):
-    body: SafeArea > ListenableBuilder:
-      all = _reports.value ?? <Report>[]
-      visible = _visible(all)
+    gövde: SafeArea > ListenableBuilder:
+      all = reports verisi, yoksa boş liste
+      visible = visible(all)
       Column:
-        _buildHeader(all)
-        _reports.loading ise:
-          LinearProgressIndicator(minHeight 3, renk primary, zemin softTint)
-        _reports.error case final message? ise:
-          ErrorBanner(message message, onRetry → _reports.retry)
-        Expanded > _buildMap(visible)
-        _MapNavigationBar(onHome → _goHome, onReport → requireSignIn(context, reason: SignInReason.report, permission: Permission.createRequests, action: () => _openPage(InfrastructureReportScreen())), onRequests → requireSignIn(context, reason: SignInReason.requests, action: () => _openPage(MyRequestsScreen())))
-  _buildHeader(all):
+        buildHeader(all)
+        reports.loading ise:
+          LinearProgressIndicator(en az boy 3, renk primary, zemin softTint)
+        reports hatası var (message) ise:
+          ErrorBanner(ileti message, onRetry → reports.retry)
+        Expanded > buildMap(visible)
+        MapNavigationBar(onHome → goHome, onReport → requireSignIn(reason report, permission createRequests, action openPage(InfrastructureReportScreen)), onRequests → requireSignIn(reason requests, action openPage(MyRequestsScreen)), onProfile → requireSignIn(reason profile, action name = SessionStore.user.name; openPage(ProfileScreen(name, roleLabel 'Vatandaş hesabı', initials initialsOf(name)))))
+  buildHeader(all):
     Padding(dolgu 8,4,16,12) > Column:
       Row:
-        IconButton(ipucu 'Geri', icon arrow_back_rounded, onPressed → _goHome)
-        Expanded > Text('Harita', maxLines 1, overflow ellipsis, 22/w800 ink)
+        IconButton(ipucu 'Geri', simge arrow_back_rounded, basınca → goHome)
+        Expanded > Text('Harita', en çok satır 1, taşma ellipsis, 22/w800 ink)
       · 6
       Padding(dolgu sol 8) > Column:
-        TextField(onChanged(value) → setState(() {_search = value; _selectedId = null;}), onSubmitted → final found = _visible(all); if (found.isEmpty) {_message('Aramanıza uyan bildirim bulunamadı.');} else {_positioned = true; _showAll(found);}):
-          decoration: InputDecoration(örnek yazı 'Mahalle, sokak veya sorun ara', hintStyle 14 muted, isDense true, filled true, fillColor card, kenar kenarlık yarıçap 16, enabledBorder kenarlık yarıçap 16 1px cardBorder):
-            prefixIcon: Icon(search_rounded, renk muted)
+        TextField(değişince (value) → search: value; selectedId boşalır, klavyeden onaylanınca → found = visible(all); found boşsa message('Aramanıza uyan bildirim bulunamadı.'), değilse positioned: true; showAll(found)):
+          süs: InputDecoration(örnek yazı 'Mahalle, sokak veya sorun ara', hintStyle 14 muted, isDense true, dolu true, dolgu rengi card, kenar kenarlık yarıçap 16, enabledBorder kenarlık yarıçap 16 1px cardBorder):
+            ön simge: Icon(search_rounded, renk muted)
         · 10
         Row:
-          her final stage in ReportStage.onMap için:
-            Expanded > Padding(dolgu sağ stage == ReportStage.resolved ? 0 : 5) > _StatusFilter(stage stage, count all.where((r) => r.stage == stage).length, selected _enabled.contains(stage), onTap → setState(() {if (!_enabled.add(stage)) _enabled.remove(stage);}))
-  _buildMap(visible):
+          onMap içindeki her stage için:
+            Expanded > Padding(dolgu sağ (stage = resolved ise 0, değilse 5)) > StatusFilter(stage, sayı all içinde aynı stage olanlar sayısı, seçili enabled içinde stage var, dokununca → enabled + stage değilse enabled.remove(stage))
+  buildMap(visible):
     Stack:
-      Positioned.fill > CityMap(center mapCenter, onReady → _mapReady = true; WidgetsBinding.instance.addPostFrameCallback((_) {if (mounted) _positionMap();});, onTap → setState(() => _selectedId = null), onMoved → _positioned = true):
+      Positioned.fill > CityMap(center mapCenter, onReady → mapReady: true; WidgetsBinding.addPostFrameCallback(mounted ise positionMap), dokununca → selectedId boşalır, onMoved → positioned: true):
         layers: 
           MarkerLayer:
             markers: 
-              _userPoint case final point? ise:
+              userPoint var (point) ise:
                 userMarker(point)
-              her final report in visible için:
-                report != selected ise:
-                  _marker(report, selected false)
-              selected != null ise:
-                _marker(selected, selected true)
-      selected case final report? ise:
-        Positioned(left 0, right 0, bottom 0) > GestureDetector(onVerticalDragEnd(details) → if ((details.primaryVelocity ?? 0) > 100) {setState(() => _selectedId = null);}) > _ReportCard(report report, own report.ownerId == SessionStore.instance.user?.id, reacted CitizenFeedStore.instance.hasReacted(report), busy CitizenFeedStore.instance.isPending(report), onReact → _toggleReaction(report), onDirections → openDirections(context, report.location), onDetails → _openPage(MapReportDetailScreen(reportId: report.id, initial: report)), onClose → setState(() => _selectedId = null))
+              visible içindeki her report için:
+                report ≠ selected ise:
+                  marker(report, seçili false)
+              selected varsa:
+                marker(selected, seçili true)
+      selected var (report) ise:
+        Positioned(sol 0, sağ 0, alt 0) > GestureDetector(onVerticalDragEnd (details) → ((details.primaryVelocity, yoksa 0)) > 100 ise selectedId boşalır) > ReportCard(report, own report.ownerId = SessionStore.user.id, reacted CitizenFeedStore.hasReacted(report), meşgul CitizenFeedStore.isPending(report), onReact → toggleReaction(report), onDirections → openDirections(report.location), onDetails → openPage(MapReportDetailScreen(reportId report.id, initial report)), onClose → selectedId boşalır)
       değilse:
-        Positioned(right 12, bottom 12) > Column:
-          MapRoundButton(icon zoom_out_map_rounded, ipucu 'Tüm bildirimleri göster', onPressed → _showAll(visible))
+        Positioned(sağ 12, alt 12) > Column:
+          MapRoundButton(simge zoom_out_map_rounded, ipucu 'Tüm bildirimleri göster', basınca → showAll(visible))
           · 10
-          MapRoundButton(icon my_location_rounded, ipucu 'Konumuma git', busy _locating, onPressed → _goToUser)
-  _marker(report, selected):
-    Marker(anahtar 'marker-${report.id}', point report.location, en 44, boy 44, hiza topCenter) > Semantics(button true, label '${report.stage.label}: ${report.title}') > GestureDetector(onTap → _select(report)) > MapPin(renk _stageColor(report.stage), size: selected ? 39 : 32)
-_StatusFilter(stage, count, selected, onTap):
-  Semantics(button true, selected selected, label '${stage.label}, $count bildirim') > Material(renk selected ? _stageColor(stage).withValues(alpha: .12) : card, biçim StadiumBorder kenar 1px selected ? _stageColor(stage) : cardBorder) > InkWell(onTap → onTap) > Container(boy 40, dolgu yatay 4) > FittedBox(fit scaleDown) > Row(mainAxisSize min):
-    Icon(selected ? check_circle : circle, 16, renk selected ? _stageColor(stage) : cardBorder)
+          MapRoundButton(simge my_location_rounded, ipucu 'Konumuma git', meşgul locating, basınca → goToUser)
+  marker(report, selected):
+    Marker(anahtar 'marker-{report.id}', point report.location, en 44, boy 44, hiza topCenter) > Semantics(button true, okunan ad '{report.stage.label}: {report.title}') > GestureDetector(dokununca → select(report)) > MapPin(renk stageColor(report.stage), boyut (selected ise 39, değilse 32))
+StatusFilter(stage, count, selected, onTap):
+  Semantics(button true, seçili selected, okunan ad '{stage.label}, {count} bildirim') > Material(renk (selected ise stageColor(stage) %12, değilse card), biçim StadiumBorder kenar 1px (selected ise stageColor(stage), değilse cardBorder)) > InkWell(dokununca → onTap) > Container(boy 40, dolgu yatay 4) > FittedBox(sığdırma scaleDown) > Row(ana boyut min):
+    Icon((selected ise check_circle, değilse circle), 16, renk (selected ise stageColor(stage), değilse cardBorder))
     · 4
-    Text('${stage.label} ($count)', 12/selected ? w700 : w400 selected ? ink : muted)
-_ReportCard(report, own, reacted, busy, onReact, onDirections, onDetails, onClose):
+    Text('{stage.label} ({count})', 12/(selected ise w700, değilse w400) (selected ise ink, değilse muted))
+ReportCard(report, own, reacted, busy, onReact, onDirections, onDetails, onClose):
   resolved = report.isResolved
   count = report.countOf(report.reaction)
-  buttonStyle = en az 0×44, dolgu yatay 6, ön renk _teal, kenar 1px cardBorder, biçim StadiumBorder
-  Material(renk card, yükselti 10, shadowColor black26, yarıçap top 24) > Padding(dolgu 18,8,10,14) > Column(mainAxisSize min, çapraz start):
+  buttonStyle = en az 0×44, dolgu yatay 6, ön renk teal, kenar 1px cardBorder, biçim StadiumBorder
+  Material(renk card, yükselti 10, shadowColor black26, yarıçap top 24) > Padding(dolgu 18,8,10,14) > Column(ana boyut min, çapraz start):
     Center > Container(en 40, boy 4, renk cardBorder, yarıçap 4)
     Row:
       ReportStatusChip(report.stage.label)
@@ -91,7 +93,7 @@ _ReportCard(report, own, reacted, busy, onReact, onDirections, onDetails, onClos
         · 8
         Text('Sizin bildiriminiz', 12.5 muted)
       Spacer
-      IconButton(ipucu 'Kartı kapat', visualDensity VisualDensity.compact, icon close 20, onPressed → onClose)
+      IconButton(ipucu 'Kartı kapat', visualDensity VisualDensity.compact, simge close 20, basınca → onClose)
     Padding(dolgu sağ 8) > Column(çapraz start):
       Text(report.title, 18/w800 ink)
       · 4
@@ -99,34 +101,34 @@ _ReportCard(report, own, reacted, busy, onReact, onDirections, onDetails, onClos
         Icon(location_on_outlined, 16, renk muted)
         · 3
         Expanded > Text(report.address, 13 muted)
-        Icon(resolved ? favorite : thumb_up_alt, 14, renk muted)
+        Icon((resolved ise favorite, değilse thumb_up_alt), 14, renk muted)
         · 4
-        Text(resolved ? '$count beğeni' : '$count destekçi', 13 muted)
+        Text((resolved ise '{count} beğeni', değilse '{count} destekçi'), 13 muted)
       · 14
       Row:
-        !own || resolved ise:
-          Expanded > OutlinedButton.icon(stil buttonStyle, icon resolved ? reacted ? favorite : favorite_border : reacted ? thumb_up_alt : thumb_up_alt_outlined 17 resolved ? 0xFFB83F43 : _teal, onPressed → busy ? null : onReact):
-            label: FittedBox > Text(resolved ? reacted ? 'Beğenildi' : 'Beğen' : reacted ? 'Desteklendi' : 'Destekle')
+        own değil ya da resolved ise:
+          Expanded > OutlinedButton.icon(stil buttonStyle, simge (resolved ise (reacted ise favorite, değilse favorite_border), değilse (reacted ise thumb_up_alt, değilse thumb_up_alt_outlined)) 17 (resolved ise 0xFFB83F43, değilse teal), basınca → busy ise yok, değilse onReact):
+            yazı: FittedBox > Text((resolved ise (reacted ise 'Beğenildi', değilse 'Beğen'), değilse (reacted ise 'Desteklendi', değilse 'Destekle')))
           · 8
-        Expanded > OutlinedButton.icon(stil buttonStyle, icon directions_outlined 17, onPressed → onDirections):
-          label: FittedBox > Text('Yol Tarifi')
+        Expanded > OutlinedButton.icon(stil buttonStyle, simge directions_outlined 17, basınca → onDirections):
+          yazı: FittedBox > Text('Yol Tarifi')
         · 8
-        Expanded > FilledButton(stil zemin _teal, en az 0×44, dolgu yatay 6, biçim StadiumBorder, onPressed → onDetails) > FittedBox > Text(resolved ? 'Çözümü Gör' : 'Detaylar')
-_MapNavigationBar(onHome, onReport, onRequests, onProfile):
+        Expanded > FilledButton(stil zemin teal, en az 0×44, dolgu yatay 6, biçim StadiumBorder, basınca → onDetails) > FittedBox > Text((resolved ise 'Çözümü Gör', değilse 'Detaylar'))
+MapNavigationBar(onHome, onReport, onRequests, onProfile):
   Container(renk white, dolgu 4,4,4,6) > Row:
-    _NavItem(icon home_outlined, label 'Ana sayfa', onTap → onHome)
-    _NavItem(icon map_rounded, label 'Harita', selected true)
-    Expanded > Column(mainAxisSize min):
-      Semantics(button true, label 'Arıza Bildir') > Material(renk _teal, biçim CircleBorder) > InkWell(onTap → onReport) > SizedBox(en 52, boy 52) > Icon(add_rounded, 34, renk white)
+    NavItem(simge home_outlined, yazı 'Ana sayfa', dokununca → onHome)
+    NavItem(simge map_rounded, yazı 'Harita', seçili true)
+    Expanded > Column(ana boyut min):
+      Semantics(button true, okunan ad 'Arıza Bildir') > Material(renk teal, biçim CircleBorder) > InkWell(dokununca → onReport) > SizedBox(en 52, boy 52) > Icon(add_rounded, 34, renk white)
       · 3
       Text('Arıza Bildir', 10)
-    _NavItem(icon format_list_bulleted_rounded, label 'İşlemlerim', onTap → onRequests)
-    _NavItem(icon person_outline_rounded, label 'Profil', onTap → onProfile)
-_NavItem(icon, label, onTap, selected = false):
-  Expanded > InkWell(yarıçap 14, onTap → onTap) > Container(dolgu yatay 2 dikey 7, renk selected ? _teal : transparent, yarıçap 14) > Column(mainAxisSize min):
-    Icon(icon, renk selected ? white : black87, 24)
+    NavItem(simge format_list_bulleted_rounded, yazı 'İşlemlerim', dokununca → onRequests)
+    NavItem(simge person_outline_rounded, yazı 'Profil', dokununca → onProfile)
+NavItem(icon, label, onTap, selected (varsayılan false)):
+  Expanded > InkWell(yarıçap 14, dokununca → onTap) > Container(dolgu yatay 2 dikey 7, renk (selected ise teal, değilse transparent), yarıçap 14) > Column(ana boyut min):
+    Icon(icon, renk (selected ise white, değilse black87), 24)
     · 3
-    Text(label, maxLines 1, overflow ellipsis, 10 selected ? white : black87)
+    Text(label, en çok satır 1, taşma ellipsis, 10 (selected ise white, değilse black87))
 ```
 
 ## P-10.2 · `lib/widgets/report_status_chip.dart`
@@ -134,60 +136,60 @@ _NavItem(icon, label, onTap, selected = false):
 ```text
 ReportStatusChip(status):
   color = reportStatusColor(status)
-  Container(dolgu yatay 9 dikey 4, renk color.withValues(alpha: .12), yarıçap 20) > Text(status, 11.5/w700 color)
+  Container(dolgu yatay 9 dikey 4, renk color %12, yarıçap 20) > Text(status, 11.5/w700 color)
 ```
 
 ## P-10.3 · `lib/screens/citizen/map_report_detail.dart`
 
 ```text
-_teal = primaryDark
-_cancelColor = 0xFFB3261E
+teal = primaryDark
+cancelColor = 0xFFB3261E
 MapReportDetailScreen(reportId, initial):
-  _cancel penceresi:
-    AlertDialog(zemin card, surfaceTintColor transparent, title 'Bildirim iptal edilsin mi?', content 'Bildiriminiz haritadan ve belediyenin listesinden kalkar, İşlemlerim ekranında iptal edilmiş olarak kalır. Bu işlem geri alınamaz.'):
-      actions: 
-        TextButton(onPressed → Navigator.pop(context, false)) > Text('Vazgeç')
-        FilledButton(stil zemin _cancelColor, onPressed → Navigator.pop(context, true)) > Text('İptal Et')
+  cancel penceresi:
+    AlertDialog(zemin card, surfaceTintColor transparent, başlık 'Bildirim iptal edilsin mi?', içerik 'Bildiriminiz haritadan ve belediyenin listesinden kalkar, İşlemlerim ekranında iptal edilmiş olarak kalır. Bu işlem geri alınamaz.'):
+      düğmeler: 
+        TextButton(basınca → kapanır (sonuç false)) > Text('Vazgeç')
+        FilledButton(stil zemin cancelColor, basınca → kapanır (sonuç true)) > Text('İptal Et')
   ListenableBuilder:
-    settled = !_live.loading && _live.error == null
-    report = settled ? _live.value : _live.value ?? initial
+    settled = live.loading değil ve live hatası yok
+    report = settled ise live verisi, değilse (live verisi, yoksa initial)
     Scaffold(zemin background):
-      appBar: AppBar(zemin background, surfaceTintColor transparent, centerTitle false):
-        title: Text(report?.isResolved ?? false ? 'Çözüm Detayı' : 'Bildirim Detayı', maxLines 1, overflow ellipsis, w800 ink)
-      body: SafeArea > Center > ConstrainedBox(constraints maxWidth 600):
-        report != null ise:
-          _buildReport(report)
+      üst çubuk: AppBar(zemin background, surfaceTintColor transparent, centerTitle false):
+        başlık: Text((report.isResolved ise 'Çözüm Detayı', değilse 'Bildirim Detayı'), en çok satır 1, taşma ellipsis, w800 ink)
+      gövde: SafeArea > Center > ConstrainedBox(sınır maxWidth 600):
+        report varsa:
+          buildReport(report)
         değilse:
           settled ise:
-            EmptyStateView(icon search_off_rounded, title 'Bildirim bulunamadı', message 'Bu bildirim kaldırılmış olabilir.')
+            EmptyStateView(simge search_off_rounded, başlık 'Bildirim bulunamadı', ileti 'Bu bildirim kaldırılmış olabilir.')
           değilse:
-            _live.error != null ise:
-              ErrorRetryView(message _live.error!, onRetry → _live.retry)
+            live hatası varsa:
+              ErrorRetryView(ileti live hatası, onRetry → live.retry)
             değilse:
-              LoadingView(message 'Bildirim yükleniyor…')
-  _buildReport(report):
-    own = report.ownerId == SessionStore.instance.user?.id
+              LoadingView(ileti 'Bildirim yükleniyor…')
+  buildReport(report):
+    own = report.ownerId = SessionStore.user.id
     resolved = report.isResolved
-    details =
+    details:
       (category_outlined, 'Kategori', report.category)
       (event_outlined, 'Oluşturulma', fullDate(report.createdAt))
-      report.completedAt case final date? ise:
+      report.completedAt var (date) ise:
         (event_available_outlined, 'Çözülme', fullDate(date))
-      report.previousReportTitle case final title? ise:
+      report.previousReportTitle var (title) ise:
         (history_rounded, 'Önceki bildirim', title)
     Column:
-      _live.error case final message? ise:
-        ErrorBanner(message message, onRetry → _live.retry)
+      live hatası var (message) ise:
+        ErrorBanner(ileti message, onRetry → live.retry)
       Expanded > ListView(dolgu 20,4,20,24):
         resolved ise:
           Row:
-            Expanded > ReportPhotoView(reportId report.id, kind ReportPhotoKind.before, available report.hasPhoto, label 'Öncesi', boy 200)
+            Expanded > ReportPhotoView(reportId report.id, kind before, available report.hasPhoto, yazı 'Öncesi', boy 200)
             · 10
-            Expanded > ReportPhotoView(reportId report.id, kind ReportPhotoKind.after, available report.hasAfterPhoto, label 'Sonrası', status report.status, boy 200)
+            Expanded > ReportPhotoView(reportId report.id, kind after, available report.hasAfterPhoto, yazı 'Sonrası', status report.status, boy 200)
         değilse:
-          ReportPhotoView(reportId report.id, kind ReportPhotoKind.before, available report.hasPhoto, label 'Bildirim fotoğrafı', boy 190)
+          ReportPhotoView(reportId report.id, kind before, available report.hasPhoto, yazı 'Bildirim fotoğrafı', boy 190)
         · 18
-        Align(hiza centerLeft) > ReportStatusChip(report.statusLabel(own: own))
+        Align(hiza centerLeft) > ReportStatusChip(report.statusLabel(own))
         · 8
         Text(report.title, 23/w800 ink satır 1.15)
         · 6
@@ -198,82 +200,82 @@ MapReportDetailScreen(reportId, initial):
         · 14
         MapPreview(point report.location, boy 130)
         · 12
-        _Card(dolgu yatay 14 dikey 4) > Column:
-          her final (index, (icon, label, value)) in details.indexed için:
+        Card(dolgu yatay 14 dikey 4) > Column:
+          details içindeki her (icon, label, value) için (sırası index):
             index > 0 ise:
               Divider(boy 1, renk cardBorder)
-            _DetailRow(icon icon, label label, value value)
+            DetailRow(simge icon, yazı label, değer value)
         resolved ise:
           · 12
-          _NoteCard(resolved true, note report.resolutionNote)
-        !resolved || report.note.isNotEmpty ise:
+          NoteCard(resolved true, note report.resolutionNote)
+        resolved değil ya da report.note doluysa:
           · 12
-          _NoteCard(resolved false, note report.note)
+          NoteCard(resolved false, note report.note)
         · 24
         Text('Süreç Takibi', 18/w800 ink)
         · 14
-        _Timeline(stage report.stage.index + 1, cancelledLabel !report.isCancelled ? yok : own ? 'Bildirimi siz iptal ettiniz' : 'Bildirimi yapan kişi iptal etti', reviewLabel switch report.status { OperationStatus.assigned: 'Saha ekibine atandı'; OperationStatus.inProgress: 'Saha ekibi çalışıyor'; OperationStatus.awaitingApproval: 'Çalışma bitti, birim onayı bekleniyor'; _: 'İlgili birim inceledi' }, receivedLabel '${fullDate(report.createdAt)} tarihinde kaydedildi')
-        own && report.canCancel ise:
+        Timeline(stage report.stage.index + 1, cancelledLabel (report.isCancelled değilse yok, değilse (own ise 'Bildirimi siz iptal ettiniz', değilse 'Bildirimi yapan kişi iptal etti')), reviewLabel (report.status: assigned → 'Saha ekibine atandı'; inProgress → 'Saha ekibi çalışıyor'; awaitingApproval → 'Çalışma bitti, birim onayı bekleniyor'; diğer → 'İlgili birim inceledi'), receivedLabel '{fullDate(report.createdAt)} tarihinde kaydedildi')
+        own ve report.canCancel ise:
           · 12
-          Center > TextButton.icon(stil ön renk _cancelColor, icon cancel_outlined 19, label 'Bildirimi İptal Et', onPressed → _cancelling ? null : () => requireSignIn(context, reason: SignInReason.report, permission: Permission.createRequests, action: () => _cancel(report)))
-          Text('Ekip görevlendirilene kadar iptal edebilirsiniz.', textAlign center, 12.5 muted)
-      !report.isCancelled && (!own || resolved) ise:
-        _buildActions(report)
-  _buildActions(report):
-    feed = CitizenFeedStore.instance
+          Center > TextButton.icon(stil ön renk cancelColor, simge cancel_outlined 19, yazı 'Bildirimi İptal Et', basınca → cancelling ise yok, değilse requireSignIn(reason report, permission createRequests, action cancel(report)))
+          Text('Ekip görevlendirilene kadar iptal edebilirsiniz.', yazı hizası center, 12.5 muted)
+      report.isCancelled değil ve (own değil ya da resolved) ise:
+        buildActions(report)
+  buildActions(report):
+    feed = CitizenFeedStore
     reacted = feed.hasReacted(report)
     resolved = report.isResolved
     count = report.countOf(report.reaction)
-    label = resolved ? reacted ? 'Beğenildi' : 'Beğen' : reacted ? 'Desteklendi' : 'Destekle'
-    Container(en double.infinity, dolgu 20,12,20,8, renk card, kenar Border(top: 1px cardBorder)) > Column(mainAxisSize min):
+    label = resolved ise (reacted ise 'Beğenildi', değilse 'Beğen'), değilse (reacted ise 'Desteklendi', değilse 'Destekle')
+    Container(en sonsuz, dolgu 20,12,20,8, renk card, kenar Border(üst 1px cardBorder)) > Column(ana boyut min):
       Row:
-        Expanded > FilledButton.icon(stil zemin _teal, en az 0×48, biçim StadiumBorder, dolgu yatay 8, icon resolved ? reacted ? favorite : favorite_border : reacted ? thumb_up_alt : thumb_up_alt_outlined 19, onPressed → feed.isPending(report) ? null : () => _toggle(report)):
-          label: FittedBox > Text('$label ($count)')
+        Expanded > FilledButton.icon(stil zemin teal, en az 0×48, biçim StadiumBorder, dolgu yatay 8, simge (resolved ise (reacted ise favorite, değilse favorite_border), değilse (reacted ise thumb_up_alt, değilse thumb_up_alt_outlined)) 19, basınca → feed.isPending(report) ise yok, değilse toggle(report)):
+          yazı: FittedBox > Text('{label} ({count})')
         · 10
-        Expanded > OutlinedButton.icon(stil en az 0×48, biçim StadiumBorder, ön renk _teal, kenar 1px _teal, icon directions_outlined 19, onPressed → openDirections(context, report.location)):
-          label: FittedBox > Text('Yol Tarifi')
+        Expanded > OutlinedButton.icon(stil en az 0×48, biçim StadiumBorder, ön renk teal, kenar 1px teal, simge directions_outlined 19, basınca → openDirections(report.location)):
+          yazı: FittedBox > Text('Yol Tarifi')
       resolved ise:
-        TextButton(stil ön renk muted, visualDensity VisualDensity.compact, onPressed → _reportAgain(report)) > Text('Sorun devam ediyorsa bildir', decoration underline)
-_Card(child, padding = 16):
-  Container(en double.infinity, dolgu padding, renk card, yarıçap 18, kenar 1px cardBorder) > child
-_DetailRow(icon, label, value):
+        TextButton(stil ön renk muted, visualDensity VisualDensity.compact, basınca → reportAgain(report)) > Text('Sorun devam ediyorsa bildir', decoration underline)
+Card(child, padding (varsayılan 16)):
+  Container(en sonsuz, dolgu padding, renk card, yarıçap 18, kenar 1px cardBorder) > child
+DetailRow(icon, label, value):
   Padding(dolgu dikey 11) > Row:
-    Icon(icon, 20, renk _teal)
+    Icon(icon, 20, renk teal)
     · 12
     Text(label, 13 muted)
     · 12
-    Expanded > Text(value, textAlign right, 13.5/w700 ink)
-_NoteCard(resolved, note):
-  hasNote = note.isNotEmpty
-  _Card > Column(çapraz start):
+    Expanded > Text(value, yazı hizası right, 13.5/w700 ink)
+NoteCard(resolved, note):
+  hasNote = note dolu
+  Card > Column(çapraz start):
     Row:
-      Icon(resolved ? engineering_outlined : notes_rounded, 20, renk _teal)
+      Icon((resolved ise engineering_outlined, değilse notes_rounded), 20, renk teal)
       · 8
-      Expanded > Text(resolved ? 'Ekip Çözüm Notu' : 'Vatandaş Açıklaması', 15/w800 _teal)
+      Expanded > Text((resolved ise 'Ekip Çözüm Notu', değilse 'Vatandaş Açıklaması'), 15/w800 teal)
     · 8
-    Text(hasNote ? note : resolved ? 'Çözüm notu eklenmemiş.' : 'Açıklama eklenmemiş.', hasNote ? ink : muted satır 1.4)
-_Timeline(stage, reviewLabel, receivedLabel, cancelledLabel):
+    Text((hasNote ise note, değilse (resolved ise 'Çözüm notu eklenmemiş.', değilse 'Açıklama eklenmemiş.')), (hasNote ise ink, değilse muted) satır 1.4)
+Timeline(stage, reviewLabel, receivedLabel, cancelledLabel):
   cancelled = cancelledLabel
-  steps =
+  steps:
     ('Bildirim Alındı', receivedLabel)
-    cancelled != null ise:
+    cancelled varsa:
       ('İptal Edildi', cancelled)
     değilse:
-      ('İnceleniyor', stage >= 2 ? reviewLabel : 'Bekleniyor')
-      ('Çözüldü', stage >= 3 ? 'Sorun giderildi' : 'Bekleniyor')
-  _Card(dolgu 14,16,14,2) > Column:
-    her var i = 0; i < steps.length; i++ için:
-      _TimelineStep(title steps[i].$1, subtitle steps[i].$2, done i < stage, current stage == 2 && i == 1, cancelled cancelled != null && i == 1, last i == steps.length - 1, lineDone i + 1 < stage)
-_TimelineStep(title, subtitle, done, current, cancelled, last, lineDone):
-  color = cancelled ? muted : done ? current ? reportStatusColor('İnceleniyor') : _teal : cardBorder
+      ('İnceleniyor', (stage ≥ 2 ise reviewLabel, değilse 'Bekleniyor'))
+      ('Çözüldü', (stage ≥ 3 ise 'Sorun giderildi', değilse 'Bekleniyor'))
+  Card(dolgu 14,16,14,2) > Column:
+    i, 0 ile steps sayısı arasında (steps sayısı hariç), her değer için:
+      TimelineStep(başlık steps (i. sıradaki) (1. değer), alt yazı steps (i. sıradaki) (2. değer), done i < stage, current stage = 2 ve i = 1, cancelled cancelled var ve i = 1, last i = steps sayısı - 1, lineDone i + 1 < stage)
+TimelineStep(title, subtitle, done, current, cancelled, last, lineDone):
+  color = cancelled ise muted, değilse (done ise (current ise reportStatusColor('İnceleniyor'), değilse teal), değilse cardBorder)
   IntrinsicHeight > Row(çapraz start):
     SizedBox(en 26) > Column:
-      CircleAvatar(radius 12, zemin color) > Icon(cancelled ? close : done && !current ? check : circle, renk white, done && !current ? 15 : 8)
-      !last ise:
-        Expanded > Container(en 2, dış boşluk dikey 3, renk lineDone ? _teal : cardBorder)
+      CircleAvatar(yarıçap 12, zemin color) > Icon((cancelled ise close, değilse (done ve current değilse check, değilse circle)), renk white, (done ve current değilse 15, değilse 8))
+      last değilse:
+        Expanded > Container(en 2, dış boşluk dikey 3, renk (lineDone ise teal, değilse cardBorder))
     · 12
     Expanded > Padding(dolgu alt 16) > Column(çapraz start):
-      Text(title, 14.5/w800 done ? ink : muted)
+      Text(title, 14.5/w800 (done ise ink, değilse muted))
       · 2
       Text(subtitle, 12.5 muted)
 ```
@@ -281,107 +283,107 @@ _TimelineStep(title, subtitle, done, current, cancelled, last, lineDone):
 ## P-10.3 · `lib/widgets/report_photo_view.dart`
 
 ```text
-ReportPhotoView(reportId, kind, available, label, height, status, emptyText = 'Fotoğraf eklenmemiş'):
-  ClipRRect(yarıçap 18) > Container(boy height, en double.infinity, renk 0xFFDCE8E6) > Stack(fit expand):
-    _photo == null ise:
-      _message(image_outlined, emptyText)
+ReportPhotoView(reportId, kind, available, label, height, status, emptyText (varsayılan 'Fotoğraf eklenmemiş')):
+  ClipRRect(yarıçap 18) > Container(boy height, en sonsuz, renk 0xFFDCE8E6) > Stack(sığdırma expand):
+    photo yoksa:
+      message(image_outlined, emptyText)
     değilse:
-      FutureBuilder(future _photo):
-        snapshot.connectionState != ConnectionState.done ise:
-          Center > SizedBox.square(dimension 26) > CircularProgressIndicator(strokeWidth 3)
+      FutureBuilder(future photo):
+        snapshot.connectionState ≠ ConnectionState.done ise:
+          Center > SizedBox.square(dimension 26) > CircularProgressIndicator(çizgi kalınlığı 3)
         snapshot.hasError ise:
-          InkWell(onTap → setState(_load)) > _message(refresh_rounded, 'Fotoğraf yüklenemedi.\nTekrar denemek için dokunun.')
+          InkWell(dokununca → load) > message(refresh_rounded, 'Fotoğraf yüklenemedi.\nTekrar denemek için dokunun.')
         bytes = snapshot.data
-        bytes == null ise:
-          _message(image_outlined, emptyText)
-        Semantics(image true, button true, label '${label}, büyütmek için dokunun') > GestureDetector(onTap → showPhotoFullScreen(context, bytes)) > Image.memory(bytes, fit cover, gaplessPlayback true)
-    Positioned(left 10, top 10) > IgnorePointer > Container(dolgu yatay 10 dikey 5, renk kind == ReportPhotoKind.after ? reportStatusColor('Çözüldü') : 0xFF526563, yarıçap 16) > Text(label, 11/w600 white)
-  _message(icon, text):
-    Center > Padding(dolgu yatay 10) > Column(mainAxisSize min):
+        bytes yoksa:
+          message(image_outlined, emptyText)
+        Semantics(görsel true, button true, okunan ad '{label}, büyütmek için dokunun') > GestureDetector(dokununca → showPhotoFullScreen(bytes)) > Image.memory(bytes, sığdırma cover, gaplessPlayback true)
+    Positioned(sol 10, üst 10) > IgnorePointer > Container(dolgu yatay 10 dikey 5, renk (kind = after ise reportStatusColor('Çözüldü'), değilse 0xFF526563), yarıçap 16) > Text(label, 11/w600 white)
+  message(icon, text):
+    Center > Padding(dolgu yatay 10) > Column(ana boyut min):
       Icon(icon, renk primaryDark, 36)
       · 6
-      Text(text, textAlign center, 12 muted)
+      Text(text, yazı hizası center, 12 muted)
 ```
 
 ## P-10.4 · `lib/screens/citizen/my_requests_screen.dart`
 
 ```text
-_teal = primaryDark
-MyRequestsScreen(initialTab = 0):
+teal = primaryDark
+MyRequestsScreen(initialTab (varsayılan 0)):
   DefaultTabController(length 2, initialIndex initialTab) > Scaffold(zemin background):
-    appBar: AppBar(zemin background, surfaceTintColor transparent, centerTitle false):
-      title: Text('İşlemlerim', w800 ink)
-      bottom: PreferredSize(preferredSize boy 58) > Container(boy 46, dış boşluk 20,0,20,12, dolgu 4, renk card, yarıçap 16, kenar 1px cardBorder) > TabBar(indicatorSize TabBarIndicatorSize.tab, dividerColor transparent, indicator renk _teal, yarıçap 12, labelColor white, unselectedLabelColor ink, labelStyle 13/w700):
+    üst çubuk: AppBar(zemin background, surfaceTintColor transparent, centerTitle false):
+      başlık: Text('İşlemlerim', w800 ink)
+      alt: PreferredSize(preferredSize boy 58) > Container(boy 46, dış boşluk 20,0,20,12, dolgu 4, renk card, yarıçap 16, kenar 1px cardBorder) > TabBar(indicatorSize TabBarIndicatorSize.tab, dividerColor transparent, indicator renk teal, yarıçap 12, labelColor white, unselectedLabelColor ink, labelStyle 13/w700):
         tabs: 
-          Tab(text 'Arıza Bildirimleri')
-          Tab(text 'Vefat Bildirimleri')
-    body: TabBarView:
-      _reports case final reports? ise:
+          Tab(yazı 'Arıza Bildirimleri')
+          Tab(yazı 'Vefat Bildirimleri')
+    gövde: TabBarView:
+      reports varsa:
         ListenableBuilder:
-          _buildReports(reports)
+          buildReports(reports)
       değilse:
-        SizedBox.shrink
-      _notices case final notices? ise:
+        boş (yer kaplamaz)
+      notices varsa:
         ListenableBuilder:
-          _buildNotices(notices)
+          buildNotices(notices)
       değilse:
-        SizedBox.shrink
-    bottomNavigationBar: SafeArea(top false) > Container(renk white, dolgu 4,4,4,6) > Row:
-      _MyRequestsNavItem(icon home_outlined, label 'Ana sayfa', onTap → Navigator.pushAndRemoveUntil(sayfa(CitizenHomeScreen()), (route) => false))
-      _MyRequestsNavItem(icon map_outlined, label 'Harita', onTap → _push(CitizenMapScreen()))
-      Expanded > Column(mainAxisSize min):
-        Material(renk _teal, biçim CircleBorder) > InkWell(onTap → requireSignIn(context, reason: SignInReason.report, permission: Permission.createRequests, action: () => _push(InfrastructureReportScreen()))) > SizedBox(en 52, boy 52) > Icon(add_rounded, 34, renk white)
+        boş (yer kaplamaz)
+    alt çubuk: SafeArea(üst false) > Container(renk white, dolgu 4,4,4,6) > Row:
+      MyRequestsNavItem(simge home_outlined, yazı 'Ana sayfa', dokununca → bütün ekranların yerine CitizenHomeScreen açılır)
+      MyRequestsNavItem(simge map_outlined, yazı 'Harita', dokununca → push(CitizenMapScreen))
+      Expanded > Column(ana boyut min):
+        Material(renk teal, biçim CircleBorder) > InkWell(dokununca → requireSignIn(reason report, permission createRequests, action push(InfrastructureReportScreen))) > SizedBox(en 52, boy 52) > Icon(add_rounded, 34, renk white)
         · 3
         Text('Arıza Bildir', 10)
-      _MyRequestsNavItem(icon format_list_bulleted_rounded, label 'İşlemlerim', selected true)
-      _MyRequestsNavItem(icon person_outline_rounded, label 'Profil', onTap → final name = SessionStore.instance.user?.name ?? ''; _push(ProfileScreen(name: name, roleLabel: 'Vatandaş hesabı', initials: initialsOf(name)));)
-  _pending(source, message):
+      MyRequestsNavItem(simge format_list_bulleted_rounded, yazı 'İşlemlerim', seçili true)
+      MyRequestsNavItem(simge person_outline_rounded, yazı 'Profil', dokununca → name = SessionStore.user.name, yoksa ''; push(ProfileScreen(name, roleLabel 'Vatandaş hesabı', initials initialsOf(name))))
+  pending(source, message):
     Center > SingleChildScrollView:
-      source.error == null ise:
-        LoadingView(message message)
+      source.error yoksa:
+        LoadingView(ileti message)
       değilse:
-        ErrorRetryView(message source.error!, onRetry → source.retry)
-  _buildNotices(notices):
-    all = notices.value
-    all == null ise:
-      _pending(notices, 'Bildirimleriniz yükleniyor…')
+        ErrorRetryView(ileti source.error, onRetry → source.retry)
+  buildNotices(notices):
+    all = notices verisi
+    all yoksa:
+      pending(notices, 'Bildirimleriniz yükleniyor…')
     ListView(dolgu 20,16,20,24):
-      notices.error case final message? ise:
-        ErrorBanner(message message, onRetry → notices.retry)
-      her final notice in all için:
-        _RequestListItem(icon volunteer_activism_outlined, title notice.name, subtitle 'Vefat bildirimi · ${shortDate(notice.createdAt)}', status notice.stage.label, onTap → _push(DeathNoticeDetailScreen(noticeId: notice.id, initial: notice)))
-      all.isEmpty ise:
-        EmptyStateView(icon volunteer_activism_outlined, title 'Henüz vefat bildiriminiz yok', message 'Cenaze hizmetleri menüsünden vefat bildirimi yapabilirsiniz.')
-  _buildReports(reports):
-    all = reports.value
-    all == null ise:
-      _pending(reports, 'Bildirimleriniz yükleniyor…')
-    shown =
-      her final report in all için:
-        _filter == null || report.stage == _filter ise:
+      notices hatası var (message) ise:
+        ErrorBanner(ileti message, onRetry → notices.retry)
+      all içindeki her notice için:
+        RequestListItem(simge volunteer_activism_outlined, başlık notice.name, alt yazı 'Vefat bildirimi · {shortDate(notice.createdAt)}', status notice.stage.label, dokununca → push(DeathNoticeDetailScreen(noticeId notice.id, initial notice)))
+      all boşsa:
+        EmptyStateView(simge volunteer_activism_outlined, başlık 'Henüz vefat bildiriminiz yok', ileti 'Cenaze hizmetleri menüsünden vefat bildirimi yapabilirsiniz.')
+  buildReports(reports):
+    all = reports verisi
+    all yoksa:
+      pending(reports, 'Bildirimleriniz yükleniyor…')
+    shown:
+      all içindeki her report için:
+        filter yok ya da report.stage = filter ise:
           report
     ListView(dolgu 20,4,20,24):
       SingleChildScrollView(scrollDirection horizontal) > Row:
-        her final filter in [null, ...ReportStage.values] için:
-          Padding(dolgu sağ 8) > ChoiceChip(label filter?.label ?? 'Tümü', selected _filter == filter, showCheckmark false, selectedColor _teal, zemin card, kenar 1px _filter == filter ? _teal : cardBorder, labelStyle 13/w600 _filter == filter ? white : ink, biçim StadiumBorder, onSelected → setState(() => _filter = filter))
+        [yok, bütün ReportStage değerleri] içindeki her filter için:
+          Padding(dolgu sağ 8) > ChoiceChip(yazı (filter.label, yoksa 'Tümü'), seçili filter seçili, showCheckmark false, selectedColor teal, zemin card, kenar 1px (filter seçili ise teal, değilse cardBorder), labelStyle 13/w600 (filter seçili ise white, değilse ink), biçim StadiumBorder, seçilince → filter: filter)
       · 14
-      reports.error case final message? ise:
-        ErrorBanner(message message, onRetry → reports.retry)
-      her final report in shown için:
-        _RequestListItem(icon reportCategoryIcon(report.categoryId), title report.title, subtitle '${report.address} · ${shortDate(report.createdAt)}', status report.statusLabel(own: true), onTap → _push(MapReportDetailScreen(reportId: report.id, initial: report)))
-      all.isEmpty ise:
-        EmptyStateView(icon inbox_outlined, title 'Henüz bildiriminiz yok', message 'Çevrenizdeki bir sorunu aşağıdaki Arıza Bildir düğmesiyle belediyeye iletebilirsiniz.')
+      reports hatası var (message) ise:
+        ErrorBanner(ileti message, onRetry → reports.retry)
+      shown içindeki her report için:
+        RequestListItem(simge reportCategoryIcon(report.categoryId), başlık report.title, alt yazı '{report.address} · {shortDate(report.createdAt)}', status report.statusLabel(own true), dokununca → push(MapReportDetailScreen(reportId report.id, initial report)))
+      all boşsa:
+        EmptyStateView(simge inbox_outlined, başlık 'Henüz bildiriminiz yok', ileti 'Çevrenizdeki bir sorunu aşağıdaki Arıza Bildir düğmesiyle belediyeye iletebilirsiniz.')
       değilse:
-        shown.isEmpty ise:
-          EmptyStateView(icon inbox_outlined, title 'Bu durumda bildiriminiz yok', message 'Farklı bir durum seçebilirsiniz.')
-_MyRequestsNavItem(icon, label, onTap, selected = false):
-  Expanded > InkWell(yarıçap 14, onTap → onTap) > Container(dolgu yatay 2 dikey 7, renk selected ? _teal : transparent, yarıçap 14) > Column(mainAxisSize min):
-    Icon(icon, renk selected ? white : black87, 24)
+        shown boşsa:
+          EmptyStateView(simge inbox_outlined, başlık 'Bu durumda bildiriminiz yok', ileti 'Farklı bir durum seçebilirsiniz.')
+MyRequestsNavItem(icon, label, onTap, selected (varsayılan false)):
+  Expanded > InkWell(yarıçap 14, dokununca → onTap) > Container(dolgu yatay 2 dikey 7, renk (selected ise teal, değilse transparent), yarıçap 14) > Column(ana boyut min):
+    Icon(icon, renk (selected ise white, değilse black87), 24)
     · 3
-    Text(label, maxLines 1, overflow ellipsis, 10 selected ? white : black87)
-_RequestListItem(icon, title, subtitle, status, onTap):
-  Padding(dolgu alt 10) > Material(renk card, biçim yarıçap 18 kenar 1px cardBorder) > InkWell(yarıçap 18, onTap → onTap) > Padding(dolgu 14) > Row:
-    Container(en 44, boy 44, renk softTint, yarıçap 13) > Icon(icon, renk _teal, 23)
+    Text(label, en çok satır 1, taşma ellipsis, 10 (selected ise white, değilse black87))
+RequestListItem(icon, title, subtitle, status, onTap):
+  Padding(dolgu alt 10) > Material(renk card, biçim yarıçap 18 kenar 1px cardBorder) > InkWell(yarıçap 18, dokununca → onTap) > Padding(dolgu 14) > Row:
+    Container(en 44, boy 44, renk softTint, yarıçap 13) > Icon(icon, renk teal, 23)
     · 12
     Expanded > Column(çapraz start):
       Text(title, 14.5/w800 ink)

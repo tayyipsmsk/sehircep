@@ -9,42 +9,24 @@
 ### P-17.1 – Profil deposu
 
 ```text
-// lib/providers/profile_store.dart
-// dışa aktarır (export): models/profile_details.dart
-// Kullanıcı başına profil bilgileri. Girişte Firestore'daki `users` belgesinden yüklenir; değişiklikler aynı
-// belgeye yazılır.
-class ProfileStore extends ChangeNotifier {
-  static final instance = ProfileStore._();
-  ProfileDetails detailsOf(String userId) => _details[userId] ?? const ProfileDetails();
-  // Firestore'dan okunan ya da kaydedilmiş bilgileri ekrana yansıtır.
-  void load(String userId, ProfileDetails details);
-  // Bildirim tercihini hemen gösterir ve Firestore'a yazar. Yazılamazsa eski değere döner ve [AppFailure]
-  // fırlatır.
-  Future<void> setNotification(String userId, NotificationTopic topic, bool enabled);
-  Uint8List? photoOf(String userId) => userId == _photoOwner ? _photo : null;
-  // Girişten sonra fotoğrafı okur. Okunamazsa baş harf görünmeye devam eder.
-  Future<void> loadPhoto(String userId);
-  // Fotoğrafı kaydeder; kaydedilemezse eskisi kalır ve [AppFailure] fırlatır.
-  Future<void> savePhoto(String userId, Uint8List bytes);
-  Future<void> removePhoto(String userId);
-  // Çıkışta fotoğrafı bellekten siler.
-  void forgetPhoto();
-  void clear();
-}
+lib/providers/profile_store.dart içinde ChangeNotifier'dan türeyen, tek örnekli ProfileStore sınıfını yaz. Kullanıcı başına profil
+bilgilerini ve oturumdaki kişinin fotoğrafını tutar; girişte users belgesinden yüklenir, değişiklikler aynı belgeye yazılır. Dosya
+profile_details.dart'ı da dışa aktarsın.
+- detailsOf(userId) → ProfileDetails: bilinmiyorsa varsayılan değerler.
+- load(userId, ProfileDetails details): okunan ya da kaydedilen bilgileri ekrana yansıtır.
+- setNotification(userId, NotificationTopic topic, bool enabled) → Future: tercihi hemen gösterir ve kaydeder.
+- photoOf(userId) → Uint8List?: yalnızca oturumdaki kişinin fotoğrafı; başkası için null.
+- loadPhoto(userId) → Future: girişten sonra fotoğrafı okur.
+- savePhoto(userId, Uint8List bytes) → Future: kaydedilemezse eskisi kalır ve AppFailure fırlatır.
+- removePhoto(userId) → Future.
+- forgetPhoto(): çıkışta fotoğrafı bellekten siler. clear(): bilgilerin tamamını bellekten siler.
 
-// lib/repositories/profile_photo_repository.dart
-// Profil fotoğrafları. `users` belgesinden ayrı, `profile_photos` koleksiyonunda durur; böylece Sistem
-// Yöneticisinin kullanıcı listesi fotoğrafları indirmez. Belge kimliği kullanıcınınkiyle (uid) aynıdır ve
-// fotoğrafı yalnızca sahibi görür.
-abstract class ProfilePhotoRepository {
-  static ProfilePhotoRepository instance = FirestoreProfilePhotoRepository();
-  // Fotoğrafın JPEG verisi; yoksa `null`.
-  Future<Uint8List?> fetch(String userId);
-  // Fotoğrafı ekler ya da var olanın yerine koyar.
-  Future<void> save(String userId, Uint8List bytes);
-  Future<void> remove(String userId);
-}
-
+lib/repositories/profile_photo_repository.dart içinde soyut ProfilePhotoRepository'yi ve FirestoreProfilePhotoRepository'yi yaz
+(instance alanı, P-1.2). Fotoğraf users belgesinden ayrı durur; böylece yöneticinin kullanıcı listesi fotoğrafları indirmez.
+- fetch(userId) → Future<Uint8List?>: JPEG verisi; yoksa null.
+- save(userId, Uint8List bytes) → Future: ekler ya da var olanın yerine koyar.
+- remove(userId) → Future.
+Ayrıntılar:
 - Fotoğraf profile_photos/{uid} belgesinde bytes olarak durur; yalnızca sahibi okur ve yazar.
 - savePhoto ve removePhoto önce depoya yazar, başarılıysa ekrana yansıtır. loadPhoto hatayı yutar: baş harf görünmeye
   devam eder. Çıkıştan sonra gelen okuma sonucu gösterilmez ve bellekte tutulmaz.
@@ -89,7 +71,8 @@ Bildirim Tercihleri: "Hangi konularda bildirim almak istediğinizi seçin."; her
 açıklama P-3.1; simgeler requestStatus assignment_turned_in_outlined, announcements campaign_outlined, events
 event_outlined, nearby location_on_outlined). Değişiklik hemen kaydedilir. Not: "Kapattığınız konuların bildirimleri,
 Bildirimler ekranında gösterilmez."
-Alt çubuk: Harita ve İşlemlerim push ile, Arıza Bildir requireSignIn(SignInReason.report, createRequests) ile push edilir; seçili
+Alt çubuk: Harita ve İşlemlerim push ile, Arıza Bildir requireSignIn denetiminden (SignInReason.report, createRequests
+yetkisi) sonra push edilir; seçili
 "Profil" dokununca bir şey yapmaz. Çubuktaki "Arıza Bildir" düğmesinde yalnızca daire dokunulur.
 
 Simgeler: telefon phone_outlined, mahalle home_work_outlined, e-posta mail_outline_rounded; alt çubuk home_outlined, map_outlined,
@@ -97,32 +80,23 @@ add_rounded, person_rounded.
 Alt çubukta "İşlemlerim" simgesi format_list_bulleted_rounded.
 Alt çubuk düğmesi 52x52, add_rounded 34.
 
-Dışa açık imzalar (parametre adları ve varsayılanlar aynen):
-lib/screens/profile/profile_screen.dart
-- ProfileScreen({required String name, required String roleLabel, required String initials})
-lib/screens/profile/profile_widgets.dart
-- SettingsGroupLabel(String title) → Profil ve ayar ekranlarında ortak kullanılan parçalar.
-- SettingsGroup({required List<Widget> children, double dividerIndent = 68}) → Satırları ince çizgilerle ayrılmış tek
-  bir beyaz kart.
-        dividerIndent: Ayırıcı çizginin soldan boşluğu; ikonsuz satırlarda daha küçük verilir.
-- SettingsTile({required IconData icon, required String title, required String subtitle, required VoidCallback onTap,
-  Widget? trailing}) → İkon, başlık, kısa açıklama ve ok işaretinden oluşan ayar satırı.
-        trailing: Verilmezse sağda ok işareti gösterilir.
-- ProfileSubmitButton({required String label, required VoidCallback onPressed, bool busy = false}) → Kaydet / Güncelle
-  gibi formların ana düğmesi.
-        busy: Kayıt sürerken düğme kilitlenir ve yükleniyor göstergesi çıkar.
-- void showProfileInfo(BuildContext context, String message) → Profil ekranlarında kısa bilgi ya da hata mesajı.
-- ProfileHeaderCard({required String userId, required String name, required String email, required String roleLabel,
-  required String initials, required UserRole role}) → Profil ve Hesabım ekranlarının üstündeki kişi kartı: profil
-  fotoğrafı ya da baş harf, ad, e-posta ve rol etiketi.
-        role: Baş harfin ve unvanın rengi bu türden gelir.
-- LogoutButton({required VoidCallback onPressed}) → Diğer seçeneklerden ayrı duran kırmızı yazılı çıkış düğmesi.
+Bileşenlerin ve işlevlerin parametreleri:
+profile_widgets.dart:
+- SettingsGroup({children, dividerIndent}): dividerIndent (double, varsayılan 68: ayırıcı çizginin soldan boşluğu;
+  ikonsuz satırlarda daha küçük verilir).
+- SettingsTile({icon, title, subtitle, onTap, trailing}): trailing (Widget?: verilmezse sağda ok işareti gösterilir).
+- ProfileSubmitButton({label, onPressed, busy}): busy (bool, varsayılan false: kayıt sürerken düğme kilitlenir ve
+  yükleniyor göstergesi çıkar).
+- ProfileHeaderCard({userId, name, email, roleLabel, initials, role}): role (baş harfin ve unvanın rengi bu türden
+  gelir).
+- SettingsGroupLabel(title), LogoutButton({onPressed}).
 ```
 
 ### P-17.3 – Profil fotoğrafı
 
 ```text
-lib/widgets/user_avatar.dart – UserAvatar({initials, role, userId, radius 18}): zemin rol renginin %10'u, baş harf rol
+lib/widgets/user_avatar.dart – UserAvatar({initials, role, userId, radius}): yarıçap varsayılan 18; zemin rol renginin
+%10'u, baş harf rol
 renginde; kişinin fotoğrafı yüklüyse fotoğraf. ProfileStore'u dinler.
 
 lib/screens/profile/profile_photo.dart
@@ -139,15 +113,13 @@ lib/screens/profile/profile_photo.dart
 Yerleştirme ekranının metni tek paragraftır, iki cümle satırla ayrılır. Kapatma close_rounded; fotoğrafın ekran okuyucu adı
 "Seçtiğiniz fotoğraf".
 
-Dışa açık imzalar (parametre adları ve varsayılanlar aynen):
-lib/screens/profile/profile_photo.dart
-- ProfilePhotoButton({required String userId, required String initials, required UserRole role}) → Kişi kartındaki
-  profil dairesi.
-- PhotoCropScreen({required Uint8List photo}) → Seçilen fotoğrafı profil dairesine yerleştirme ekranı.
-lib/widgets/user_avatar.dart
-- UserAvatar({required String initials, required UserRole role, String? userId, double radius = 18}) → Kullanıcının
-  profil fotoğrafı; fotoğraf yoksa baş harfi, kendi türünün rengiyle.
-        userId: Oturumdaki kullanıcının kimliği.
+Bileşenlerin ve işlevlerin parametreleri:
+profile_photo.dart:
+- PhotoCropScreen({photo}): photo (Uint8List).
+- ProfilePhotoButton({userId, initials, role}).
+user_avatar.dart:
+- UserAvatar({initials, role, userId, radius}): userId (String?: oturumdaki kullanıcının kimliği), radius (double,
+  varsayılan 18).
 ```
 
 ### P-17.4 – Şifre, gizlilik ve yardım
@@ -185,12 +157,6 @@ open_in_new_rounded; KVKK privacy_tip_outlined, koşullar description_outlined; 
 close_rounded, sonuç yok search_off_rounded; çağrı merkezi support_agent_rounded ve call_rounded; şifre
 lock_outline_rounded / lock_reset_rounded, göster/gizle visibility_outlined / visibility_off_outlined.
 Şifre alanlarıyla düğme arasında 26 boşluk.
-
-Dışa açık imzalar (parametre adları ve varsayılanlar aynen):
-lib/screens/profile/profile_support_screens.dart
-- ChangePasswordScreen()
-- PrivacyPermissionsScreen()
-- HelpSupportScreen()
 ```
 
 ### Yerleşim ve ölçüler

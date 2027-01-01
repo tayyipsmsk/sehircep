@@ -9,52 +9,37 @@
 ### P-8.1 – Hava durumu ve kur servisleri
 
 ```text
-// lib/services/weather_service.dart
-// Uygulamayı kullanan şehrin hava durumu.
-abstract class WeatherService {
-  static WeatherService instance = OpenMeteoWeatherService();
-  // Veri kaynağının sayfası; kullanım şartı gereği hava durumunun yanında bağlantısı verilir.
-  static final source = Uri.parse('https://open-meteo.com/');
-  // Şimdiki hava; ekran açık kaldıkça yenilenir.
-  Stream<CityWeather> watch();
-}
-// Open-Meteo cevabını okur; eksik cevapta [FormatException] fırlatır.
-CityWeather weatherFrom(Map<String, dynamic> data);
-Open-Meteo (anahtar gerektirmez): https://api.open-meteo.com/v1/forecast; latitude ve longitude AppBrand.mapCenter,
-current=temperature_2m,apparent_temperature,weather_code,is_day, daily=weather_code,temperature_2m_max,
-temperature_2m_min, forecast_days=5, timezone=auto. 30 dakikada bir yenilenir (P-1.6 polled). Sıcaklıklar tam sayıya
-yuvarlanır; eksik cevap FormatException.
+lib/services/weather_service.dart içinde soyut WeatherService'i ve OpenMeteoWeatherService'i yaz (instance alanı, P-1.2).
+- source, static: veri kaynağının sayfası, https://open-meteo.com/ (Uri). Kullanım şartı gereği hava durumunun yanında
+  bağlantısı verilir.
+- watch() → Stream<CityWeather>: şimdiki hava; ekran açık kaldıkça yenilenir.
+- weatherFrom(Map<String, dynamic> data) → CityWeather, sınıfın dışındadır: cevabı okur, eksik cevapta FormatException fırlatır.
+Open-Meteo (anahtar gerektirmez): https://api.open-meteo.com/v1/forecast; sorgu alanları:
+- latitude ve longitude: AppBrand.mapCenter
+- current: temperature_2m, apparent_temperature, weather_code, is_day
+- daily: weather_code, temperature_2m_max, temperature_2m_min; forecast_days 5; timezone auto
+30 dakikada bir yenilenir (P-1.6 polled). Sıcaklıklar tam sayıya yuvarlanır.
 
-// lib/services/market_service.dart
-// Döviz ve değerli maden fiyatları.
-abstract class MarketService {
-  static MarketService instance = OpenMarketService();
-  // Günün fiyatları; ekran açık kaldıkça yenilenir.
-  Stream<MarketRates> watch();
-}
-// Kur cevabını okur. Cevap 1 liranın karşılığını verir (1 ₺ = 0,019 dolar); burada birimin lira fiyatına
-// çevrilir. Eksik cevapta [FormatException] fırlatır.
-MarketRates ratesFrom(Map<String, dynamic> data);
+lib/services/market_service.dart içinde döviz ve değerli maden fiyatlarını okuyan soyut MarketService'i ve OpenMarketService'i yaz
+(instance alanı, P-1.2).
+- watch() → Stream<MarketRates>: günün fiyatları; ekran açık kaldıkça yenilenir.
+- ratesFrom(Map<String, dynamic> data) → MarketRates, sınıfın dışındadır: cevap 1 liranın karşılığını verir (1 ₺ = 0,019 dolar);
+  burada birimin lira fiyatına çevrilir. Eksik cevapta FormatException fırlatır.
 Para birimi verisi: https://cdn.jsdelivr.net/npm/@fawazahmed0/currency-api@latest/v1/currencies/try.min.json; açılamazsa
 https://latest.currency-api.pages.dev/v1/currencies/try.min.json. Saatte bir yenilenir. 1 TL'nin karşılıkları gelir:
-usd ve eur kuruşu = 100 / değer; gram altın = 100 / xau / 31.1034768, gram gümüş aynı biçimde xag ile. Değerler pozitif
+usd ve eur, 100'ün gelen değere bölümüdür (kuruş); gram altın 100 / xau / 31.1034768, gram gümüş aynı biçimde xag ile.
+Değerler pozitif
 değilse ya da eksikse FormatException.
-Kurucular test için istemci alabilir: OpenMeteoWeatherService([http.Client? client]), OpenMarketService([http.Client? client]).
+OpenMeteoWeatherService ve OpenMarketService kurucuları, testler için isteğe bağlı bir http istemcisi (http.Client) alır.
 
 FormatException açıklamaları: "Hava durumu cevabı eksik", "Kur cevabı eksik".
-
-Dışa açık imzalar (parametre adları ve varsayılanlar aynen):
-lib/services/weather_service.dart
-- CityWeather weatherFrom(Map<String, dynamic> data) → Open-Meteo cevabını okur; eksik cevapta FormatException
-  fırlatır.
-lib/services/market_service.dart
-- MarketRates ratesFrom(Map<String, dynamic> data) → Kur cevabını okur.
 ```
 
 ### P-8.2 – Hava durumu ve kur kartları
 
 ```text
-lib/screens/citizen/home_live_cards.dart. Ortak kart: AppBrand.card, 16 yarıçap, cardBorder.
+lib/screens/citizen/home_live_cards.dart. Ortak kart görünümü homeCardDecoration:
+AppBrand.card zemin, 16 yarıçap, 1 px cardBorder kenar.
 
 WeatherBadge: dolgu 8,8,12,8; hava simgesi 26 primaryDark, sıcaklık "18°" 17/w800, altında şehir adı 11 muted.
 - Yüklenirken gri yer tutucu (0xFFDDE7E6), hata olursa refresh_rounded ve "Yenile" (dokununca yeniden dener).
@@ -73,12 +58,6 @@ Kart yüksekliği yüklenirken, hatada ve veriyle aynı kalır.
 
 Hava simgeleri tam adlarıyla: wb_sunny_outlined, nightlight_outlined, wb_cloudy_outlined, nights_stay_outlined, cloud_outlined,
 foggy, water_drop_outlined, ac_unit_rounded, thunderstorm_outlined. Pencere açıkken veri gelmediyse "Bilgi yükleniyor".
-
-Dışa açık imzalar (parametre adları ve varsayılanlar aynen):
-lib/screens/citizen/home_live_cards.dart
-- homeCardDecoration (değeri yerleşim dosyasında) → Ana sayfadaki kartların ortak görünümü.
-- WeatherBadge() → Selamlamanın yanındaki kısa hava durumu; dokununca günlük tahmin açılır.
-- MarketTicker() → Döviz ve değerli maden şeridi; her değer kendi kutusunda.
 ```
 
 ### P-8.3 – Ana sayfa
@@ -86,25 +65,28 @@ lib/screens/citizen/home_live_cards.dart
 ```text
 lib/screens/citizen/citizen_home.dart – CitizenHomeScreen.
 
-Düzen (dolgu 20,4,20,14; CustomScrollView içinde SliverFillRemaining(hasScrollBody: false)). Olağan telefonlarda
+Düzen (dolgu 20,4,20,14; CustomScrollView içinde, kalan alanı dolduran SliverFillRemaining, hasScrollBody kapalı). Olağan
+telefonlarda
 sayfa kaydırma gerektirmez: haber alanı kalan yüksekliği doldurur, en az 190'dır (özel RenderObject ile en küçük iç
 yükseklik). Yukarıdan aşağıya:
 1. Üst satır: "Menüyü aç" (menu_rounded 28), SmartCityLogo 32, uygulama adı 20/w800, bildirim zili (okunmamış sayısı
    rozetle; ipucu "Bildirimler, {n} okunmamış"), profil görseli (UserAvatar; misafirde kişi simgesi).
-2. "{Günaydın…}, {ad}" (saat DateTime.now()'dan; NowBuilder yalnızca halkalar için) headlineMedium/w800 (misafirde "Hoş geldiniz"), altında uzun tarih 14 muted; sağda WeatherBadge.
+2. "{Günaydın…}, {ad}" (saat DateTime.now()'dan; NowBuilder yalnızca halkalar için) headlineMedium/w800 (misafirde "Hoş
+   geldiniz"), altında uzun tarih 14 muted; sağda WeatherBadge.
 3. Durum halkaları: yatay, her biri 78 genişlik, 66'lık halka. StoryChannel sırasıyla ve yalnızca yayında durumu olan
    kanal için görünür; hiçbiri yoksa satır yer kaplamaz.
    - Yeni durum: 0xFF095A62 → 0xFF18A48F → 0xFFE8B773 geçişli halka; görülmüş: 0xFFB6C2BF; yükleniyor ya da hatalı:
      ince 0xFFCBD8D5 kenar (hatada yenile simgesi, dokununca yeniden dener). Kanal simgesi 29, ad 11, iki satır.
    - Dokununca CityStoryViewer yayındaki bütün halkalarla açılır.
-   - Anahtar: story_ring_{kanal}_{unseen|seen|pending|failed}. Ekran okuyucu: "{kanal}, {n} durum, yenisi var" …
-     Halkada ve hava rozetinde Semantics excludeSemantics: true ile yazılır; içteki yazılar ayrıca okunmaz.
+   - Anahtar: story_ring_{kanal}_{durum}; durum unseen, seen, pending ya da failed. Ekran okuyucu: "{kanal}, {n} durum,
+     yenisi var" …
+     Halkada ve hava rozetinde Semantics, excludeSemantics açık yazılır; içteki yazılar ayrıca okunmaz.
 4. "Şehirdeki Gelişmeler" 19/w800 ve "Tümü". Altında son 5 haber yana kaydırılan kartlarda (PageView, viewportFraction .94;
    padEnds varsayılan true kalır, ilk kart ortada durur):
    NewsImage, konu etiketi, tarih, başlık 14/w700 (iki satır). Altında sayfa noktaları (seçili 22x8 primaryDark, diğer
    8x8 0xFFB3C0C0). Yüklenirken "Haberler yükleniyor…", boşken "Henüz haber yok. Belediyenin duyuruları burada
    görünecek.", hatada neden ve "Tekrar dene" (haberleri ve
-   hata alan bütün durum halkalarını birlikte yeniler: _news.retry ve CityStatus.retryFailed).
+   hata alan bütün durum halkalarını birlikte yeniler; CityStatus.retryFailed).
 5. MarketTicker.
 
 Alt çubuk (beyaz): Ana sayfa (seçili, primaryDark zemin, 14 yarıçap), Harita, ortada 52'lik primaryDark daire içinde
@@ -127,10 +109,13 @@ Arıza Bildir, İşlemlerim, Bildirimler ve Profil requireSignIn ile açılır; 
 Ad ya da fotoğraf profilde değişince ana sayfa ve sol panel hemen güncellenir (SessionStore dinlenir). Ekran son
 bilinen kullanıcıyı tutar: oturum kapanınca, ekran kaybolana kadar ad "Misafir"e dönmez.
 Alt çubuk ortak bir bileşen değildir: ana sayfa, Harita, İşlemlerim, Ulaşım ve Profil aynı görünümü kendi dosyalarındaki
-özel sınıfla çizer (ölçüler yerleşim dosyalarında). "Ana sayfa": Ulaşım'da pop; Harita'da geri dönülebiliyorsa pop, yoksa pushReplacement(CitizenHomeScreen);
-İşlemlerim ve Profil'de pushAndRemoveUntil(CitizenHomeScreen). TransportScreen'in onMap, onReport, onRequests ve onProfile geri çağrılarına ana
-sayfa kendi açma işlevlerini (aynı giriş kapılarıyla) verir. Profil her yerden ProfileScreen(name, roleLabel: "Vatandaş hesabı",
-initials: initialsOf(name)) ile açılır.
+özel sınıfla çizer (ölçüler yerleşim dosyalarında). "Ana sayfa" düğmesi: Ulaşım'da geri döner (pop); Harita'da geri
+dönülebiliyorsa
+döner, yoksa ekranın yerine CitizenHomeScreen'i açar (pushReplacement); İşlemlerim ve Profil'de bütün yığının yerine
+CitizenHomeScreen'i açar (pushAndRemoveUntil). TransportScreen'in onMap, onReport, onRequests ve onProfile geri çağrılarına ana
+sayfa kendi açma işlevlerini (aynı giriş kapılarıyla) verir. Profil her yerden ProfileScreen ile açılır: name kişinin
+adı, roleLabel
+"Vatandaş hesabı", initials initialsOf ile.
 
 Profil düğmesi misafirde 18 yarıçaplı daire: zemin 0xFFD9E5E5, simge person_outline_rounded 0xFF18282A. Halkaların ekran okuyucu
 açıklaması: "{n} durum, yenisi var", "{n} durum, görüldü", "yükleniyor" ya da "yüklenemedi, yeniden denemek için dokunun".
@@ -140,10 +125,6 @@ Diğer simgeler: bildirim zili notifications_none_rounded, "Şehirdeki Gelişmel
 içi: durum varken 0xFFE4EAE7 zemin ve primaryDark kanal simgesi (29), yokken zeminsiz ve 0xFF9DB0AE; hatada
 refresh_rounded. Kanal adı 11.
 Ortadaki düğmenin artı simgesi add_rounded 34, beyaz. Haber kartında tarih 11.5 muted. WeatherBadge yer tutucusu 34x17.
-
-Dışa açık imzalar (parametre adları ve varsayılanlar aynen):
-lib/screens/citizen/citizen_home.dart
-- CitizenHomeScreen()
 ```
 
 ### Yerleşim ve ölçüler

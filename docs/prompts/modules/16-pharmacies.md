@@ -13,7 +13,8 @@ lib/screens/citizen/pharmacies_screen.dart – PharmaciesScreen, başlık "Eczan
 
 İçerik günün saatine göre seçilir (NowBuilder; ekran açıkken kendiliğinden değişir):
 1. Nöbet sürüyorsa: CityStatus'un pharmacy durumu. Başlık "Nöbetçi eczaneler", açıklama nöbetin başlangıcı ve bitişi.
-2. Değilse şu an açık eczaneler (Pharmacy.isOpen): başlık "Açık eczaneler", açıklama "{longDate} 09.00 – 19.00" (saatler clockTime ile);
+2. Değilse şu an açık eczaneler (Pharmacy.isOpen): başlık "Açık eczaneler", açıklama "{longDate} 09.00 – 19.00" (saatler
+   clockTime ile);
    eczanelerin saatleri farklıysa yalnızca tarih. Altında not: "Nöbetçi eczaneler bugün saat 19.00 itibarıyla görünür."
 3. İkisi de yoksa "Şu an açık eczane yok" ve CityStatus.emptyText.
 
@@ -28,10 +29,9 @@ Ana sayfadaki halkanın adı "Nöbetçi Eczane" olarak kalır; menüdeki ve ekra
 
 Simgeler: arama search_rounded, kapatma close_rounded; satırlar P-7.6 NearbyPlaceList bileşenidir.
 
-Dışa açık imzalar (parametre adları ve varsayılanlar aynen):
-lib/screens/citizen/pharmacies_screen.dart
-- const pharmaciesTitle = 'Eczaneler' → Menüdeki bölümün ve sayfanın adı.
-- PharmaciesScreen() → O anda hizmet veren eczaneler: gündüz açık olanlar, mesai bitince nöbetçiler.
+Bileşenlerin ve işlevlerin parametreleri:
+pharmacies_screen.dart:
+- pharmaciesTitle sabiti "Eczaneler".
 ```
 
 ### Yerleşim ve ölçüler

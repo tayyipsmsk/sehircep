@@ -9,36 +9,24 @@
 ### P-10.1 – Tepkiler
 
 ```text
-// lib/providers/citizen_feed_store.dart
-// dışa aktarır (export): models/app_notification.dart
-// Oturumdaki vatandaşa ait canlı veriler: bildirimleri ve bildirimlere verdiği destek/beğeniler. Girişte
-// bağlanır, çıkışta kapanır.
-class CitizenFeedStore extends ChangeNotifier {
-  static final CitizenFeedStore instance = CitizenFeedStore._();
-  void connect(AppUser user);
-  void disconnect();
-  bool get loading => _notifications?.loading ?? false;
-  String? get error => _notifications?.error;
-  void retry() => _notifications?.retry();
-  // Bildirimler, yeniden eskiye. Profilde kapatılan konular gösterilmez.
-  List<AppNotification> get notifications;
-  int get unreadCount => notifications.where((item) => !item.read).length;
-  // Bildirimleri okundu işaretler; yazılamazsa okunmamış kalırlar.
-  Future<void> markRead(Iterable<AppNotification> items);
-  bool hasReacted(Report report) => _reactions?.value?.contains((reportId: report.id, kind: report.reaction)) ??
-      false;
-  bool isPending(Report report) => _pending.contains((reportId: report.id, kind: report.reaction));
-  // Desteği ya da beğeniyi verir veya geri alır. Başarılıysa `null`, değilse kullanıcıya gösterilecek açıklama
-  // döner.
-  Future<String?> toggleReaction(Report report);
-}
-
+lib/providers/citizen_feed_store.dart içinde ChangeNotifier'dan türeyen, tek örnekli CitizenFeedStore sınıfını yaz. Oturumdaki
+vatandaşın canlı verilerini tutar: bildirimleri (notifications) ve verdiği destek/beğeniler. Girişte bağlanır, çıkışta kapanır.
+Dosya app_notification.dart'ı da dışa aktarsın.
+- connect(AppUser user), disconnect().
+- loading (bool), error (String?) ve retry(): bildirim akışının durumu (P-2.5 LiveData); bağlı değilken loading yanlış, error
+  null'dır.
+- notifications (List<AppNotification>): yeniden eskiye; profilde kapatılan konular gösterilmez (P-13.2).
+- unreadCount (int): listedeki okunmamış sayısı.
+- markRead(Iterable<AppNotification> items) → Future: okundu işaretler; yazılamazsa okunmamış kalırlar.
+- hasReacted(Report report) → bool: kişi bu bildirimin o aşamadaki tepkisini (Report.reaction) vermiş mi.
+- isPending(Report report) → bool: tepki isteği sürüyor mu.
+- toggleReaction(Report report) → Future<String?>: desteği ya da beğeniyi verir veya geri alır; başarılıysa null, değilse
+  gösterilecek açıklama.
+Kurallar:
 - connect yalnızca citizen rolünde bildirimleri ve tepkileri canlı dinler; diğer rollerde boş kalır.
 - Çözülmemiş bildirimde tepki "destek", çözülmüşte "beğeni"dir (Report.reaction).
-- toggleReaction: istek sürerken aynı bildirime ikinci istek gönderilmez; vatandaş değilse "Bu işlem vatandaş
-  hesabıyla yapılabilir."; hata metnini döndürür.
-toggleReaction: oturum yoksa "Bu işlem vatandaş hesabıyla yapılabilir."; aynı kaydın isteği sürerken null; hata varsa açıklaması,
-başarıda null döner.
+- toggleReaction: oturum yoksa ya da kişi vatandaş değilse "Bu işlem vatandaş hesabıyla yapılabilir."; aynı kaydın isteği
+  sürerken ikinci istek gönderilmez, null döner.
 ```
 
 ### P-10.2 – Harita
@@ -51,10 +39,12 @@ lib/screens/citizen/citizen_map.dart – CitizenMapScreen, başlık "Harita" (22
 - Üç süzgeç: Açık, İnceleniyor, Çözüldü; adet parantez içinde, her biri açılıp kapanır (40 yükseklik, StadiumBorder,
   seçiliyken durum renginde).
 - İşaretler durum renginde MapPin (32, seçilince 39). Durum renkleri (lib/widgets/report_status_chip.dart –
-  reportStatusColor): Çözüldü ve Mezar Yeri Kayıtlı 0xFF398B61; İnceleniyor, Saha ekibine atandı ve Program Bekleniyor
-  0xFFB07A00; Açık 0xFFC44843; İptal Edildi muted; diğer primary. ReportStatusChip: aynı renk, zemin %12, 11.5/w700.
+  reportStatusColor(status) → Color): Çözüldü ve Mezar Yeri Kayıtlı 0xFF398B61; İnceleniyor, Saha ekibine atandı ve
+  Program Bekleniyor
+  0xFFB07A00; Açık 0xFFC44843; İptal Edildi muted; diğer primary. ReportStatusChip(status): aynı renk, zemin %12, 11.5/w700.
 - Konum izni önceden verildiyse kullanıcının çevresi, değilse bütün bildirimler görünür. Yeni bildirim gelince yeniden sığdırılır;
-  kullanıcı kaydırınca, işaret seçince ya da konumuna gidince kendiliğinden yer değiştirmez. Sağ altta "Tüm bildirimleri göster" ve "Konumuma git".
+  kullanıcı kaydırınca, işaret seçince ya da konumuna gidince kendiliğinden yer değiştirmez. Sağ altta "Tüm bildirimleri
+  göster" ve "Konumuma git".
 - İşarete dokununca alt kart: durum, "Sizin bildiriminiz" (kendi kaydıysa), başlık 18/w800, adres, "{n} destekçi" ya da
   "{n} beğeni"; düğmeler: "Destekle/Desteklendi" (çözülmüşte "Beğen/Beğenildi"), "Yol Tarifi", "Detaylar" (çözülmüşte
   "Çözümü Gör"). Kendi çözülmemiş kaydında destek düğmesi yoktur. Aşağı çekince ya da "Kartı kapat" ile kapanır.
@@ -63,8 +53,9 @@ lib/screens/citizen/citizen_map.dart – CitizenMapScreen, başlık "Harita" (22
 Süzgeçteki adet, aramadan bağımsız olarak o durumdaki bütün bildirimlerdir. İşaret rengi ve adı report.stage'e göredir.
 Yakınlık: kullanıcının çevresi 15, "Konumuma git" 16, bütün bildirimler en çok 16 (kenar boşluğu 44,64,44,44). Seçilen
 işaret alttaki 230 yüksekliğindeki kartın arkasında kalacaksa harita yukarı kayar.
-İğneye dokununca yalnızca iğne kartın (230 kabul edilir) altında kalıyorsa harita kayar: map.move(konum, o anki yakınlık,
-offset: Offset(0, -230 / 2)); iğne yatayda ortalanır. "Konumuma git" yakınlığı 16'dır. Kart, 100'den hızlı aşağı çekilince kapanır.
+İğneye dokununca yalnızca iğne kartın (230 kabul edilir) altında kalıyorsa harita, yakınlığı değişmeden iğneye gider
+ve iğne kartın yarı yüksekliği (115) kadar yukarıda, yatayda ortada kalır. "Konumuma git" yakınlığı 16'dır. Kart, 100'den
+hızlı aşağı çekilince kapanır.
 
 Simgeler: geri arrow_back_rounded, arama search_rounded, zoom_out_map_rounded, my_location_rounded; destek thumb_up_alt_outlined
 (verilince thumb_up_alt), beğeni favorite_border (verilince favorite) 0xFFB83F43; yol tarifi directions_outlined; alt çubuk
@@ -74,24 +65,19 @@ circle (16); adres
 location_on_outlined; alt çubukta format_list_bulleted_rounded ve person_outline_rounded.
 Alt çubuktaki Arıza Bildir düğmesi ana sayfadakiyle aynıdır: 52x52 primaryDark daire, add_rounded 34. İşlemlerim, Ulaşım ve
 Profil ekranlarındaki alt çubuk da aynı ölçülerdedir.
-
-Dışa açık imzalar (parametre adları ve varsayılanlar aynen):
-lib/screens/citizen/citizen_map.dart
-- CitizenMapScreen() → Şehirdeki arıza bildirimleri, gerçek harita üzerinde.
-lib/widgets/report_status_chip.dart
-- Color reportStatusColor(String status) → Arıza ve vefat bildirimi durumlarının ortak renkleri; harita, İşlemlerim ve
-  ayrıntı ekranında aynı durum aynı renkte görünür.
-- ReportStatusChip(String status) → Bildirim durumunu renkli küçük bir etiketle gösterir.
 ```
 
 ### P-10.3 – Bildirim ayrıntısı
 
 ```text
-lib/widgets/report_photo_view.dart – ReportPhotoView: fotoğrafı gösterildiğinde getirir. Zemin 0xFFDCE8E6, 18 yarıçap,
+lib/widgets/report_photo_view.dart – ReportPhotoView({reportId, ReportPhotoKind kind, bool available, label, double height,
+OperationStatus? status, emptyText}): bildirimin kayıtlı fotoğrafını gösterildiğinde getirir. available yanlışsa sunucuya
+sorulmaz; emptyText varsayılan "Fotoğraf eklenmemiş". Zemin 0xFFDCE8E6, 18 yarıçap,
 sol üstte etiket ("sonrası" yeşil, diğerleri 0xFF526563). Yoksa "Fotoğraf eklenmemiş"; hatada "Fotoğraf yüklenemedi.
 Tekrar denemek için dokunun."; dokununca tam ekran (siyah zemin, 5 kata kadar yakınlaştırma).
 
-lib/screens/citizen/map_report_detail.dart – MapReportDetailScreen({required String reportId, Report? initial}). Başlık
+lib/screens/citizen/map_report_detail.dart – MapReportDetailScreen({reportId, Report? initial}). initial, açan
+ekranda bulunan kayıttır; güncel hâli gelene kadar gösterilir. Başlık
 "Bildirim Detayı", çözülmüşte "Çözüm Detayı". Kayıt canlı izlenir; silinmişse "Bildirim bulunamadı" / "Bu bildirim
 kaldırılmış olabilir."
 
@@ -109,11 +95,13 @@ Süreç Takibi üç adımdır:
 Alt düğmeler (kendi çözülmemiş kaydı ve iptal edilmiş kayıt hariç): "Destekle ({n})" ve "Yol Tarifi"; çözülmüşte altında
 "Sorun devam ediyorsa bildir" (P-9.4, previous ile).
 
-İptal (requireSignIn, SignInReason.report, createRequests yetkisiyle): yalnızca kaydın sahibi, ekip atanmadan önce "Bildirimi İptal Et" görür; altında "Ekip görevlendirilene kadar iptal
+İptal (requireSignIn, SignInReason.report, createRequests yetkisiyle): yalnızca kaydın sahibi, ekip atanmadan önce
+"Bildirimi İptal Et" görür; altında "Ekip görevlendirilene kadar iptal
 edebilirsiniz." Onay penceresi: "Bildirim iptal edilsin mi?", "Bildiriminiz haritadan ve belediyenin listesinden kalkar,
 İşlemlerim ekranında iptal edilmiş olarak kalır. Bu işlem geri alınamaz.", "Vazgeç" / "İptal Et" (0xFFB3261E). Sonuç
 "Bildiriminiz iptal edildi."; o sırada ekip atandıysa "Bildiriminize ekip atandığı için iptal edilemedi."
-Durum etiketi report.statusLabel(own:) yazar (İşlemlerim'de own: true). İptal başarısız olunca kayıt hâlâ canCancel ise
+Durum etiketi Report.statusLabel ile yazılır; kendi kaydında ve İşlemlerim'de own doğrudur. İptal başarısız olunca kayıt
+hâlâ canCancel ise
 depodan gelen açıklama, değilse ekip atandı açıklaması gösterilir.
 
 showPhotoFullScreen fotoğrafı tam ekran açar; ekran okuyucuda "… büyütmek için dokunun"; fotoğraf yoksa image_outlined, kapatma
@@ -125,26 +113,16 @@ event_outlined, adres location_on_outlined; süreç noktalarında check (geçile
 circle (bekleyen) ve close (iptal).
 Süreç çizgisinin sol sütunu 26 genişliktedir. Fotoğraf iletilerinde simge 36.
 
-Dışa açık imzalar (parametre adları ve varsayılanlar aynen):
-lib/screens/citizen/map_report_detail.dart
-- MapReportDetailScreen({required String reportId, Report? initial}) → Bir arıza bildiriminin ayrıntı ve çözüm
-  görünümü.
-        initial: Açan ekranda bulunan kayıt; güncel hali gelene kadar gösterilir.
-lib/widgets/report_photo_view.dart
-- ReportPhotoView({required String reportId, required ReportPhotoKind kind, required bool available, required String
-  label, required double height, OperationStatus? status, String emptyText = 'Fotoğraf eklenmemiş'}) → Bildirimin
-  kayıtlı fotoğrafı.
-        available: Bildirimde bu fotoğraf var mı; yoksa sunucuya sorulmaz.
-        status: Bildirimin durumu.
-- void showPhotoFullScreen(BuildContext context, Uint8List bytes) → Fotoğrafı yakınlaştırılabilir biçimde tam ekran
-  gösterir.
+Bileşenlerin ve işlevlerin parametreleri:
+report_photo_view.dart:
+- showPhotoFullScreen(context, bytes).
 ```
 
 ### P-10.4 – İşlemlerim
 
 ```text
-lib/screens/citizen/my_requests_screen.dart – MyRequestsScreen({int initialTab = 0}), başlık "İşlemlerim". İki sekme:
-"Arıza Bildirimleri" ve "Vefat Bildirimleri" (46 yükseklik, seçili sekme primaryDark, 12 yarıçap).
+lib/screens/citizen/my_requests_screen.dart – MyRequestsScreen({int initialTab}), başlık "İşlemlerim". İki sekme:
+"Arıza Bildirimleri" (initialTab 0, varsayılan) ve "Vefat Bildirimleri" (1) (46 yükseklik, seçili sekme primaryDark, 12 yarıçap).
 
 - Arıza Bildirimleri: durum süzgeci (Tümü, Açık, İnceleniyor, Çözüldü, İptal Edildi); satırda kategori simgesi (44),
   başlık 14.5/w800, "{adres} · {tarih}", durum etiketi, ok. Boşken "Henüz bildiriminiz yok" / "Çevrenizdeki bir sorunu
@@ -157,11 +135,6 @@ lib/screens/citizen/my_requests_screen.dart – MyRequestsScreen({int initialTab
 Simgeler: boş liste inbox_outlined; alt çubuk home_outlined ve add_rounded.
 Alt çubukta ayrıca map_outlined ve format_list_bulleted_rounded; vefat satırı volunteer_activism_outlined.
 Alt çubuk düğmesi 52x52, add_rounded 34.
-
-Dışa açık imzalar (parametre adları ve varsayılanlar aynen):
-lib/screens/citizen/my_requests_screen.dart
-- MyRequestsScreen({int initialTab = 0}) → Vatandaşın kendi arıza ve vefat bildirimleri.
-        initialTab: 0: arıza bildirimleri, 1: vefat bildirimleri.
 ```
 
 ### Yerleşim ve ölçüler

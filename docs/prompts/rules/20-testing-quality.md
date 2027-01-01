@@ -15,7 +15,7 @@ kaydını ve bildirimi birlikte yazar; sahte giriş servisi yanlış şifreyi re
 
 - fake_backend.dart: FakeBackend (sahte nesnelerin tamamı ve install()), FakeAuthService, FakeUserRepository,
   FakeProfilePhotoRepository, FakeOrganizationRepository. Her rolden en az bir hazır hesap, P-5.2 birimleri ve
-  AccessControl.defaults yetkileri.
+  AccessControl.defaultsOf yetkileri.
 - fake_reports.dart: LiveSource (önce son değeri, sonra her değişikliği gönderen canlı kaynak), FakeReportRepository (beş
   hazır bildirim: biri yeni, biri atanmış, üçü işlemde), FakeReportPhotoRepository, FakeNotificationRepository,
   FakeLocationService, FakePhotoService, FakeDirectionsService; 8x8 geçerli JPEG testPhoto.
@@ -28,8 +28,8 @@ kaydını ve bildirimi birlikte yazar; sahte giriş servisi yanlış şifreyi re
 
 Ortak kurallar: failNext bir sonraki işlemde, streamFailure/failure doluyken izlemede hata verir; çağrılar listelerde
 tutulur (aranan numaralar, paylaşılan metinler, açılan adresler). test/flutter_test_config.dart her testten önce
-FakeBackend.install çağırır: bütün instance alanlarına sahteleri koyar, mağazaları sıfırlar, CityMap.tilesEnabled = false
-yapar.
+FakeBackend.install çağırır: bütün instance alanlarına sahteleri koyar, mağazaları sıfırlar, CityMap.tilesEnabled değerini
+kapatır.
 ```
 
 ### P-20.2 – Test yazım kuralları

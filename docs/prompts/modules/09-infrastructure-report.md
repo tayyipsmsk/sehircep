@@ -9,115 +9,71 @@
 ### P-9.1 – Fotoğraf servisi
 
 ```text
-// lib/services/photo_service.dart
-// dışa aktarır (export): core/app_failure.dart
-enum PhotoSource {
-  camera,
-  gallery;
-}
-// Kamera ve galeri. Seçilen fotoğraf küçültülmüş JPEG olarak döner.
-abstract class PhotoService {
-  static PhotoService instance = DevicePhotoService();
-  // Bilgisayarda kamera ile çekim desteklenmez.
-  bool get hasCamera;
-  // Kullanıcı vazgeçerse `null` döner.
-  Future<Uint8List?> pick(PhotoSource source);
-  // Fotoğrafın seçilen karesini profil fotoğrafı boyutunda döner.
-  Future<Uint8List> crop(PhotoCrop crop);
-}
-// Fotoğraftan alınacak kare; değerler pikseldir.
-typedef PhotoCrop = ({Uint8List photo, int left, int top, int side});
-// Kaydedilen fotoğrafın hedef üst sınırı.
-const photoTargetBytes = 300 * 1024;
-// Profil fotoğrafının en uzun kenarı (piksel) ve hedef üst sınırı.
-const profilePhotoSide = 512;
-const profilePhotoTargetBytes = 120 * 1024;
-// Fotoğrafı en uzun kenarı 1280 piksel olacak şekilde küçültür ve yaklaşık [photoTargetBytes] altına indirir.
-// Bildirimler herkese açık olduğundan çekim yeri gibi gizli fotoğraf bilgileri (EXIF) de silinir. Dosya
-// fotoğraf değilse `null` döner.
-Uint8List? compressPhoto(Uint8List source);
-// Fotoğraftan seçilen kareyi keser ve profil fotoğrafı boyutuna indirir. Dosya fotoğraf değilse `null` döner.
-Uint8List? cropPhoto(PhotoCrop crop);
-// Fotoğrafın eni ve boyu; dosya fotoğraf değilse `null` döner.
-({int width, int height})? photoSizeOf(Uint8List bytes);
-
-- pick: image_picker, en çok 1600x1600, kalite 90, requestFullMetadata false; sonra compressPhoto ayrı iş parçacığında
-  (compute) çalışır.
+lib/services/photo_service.dart içinde fotoğraf seçme ve küçültmeyi yaz; dosya core/app_failure.dart'ı da dışa aktarsın.
+- PhotoSource enum'u: camera, gallery.
+- PhotoCrop: fotoğraftan alınacak kare; adlı alanlı kayıttır (record): photo (Uint8List), left, top, side (int, piksel).
+- Sabitler: photoTargetBytes 300 KB (300 * 1024), profilePhotoSide 512 piksel, profilePhotoTargetBytes 120 KB (120 * 1024).
+- Soyut PhotoService ve cihazda çalışan DevicePhotoService (instance alanı, P-1.2):
+  · hasCamera getter'ı (bool): bilgisayarda kamera ile çekim desteklenmez.
+  · pick(PhotoSource source) → Future<Uint8List?>: küçültülmüş JPEG; kullanıcı vazgeçerse null.
+  · crop(PhotoCrop crop) → Future<Uint8List>: seçilen kareyi profil fotoğrafı boyutunda döner.
+- compressPhoto(Uint8List source) → Uint8List?: uzun kenarı 1280 piksele, boyutu yaklaşık photoTargetBytes altına indirir.
+  Bildirimler herkese açık olduğundan çekim yeri gibi gizli bilgiler (EXIF) de silinir.
+- cropPhoto(PhotoCrop crop) → Uint8List?: seçilen kareyi keser, profil fotoğrafı boyutuna indirir.
+- photoSizeOf(Uint8List bytes): fotoğrafın width ve height değeri (int); dosya fotoğraf değilse null.
+Ayrıntılar:
+- pick: image_picker ile en çok 1600x1600, kalite 90, tam üst veri istenmeden (requestFullMetadata kapalı); sonra
+  compressPhoto ayrı iş parçacığında (compute) çalışır.
 - compressPhoto: yön düzeltilir, uzun kenar 1280'e iner, EXIF silinir. JPEG kalitesi 82'den başlar, 12'şer düşer; 50'nin
-  altında hâlâ büyükse uzun kenar 3/4'e iner ve yeniden denenir (uzun kenar 480 ya da altındaysa son hâli kalır). cropPhoto aynı yöntemi, aynı 480 sınırıyla kullanır; kareyi
+  altında hâlâ büyükse uzun kenar 3/4'e iner ve yeniden denenir (uzun kenar 480 ya da altındaysa son hâli kalır).
+  cropPhoto aynı yöntemi, aynı 480 sınırıyla kullanır; kareyi
   sınırların içinde tutar, profilePhotoSide'dan büyükse küçültür. İkisi de dosya fotoğraf değilse null döner.
 - Hatalar: "Bu dosya fotoğraf olarak açılamadı. Başka bir fotoğraf seçin."; kamera izni kapalı → "Kamera izni kapalı.
   Telefonunuzun ayarlarından ŞehirCep için kamera iznini açabilir ya da galeriden fotoğraf seçebilirsiniz."; galeri izni
   → "Fotoğraflara erişim izni kapalı. Telefonunuzun ayarlarından ŞehirCep için izin verebilirsiniz."; kamera yok → "Bu
   cihazda kullanılabilir kamera bulunamadı."; diğer → "Fotoğraf alınamadı. Lütfen tekrar deneyin."
 
-lib/widgets/photo_source_sheet.dart – pickPhotoWithSheet(context, {VoidCallback? onRemove}) → Future<Uint8List?>. Alt
+lib/widgets/photo_source_sheet.dart – pickPhotoWithSheet(context, {onRemove}) → Future<Uint8List?>. Alt
 pencerede "Fotoğraf çek" (kamera varsa), "Galeriden seç", onRemove verilirse kırmızı (0xFFB3261E) "Fotoğrafı kaldır".
 Tek seçenek galeri ise pencere açılmadan galeri açılır. Kullanıcı vazgeçerse null döner, fotoğraf alınamazsa AppFailure
 fırlatır (çağıran ekran gösterir). "Fotoğrafı kaldır" seçilince pencere kapandıktan sonra onRemove çağrılır ve null döner.
-hasCamera: ImagePicker.supportsImageSource(ImageSource.camera).
+hasCamera değeri image_picker'ın supportsImageSource sorgusundan gelir.
 
 Simgeler: photo_camera_outlined, photo_library_outlined, delete_outline_rounded. image_picker hata kodları: camera_access_denied,
 camera_access_denied_without_prompt (kamera izni), photo_access_denied (galeri izni), no_available_camera.
-
-Dışa açık imzalar (parametre adları ve varsayılanlar aynen):
-lib/services/photo_service.dart (dışa aktarır: core/app_failure.dart)
-- ({int width, int height})? photoSizeOf(Uint8List bytes) → Fotoğrafın eni ve boyu; dosya fotoğraf değilse `null`
-  döner.
-lib/widgets/photo_source_sheet.dart
-- Future<Uint8List?> pickPhotoWithSheet(BuildContext context, { VoidCallback? onRemove}) → Kamera/galeri seçimini
-  sorar ve seçilen fotoğrafı döner.
 ```
 
 ### P-9.2 – Bildirim ve fotoğraf depoları
 
 ```text
-// lib/repositories/report_repository.dart
-// dışa aktarır (export): core/app_failure.dart, models/report.dart, models/report_transition.dart, models/ticket_activity.dart
-// Vatandaşın verdiği tepkiyi gösteren anahtar; `report_supports` belgesinin kimliği de bununla başlar.
-typedef Reaction = ({String reportId, ReactionKind kind});
-// Arıza bildirimleri: `reports`, `report_categories`, `report_supports` ve `ticket_activities` koleksiyonları.
-abstract class ReportRepository {
-  static ReportRepository instance = FirestoreReportRepository();
-  // Kategoriler, [ReportCategory.order] sırasıyla.
-  Future<List<ReportCategory>> fetchCategories();
-  // Tüm bildirimler, yeniden eskiye. Harita herkese açıktır; iptal edilenler gelmez.
-  Stream<List<Report>> watchAll();
-  // Bir birimin sorumlu olduğu bildirimler, yeniden eskiye; iptal edilenler gelmez.
-  Stream<List<Report>> watchDepartment(String departmentId);
-  // Vatandaşın iptal ettikleri dahil kendi bildirimleri, yeniden eskiye.
-  Stream<List<Report>> watchOwned(String ownerId);
-  // Tek bildirim; silinmişse `null`.
-  Stream<Report?> watchOne(String id);
-  // Kategorideki çözülmemiş bildirimler (benzer kayıt uyarısı için).
-  Future<List<Report>> fetchUnresolved(String categoryId);
-  // Bildirimi fotoğrafıyla birlikte kaydeder ve kimliğini döner.
-  Future<String> create(ReportDraft draft, {required String ownerId});
-  // Vatandaşın verdiği destek ve beğeniler.
-  Stream<Set<Reaction>> watchReactions(String userId);
-  // Desteği ya da beğeniyi verir veya geri alır; sayaç birlikte değişir.
-  Future<void> setReaction(Reaction reaction, { required String userId, required bool on});
-  // Personelin işlem geçmişi, yeniden eskiye. [departmentId] verilirse yalnızca o birimin işlemleri.
-  Stream<List<TicketActivity>> watchActivities({String? departmentId});
-  // Durum değişikliğini uygular.
-  Future<void> apply(ReportTransition transition);
-}
-// `reports` belgesini uygulama modeline çevirir. Bilinmeyen durum, işlem yapılmamış sayılır.
-Report reportFromDocument(String id, Map<String, dynamic> data);
+lib/repositories/report_repository.dart içinde soyut ReportRepository'yi ve FirestoreReportRepository'yi yaz (instance alanı,
+P-1.2). reports, report_categories, report_supports ve ticket_activities koleksiyonlarını kullanır. Dosya core/app_failure.dart,
+report.dart, report_transition.dart ve ticket_activity.dart'ı da dışa aktarsın.
+- Reaction: vatandaşın tepkisini gösteren anahtar; adlı alanlı kayıttır (record): reportId, kind (ReactionKind).
+- fetchCategories() → Future<List<ReportCategory>>: order sırasıyla.
+- watchAll() → Stream<List<Report>>: tüm bildirimler, yeniden eskiye. Harita herkese açıktır; iptal edilenler gelmez.
+- watchDepartment(departmentId) → Stream<List<Report>>: birimin sorumlu olduğu bildirimler; iptal edilenler gelmez.
+- watchOwned(ownerId) → Stream<List<Report>>: vatandaşın iptal ettikleri dahil kendi bildirimleri, yeniden eskiye.
+- watchOne(id) → Stream<Report?>: tek bildirim; silinmişse null.
+- fetchUnresolved(categoryId) → Future<List<Report>>: benzer kayıt uyarısı için çözülmemiş bildirimler.
+- create(ReportDraft draft, {ownerId}) → Future<String>: bildirimi fotoğrafıyla kaydeder, kimliğini döner.
+- watchReactions(userId) → Stream<Set<Reaction>>: vatandaşın verdiği destek ve beğeniler.
+- setReaction(Reaction reaction, {userId, bool on}) → Future: tepkiyi verir ya da geri alır; sayaç birlikte değişir.
+- watchActivities({String? departmentId}) → Stream<List<TicketActivity>>: işlem geçmişi, yeniden eskiye; departmentId verilirse
+  yalnızca o birimin işlemleri.
+- apply(ReportTransition transition) → Future: durum değişikliğini uygular.
+- reportFromDocument(id, Map<String, dynamic> data) → Report, sınıfın dışındadır: belgeyi modele çevirir; bilinmeyen durum,
+  işlem yapılmamış (received) sayılır.
 
-// lib/repositories/report_photo_repository.dart
-// Bildirim fotoğrafları. Ücretsiz planda Firebase Storage olmadığından küçültülmüş fotoğraflar `report_photos`
-// koleksiyonunda, bildirimden ayrı belgelerde durur; böylece harita ve listeler fotoğrafları indirmez.
-//
-abstract class ReportPhotoRepository {
-  static ReportPhotoRepository instance = FirestoreReportPhotoRepository();
-  // Fotoğrafın JPEG verisi; yoksa `null`.
-  Future<Uint8List?> fetch(String reportId, ReportPhotoKind kind);
-}
+lib/repositories/report_photo_repository.dart içinde soyut ReportPhotoRepository'yi ve FirestoreReportPhotoRepository'yi yaz
+(instance alanı, P-1.2). Küçültülmüş fotoğraflar report_photos koleksiyonunda, bildirimden ayrı belgelerde durur; böylece harita
+ve listeler fotoğrafları indirmez.
+- fetch(reportId, ReportPhotoKind kind) → Future<Uint8List?>: fotoğrafın JPEG verisi; yoksa null.
 
 FirestoreReportRepository:
 - watchAll: createdAt azalan, limit 500; watchDepartment: departmentId eşit; watchOwned: ownerId eşit; watchActivities:
-  createdAt azalan, limit 300. Eşitlikle süzülen listeler telefonda tarihe göre sıralanır, böylece ek dizin gerekmez; watchActivities
+  createdAt azalan, limit 300. Eşitlikle süzülen listeler telefonda tarihe göre sıralanır, böylece ek dizin gerekmez;
+  watchActivities
   bunun dışındadır: departmentId ve createdAt dizinini kullanır.
 - fetchUnresolved: kategorideki tamamlanmamış ve iptal edilmemiş kayıtlar.
 - create: işlem içinde kategori belgesini okur; başlık "{kategori} bildirimi", birim kategorinin birimi. Aynı işlemde
@@ -141,9 +97,13 @@ yazılır.
 ### P-9.3 – Konum seçme ekranı
 
 ```text
-lib/screens/citizen/location_picker_screen.dart – LocationPickerScreen({LatLng? initial, title 'Konumu Seçin', hint
-'İğneyi sorunun olduğu yere getirin.', action 'Bu Konumu Kullan', zoom 17, showAddress true, String? Function(LatLng)?
-check}). Sonuç PickedPlace = ({LatLng point, String? address}).
+lib/screens/citizen/location_picker_screen.dart – LocationPickerScreen({initial, title, hint, action, zoom, showAddress, check}):
+haritada yer seçme ekranı; arızanın ya da mezarın yeri için kullanılır.
+- initial (LatLng?): haritanın açıldığı yer, verilmezse şehir merkezi.
+- title "Konumu Seçin", hint "İğneyi sorunun olduğu yere getirin." (adres bulunana kadar görünür), action "Bu Konumu Kullan"
+  (düğmenin adı), zoom 17 (double), showAddress true (bool; kapalıysa adres aranmaz, hep hint görünür). Bunlar varsayılanlardır.
+- check: seçilen noktayı (LatLng) alır, yer uygun değilse nedenini (String?) döner; isteğe bağlıdır.
+- Sonuç PickedPlace adlı kayıttır (record): point (LatLng), address (String?).
 
 - Ortada sabit kırmızı iğne (MapPin 0xFFC44843, 42); harita altından kaydırılır. Sağ altta "Konumuma git".
 - Harita durduktan 500 ms sonra adres aranır: "Adres aranıyor…", sonra kısa adres ya da hint.
@@ -154,17 +114,6 @@ ve seçili noktayı aynı anda bulunan konuma taşır; hata SnackBar ile yazıl�
 Bu ekranı açan her yer önce hideCurrentSnackBar çağırır; eski ileti onay ve konum düğmelerini örtmez.
 
 Simgeler: my_location_rounded ("Konumuma git"), adres location_on_outlined.
-
-Dışa açık imzalar (parametre adları ve varsayılanlar aynen):
-lib/screens/citizen/location_picker_screen.dart
-- LocationPickerScreen({LatLng? initial, String title = 'Konumu Seçin', String hint = 'İğneyi sorunun olduğu yere
-  getirin.', String action = 'Bu Konumu Kullan', double zoom = 17, bool showAddress = true, String? Function(LatLng
-  point)? check}) → Haritada yer seçme ekranı: arızanın yeri ya da mezar yeri.
-        initial: Haritanın açıldığı yer; verilmezse şehir merkezi.
-        hint: Adres bulunana kadar gösterilen açıklama.
-        action: Seçimi tamamlayan düğmenin adı.
-        showAddress: `false` ise adres aranmaz, hep hint görünür.
-        check: Seçilen yer uygun değilse nedenini döner; ekran açık kalır.
 ```
 
 ### P-9.4 – Arıza Bildir ekranı
@@ -187,7 +136,8 @@ Adım 1 – "Fotoğraf ve Konum" / "Sorunun fotoğrafını ekleyin ve konumu kon
 
 Adım 2 – "Sorun Kategorisini Seçin" / "Bildiriminiz seçtiğiniz kategoriye göre ilgili birime iletilir."
 - report_categories iki sütunlu kutularda (136 yükseklik): simge, ad, örnek sorunlar; seçilen primaryDark kenarlı.
-  Simgeler (lib/widgets/report_category_icon.dart – reportCategoryIcon(id)): yol-kaldirim construction, aydinlatma
+  Simgeler (lib/widgets/report_category_icon.dart – reportCategoryIcon(categoryId) → IconData): yol-kaldirim
+  construction, aydinlatma
   lightbulb, cop-temizlik delete, su-kanal water_drop, park-bahce park, sokak-hayvani pets, diğer report_problem.
 - Seçilmezse "Lütfen bir sorun kategorisi seçin."
 - Devam edince aynı kategoride çözülmemiş ve 150 metre içindeki en yakın kayıt aranır ("Benzer kayıt aranıyor…"). Varsa
@@ -211,9 +161,11 @@ devam ediyor." ile başlar, üstte "Önceki çözülmüş bildirim" kartı gör�
 previous verilince adımlar "Fotoğraf & Konum" ve "Onay"dır; kategori adımı ve benzer kayıt araması atlanır. Adres, konum ve
 kategori önceki bildirimden gelir, not "Sorun devam ediyor." ile başlar. Benzer kayıt araması yalnızca kategori adımından
 Onay'a geçerken yapılır; okunamazsa sessizce geçilir. Bütün eksik alan ve hata açıklamaları SnackBar ile gösterilir.
-Benzer bildirim penceresi: "Yine de Yeni Bildirim Oluştur" 3. adıma geçer; "Vazgeç" (kendi kaydı ya da destek yetkisi kapalı) bildirim
+Benzer bildirim penceresi: "Yine de Yeni Bildirim Oluştur" 3. adıma geçer; "Vazgeç" (kendi kaydı ya da destek yetkisi
+kapalı) bildirim
 ekranını kapatır; dışına dokununca pencere kapanır, 2. adımda kalınır. Destek verilemezse açıklaması yazılır, ekran açık kalır.
-Gönderim sonrası pencerede "Tamam" ya da dışına dokunma: Navigator.canPop() ise bildirim ekranı kapanır, değilse açık kalır.
+Gönderim sonrası pencerede "Tamam" ya da dışına dokunma: geri dönülebiliyorsa (canPop) bildirim ekranı kapanır, değilse açık
+kalır.
 
 Kategori simgeleri tam adlarıyla: construction_outlined, lightbulb_outline_rounded, delete_outline_rounded, water_drop_outlined,
 park_outlined, pets_outlined, report_problem_outlined. Kategoriler gelene kadar "Kategoriler yükleniyor…".
@@ -226,12 +178,6 @@ Diğer simgeler: çek photo_camera_rounded, seçilen kategori check_circle (22),
 penceresinde campaign_outlined 30, 0xFFB07A00.
 Adım başlıkları 21/w800, adım çizgisi yazıları 11.5 (etkin adım w800). Kategori kutusunda simge 23, örnekler 11.5 muted. Benzer
 kayıt özetinde destek sayısı 11.5 muted.
-
-Dışa açık imzalar (parametre adları ve varsayılanlar aynen):
-lib/screens/citizen/infrastructure_report.dart
-- InfrastructureReportScreen({Report? previous}) → Arıza bildirimi: fotoğraf ve konum, kategori, onay adımları.
-lib/widgets/report_category_icon.dart
-- IconData reportCategoryIcon(String categoryId) → Kategori simgesi.
 ```
 
 ### Yerleşim ve ölçüler

@@ -16,7 +16,8 @@ Sen deneyimli bir Flutter geliştiricisisin. Proje: "ŞehirCep" – belediye hiz
 - Yetki kararı rol adına göre değil, Permission listesine göre verilir; aynı denetim Security Rules'da da bulunur.
 - Ekran metinleri, hata açıklamaları ve yorumlar Türkçe; sınıf, değişken ve dosya adları İngilizcedir.
 - Tırnak içindeki ekran metinlerini harfi harfine kullan. Dosya, sınıf ve işlev adlarını verildiği gibi kullan.
-- Kod bloklarındaki sınıf tanımları sözleşmedir: imzalar ve dışa aktarmalar aynen kalır, gövdeyi sen yazarsın.
+- Promptlarda Dart kodu verilmez; sınıflar, alanlar ve işlevler tarif edilir, kodu sen yazarsın. Adlar, türler, varsayılanlar ve
+  dosyaların dışa aktardıkları tarifteki gibi olur ("Tür ve parametre yazımı" bölümü).
 - Ekran yazmadan önce o kümenin screens/ klasöründeki dosyasını oku; bileşen ağacını, ölçüleri, metinleri ve anahtarları (`anahtar`)
   aynen uygula. Prompt ile döküm arasında kararsız kalırsan ölçüde dökümü, davranışta promptu esas al.
 - Veri gösteren her ekranda dört durum bulunur: yükleniyor, hata ve "Tekrar dene", boş, dolu.
@@ -29,6 +30,20 @@ Sen deneyimli bir Flutter geliştiricisisin. Proje: "ŞehirCep" – belediye hiz
 - Her kural için test yaz; test adları kabul kriterinin numarasıyla başlar. flutter analyze uyarısız olmalı.
 - Yalnızca istenen dosyaları üret, mevcut davranışı bozma.
 ```
+
+## Tür ve parametre yazımı
+
+| Yazım | Anlamı |
+|---|---|
+| `id, name, order (int, varsayılan 0)` | Alan listesi; türü yazılmayan alan ve parametre metindir (`String`) |
+| `String?`, `LatLng?` | Boş (`null`) olabilir |
+| `save(id, LatLng location)` | Parantez içindeki parametreler yazıldığı sırayla verilir |
+| `signIn({email, password})` | Süslü ayraç içindeki parametreler adıyla verilir; boş olamayan ve varsayılanı yazılmayan zorunludur |
+| `→ Future<String>` | Dönüş türü; yazılmamışsa değer dönmez |
+| `context` | `BuildContext` |
+| `onTap`, `onRetry`, `onPressed` … | Türü yazılmamışsa parametresiz geri çağrı (`VoidCallback`) |
+| tek örnekli sınıf | Kurucusu gizlidir; örneği `instance` alanındadır (P-1.2) |
+| adlı alanlı kayıt | Dart `record` türü; dosyada verilen adla tanımlanır (`typedef`) |
 
 ## Ölçü yazımı
 

@@ -9,16 +9,11 @@
 ### P-13.1 – Bildirim deposu
 
 ```text
-// lib/repositories/notification_repository.dart
-// `notifications` koleksiyonu: talebin durumu değiştikçe sahibine yazılan bildirimler. Yeni bildirimi, işlemi
-// yapan personelin kaydı oluşturur.
-abstract class NotificationRepository {
-  static NotificationRepository instance = FirestoreNotificationRepository();
-  // Kullanıcının bildirimleri, yeniden eskiye.
-  Stream<List<AppNotification>> watch(String userId);
-  Future<void> markRead(Iterable<String> ids);
-}
-
+lib/repositories/notification_repository.dart içinde soyut NotificationRepository'yi ve FirestoreNotificationRepository'yi yaz
+(instance alanı, P-1.2).
+- watch(userId) → Stream<List<AppNotification>>: kullanıcının bildirimleri, yeniden eskiye.
+- markRead(Iterable<String> ids) → Future.
+Ayrıntılar:
 - watch: userId eşitliğiyle canlı izlenir, telefonda createdAt azalan sıralanır.
 - markRead: toplu yazma (batch), yalnızca read → true. Hata: "Bildirim güncellenemedi. Lütfen tekrar deneyin."
 
@@ -38,23 +33,6 @@ CitizenFeedStore'un bildirim bölümünü tamamla:
   (relatesToRequest) requestStatus, değilse announcements tercihine bakılır.
 - Kurucuda ProfileStore dinlenir; tercih değişince CitizenFeedStore da dinleyenlerine haber verir.
 - unreadCount: listede kalan okunmamışlar. markRead zaten okunmuşları göndermez; yazılamazsa sessizce geçer.
-
-Dışa açık imzalar (parametre adları ve varsayılanlar aynen):
-lib/providers/citizen_feed_store.dart (dışa aktarır: models/app_notification.dart)
-- CitizenFeedStore._() · ChangeNotifier → Oturumdaki vatandaşa ait canlı veriler: bildirimleri ve bildirimlere verdiği
-  destek/beğeniler.
-        static final CitizenFeedStore instance
-        void connect(AppUser user)
-        void disconnect()
-        bool get loading
-        String? get error
-        void retry()
-        List<AppNotification> get notifications
-        int get unreadCount
-        Future<void> markRead(Iterable<AppNotification> items) async
-        bool hasReacted(Report report)
-        bool isPending(Report report)
-        Future<String?> toggleReaction(Report report) async
 ```
 
 ### P-13.3 – Bildirimler ekranı
@@ -69,10 +47,6 @@ lib/screens/citizen/notifications_screen.dart – NotificationsScreen, başlık 
 - Dokununca okundu olur; talebe bağlıysa MapReportDetailScreen(reportId), kayıt kimliği yoksa İşlemlerim açılır.
 - "Bildirimler yükleniyor…"; hatada "Tekrar dene"; boşken notifications_none_rounded simgesi (56), "Henüz bildiriminiz yok",
   "Taleplerinizin durumu değiştiğinde ve belediye duyuru yayımladığında burada göreceksiniz."
-
-Dışa açık imzalar (parametre adları ve varsayılanlar aynen):
-lib/screens/citizen/notifications_screen.dart
-- NotificationsScreen() → Vatandaşın bildirimleri.
 ```
 
 ### Yerleşim ve ölçüler

@@ -45,11 +45,11 @@ widgets/       birden çok ekranın kullandığı arayüz parçaları
 Kurallar:
 - Bağımlılık yönü: screens/widgets → providers → repositories/services → models.
 - Ekranlar Firestore'a ve Authentication'a doğrudan erişmez.
-- Her servis ve depo soyut bir sınıftır; `static X instance = ...` alanıyla ulaşılır. Testler bu alana
-  bellekte çalışan sahte sınıf koyar.
-- Ortak durum tutan sınıflar ChangeNotifier'dır, `static final instance` ile tektir; ekranlar
-  ListenableBuilder ile dinler. Yalnızca tek ekranı ilgilendiren durum StatefulWidget içinde kalır.
-- İçe aktarmalar `package:sehircep/...` biçimindedir.
+- Her servis ve depo soyut bir sınıftır; gerçek sınıfın tek örneğine, değiştirilebilen static instance alanıyla
+  ulaşılır. Testler bu alana bellekte çalışan sahte sınıf koyar.
+- Ortak durum tutan sınıflar ChangeNotifier'dır; kurucuları gizlidir, tek örnekleri static final instance alanındadır.
+  Ekranlar ListenableBuilder ile dinler. Yalnızca tek ekranı ilgilendiren durum StatefulWidget içinde kalır.
+- İçe aktarmalar paket yoluyla (package:sehircep/) yazılır.
 - Sınıf ve değişken adları İngilizce, kullanıcıya görünen metinler ve açıklama yorumları Türkçedir.
 ```
 
@@ -59,9 +59,10 @@ Kurallar:
 Projeyi FlutterFire CLI ile bir Firebase projesine bağla: Authentication (e-posta ve şifre) ile Cloud
 Firestore (bölge europe-west3). Ücretsiz Spark planı kullanılır; Storage, Functions ve Cloud Messaging yoktur.
 
-lib/services/firebase_emulator.dart:
-- const useFirebaseEmulator = bool.fromEnvironment('USE_FIREBASE_EMULATOR')
-- const authEmulatorPort = 9099, firestoreEmulatorPort = 8085; String get firebaseEmulatorHost: adres Android öykünücüsünde 10.0.2.2, diğerlerinde localhost.
+lib/services/firebase_emulator.dart içinde öykünücü ayarlarını yaz:
+- useFirebaseEmulator sabiti (bool): USE_FIREBASE_EMULATOR derleme değişkeninden okunur, verilmezse kapalıdır.
+- authEmulatorPort sabiti 9099, firestoreEmulatorPort sabiti 8085.
+- firebaseEmulatorHost getter'ı: Android'de 10.0.2.2, diğerlerinde localhost.
 firebase.json öykünücü kapılarını, firestore.rules ve firestore.indexes.json yollarını içersin.
 
 Android: INTERNET, ACCESS_COARSE_LOCATION ve ACCESS_FINE_LOCATION izinleri; uygulama etiketi ŞehirCep; Java 17.
@@ -90,12 +91,6 @@ lib/app.dart – SmartCityApp:
 - Metin alanları: beyaz dolgu, 22 yarıçaplı kenarlık; normalde AppBrand.fieldBorder, seçiliyken
   AppBrand.primary (1.5 kalınlık).
 - Açılış ekranı StartupScreen (P-6.5).
-
-Dışa açık imzalar (parametre adları ve varsayılanlar aynen):
-lib/main.dart
-- Future<void> main()
-lib/app.dart
-- SmartCityApp()
 ```
 
 ### P-1.5 – Ortak yardımcılar
@@ -103,67 +98,34 @@ lib/app.dart
 ```text
 lib/core/ altında şu dosyaları yaz. Bu işlevler yan etkisizdir ve birim testiyle denenir.
 
-// lib/core/app_failure.dart
-// Kullanıcıya gösterilecek işlem hatası (giriş, kayıt, veri okuma/yazma). [message] doğrudan ekranda
-// gösterilecek Türkçe metindir.
-class AppFailure implements Exception {
-  const AppFailure(this.message);
-  final String message;
-  String toString() => message;
-}
-AppFailure, kullanıcıya gösterilecek Türkçe açıklamayı taşıyan tek hata türüdür; depo ve servisler
-kendi hatalarını buna çevirir.
+lib/core/app_failure.dart içinde Exception'ı uygulayan değişmez AppFailure(message) sınıfını yaz. message, kullanıcıya
+gösterilecek Türkçe açıklamadır; toString de onu döndürür. Depo ve servisler kendi hatalarını bu türe çevirir.
 
-// lib/core/date_texts.dart
-// Tarih ve saatle ilgili kullanıcıya gösterilen Türkçe metinler.
-// Günün saatine göre selamlama: Günaydın, İyi günler, İyi akşamlar, İyi geceler.
-String greetingFor(DateTime time);
-// Örnek: "18 Aralık Cuma".
-String longDate(DateTime time) => '${time.day} ${_months[time.month - 1]} ${_weekdays[time.weekday - 1]}';
-// Gün ve ay, ör. "18 Aralık".
-String shortDate(DateTime time) => '${time.day} ${_months[time.month - 1]}';
-// Yılıyla birlikte, ör. "18 Aralık 2026".
-String fullDate(DateTime time) => '${shortDate(time)} ${time.year}';
-// Saat, ör. "13.15".
-String clockTime(DateTime time) => '${time.hour.toString().padLeft(2, '0')}.${time.minute.toString().padLeft(2,
-    '0')}';
-// Gün ve saat, ör. "24 Aralık Perşembe, 13.15".
-String dateAndTime(DateTime time) => '${longDate(time)}, ${clockTime(time)}';
-// Yakın günler adıyla, diğerleri tarihiyle: Bugün, Yarın, Dün, "2 Aralık".
-String nearDay(DateTime time, DateTime now);
-// Bildirim listelerinde kullanılan grup adı: Bugün, Dün, Daha önce.
-String dayGroupOf(DateTime time, DateTime now);
-// Örnek: "5 dk önce", "2 saat önce", "Dün 14.30", "3 gün önce", "2 Aralık".
-String relativeTime(DateTime time, DateTime now);
-greetingFor: 05–11 Günaydın, 11–17 İyi günler, 17–22 İyi akşamlar, diğer saatler İyi geceler.
-relativeTime: 1 dakikadan az "Şimdi"; aynı gün "5 dk önce", "2 saat önce"; dün "Dün 14.30"; 7 günden az
-"3 gün önce"; sonrası "2 Aralık". Gün farkı geçen saatle değil, takvim günüyle hesaplanır.
+lib/core/date_texts.dart içinde Türkçe tarih ve saat metinlerini üreten işlevleri yaz (time ve now DateTime'dır,
+hepsi String döndürür):
+- greetingFor(time): 05–11 "Günaydın", 11–17 "İyi günler", 17–22 "İyi akşamlar", diğer saatler "İyi geceler".
+- longDate(time): "18 Aralık Cuma"; shortDate(time): "18 Aralık"; fullDate(time): "18 Aralık 2026".
+- clockTime(time): "13.15" (saat ve dakika iki haneli); dateAndTime(time): "24 Aralık Perşembe, 13.15".
+- nearDay(time, now): takvim gününe göre "Bugün", "Yarın", "Dün"; diğer günler shortDate.
+- dayGroupOf(time, now): "Bugün", "Dün"; diğer bütün tarihler "Daha önce".
+- relativeTime(time, now): 1 dakikadan az ya da gelecekteki zaman "Şimdi"; aynı gün "5 dk önce", "2 saat önce"; dün
+  "Dün 14.30"; 7 günden az "3 gün önce"; sonrası "2 Aralık". Gün farkı geçen 24 saatle değil, takvim günüyle hesaplanır.
 
-// lib/core/distance_text.dart
-// "240 m", bir kilometreden sonra "1,2 km".
-String distanceLabel(double meters) => meters < 1000 ? '${meters.round()} m' : '${(meters /
-    1000).toStringAsFixed(1).replaceAll('.', ',')} km';
-// lib/core/money_text.dart
-// Kuruş cinsinden tutarın ekrandaki yazımı: 125000 → "1.250,00 ₺". Tutarlar yuvarlama hatası olmasın diye her
-// yerde tam sayı kuruş olarak tutulur.
-String liraText(int kurus);
-// Dar alanlar için kısa yazım: 1.000 ₺ ve üstünde kuruş yazılmaz, 602829 → "6.028 ₺".
-String shortLiraText(int kurus);
-Para her yerde kuruş cinsinden tam sayıdır.
+lib/core/distance_text.dart içinde distanceLabel(double meters) işlevini yaz: bir kilometreden azı yuvarlanıp "240 m",
+fazlası tek ondalık ve virgülle "1,2 km" yazılır.
 
-// lib/core/search_text.dart
-// Türkçe harf ve büyük/küçük harf farkını yok sayan arama anahtarı; "ŞEHİR" ile "sehir" aynı sonucu verir.
-String searchKey(String text);
-// `graves` belgelerindeki `searchKeys` alanının en uzun öneki (`tool/firebase/city_data.mjs` ile aynı).
-const longestSearchPrefix = 15;
-// Addaki her sözcüğün iki harften başlayan önekleri: "meh" yazınca "Mehmet" bulunur.
-List<String> searchPrefixes(String name);
-searchKey: İ, I, ı → i; ö → o; ü → u; ş → s; ç → c; ğ → g; kalanı küçük harf.
-searchPrefixes: addaki her sözcüğün 2 ile 15 harf arasındaki önekleri; "meh" yazınca "Mehmet" bulunur.
-nearDay: takvim gününe göre "Bugün", "Yarın", "Dün", diğer günler shortDate. dayGroupOf: bugün, dün, diğer bütün tarihler
-"Daha önce". shortLiraText: 1.000 ₺'nin altında liraText; üstünde en yakın liraya yuvarlanır, ",00" yazılmaz. Eksi tutarın işareti
-kısa çizgi değil, eksi karakteridir (U+2212): "−0,05 ₺".
-relativeTime: gelecekteki zaman da "Şimdi" olur; dünden önceki günlerde geçen 24 saat değil takvim günü sayılır.
+lib/core/money_text.dart içinde para metinlerini yaz. Yuvarlama hatası olmasın diye para her yerde kuruş cinsinden tam
+sayıdır (int kurus):
+- liraText(kurus): 125000 → "1.250,00 ₺". Eksi tutarın işareti kısa çizgi değil, eksi karakteridir (U+2212): "−0,05 ₺".
+- shortLiraText(kurus): 1.000 ₺'nin altında liraText; üstünde en yakın liraya yuvarlanır, ",00" yazılmaz: 602829 →
+  "6.028 ₺".
+
+lib/core/search_text.dart içinde Türkçe aramayı yaz:
+- searchKey(text): Türkçe harf ve büyük/küçük harf farkını yok sayan anahtar; baştaki ve sondaki boşluk kırpılır.
+  "ŞEHİR" ile "sehir" aynı sonucu verir.
+- longestSearchPrefix sabiti 15.
+- searchPrefixes(name) → List<String>: addaki her sözcüğün 2 ile longestSearchPrefix harf arasındaki önekleri, yinelenmeden;
+  "meh" yazınca "Mehmet" bulunur. graves belgelerindeki searchKeys alanı aynı kuralla üretilir (P-5.3).
 
 Ay adları: Ocak, Şubat, Mart, Nisan, Mayıs, Haziran, Temmuz, Ağustos, Eylül, Ekim, Kasım, Aralık. Gün adları: Pazartesi, Salı,
 Çarşamba, Perşembe, Cuma, Cumartesi, Pazar. searchKey harf eşlemesi: İ I ı → i, Ö ö → o, Ü ü → u, Ş ş → s, Ç ç → c,
@@ -173,87 +135,48 @@ Ay adları: Ocak, Şubat, Mart, Nisan, Mayıs, Haziran, Temmuz, Ağustos, Eylül
 ### P-1.6 – Cihaz ve internet servisleri
 
 ```text
-Her biri soyut sınıf + cihaz sınıfı olacak şekilde yaz. Hiçbiri ekrana istisna sızdırmaz.
+Her servisi soyut sınıf ve cihazda çalışan sınıf (DeviceDirectionsService, DevicePhoneService, DeviceShareService,
+DeviceLocationService) olarak yaz; örneğine instance alanıyla ulaşılır (P-1.2). Hiçbiri ekrana istisna sızdırmaz.
 
-// lib/services/directions_service.dart
-// Yol tarifini telefonun harita uygulamasında açar.
-abstract class DirectionsService {
-  static DirectionsService instance = DeviceDirectionsService();
-  // Açılamazsa `false` döner.
-  Future<bool> openTo(LatLng destination);
-  // Harita verisinin telif sayfası gibi web adresleri.
-  Future<bool> openPage(Uri page);
-}
-iOS ve macOS'ta Apple Haritalar (maps.apple.com ?daddr=), diğerlerinde Google Haritalar yol tarifi adresi
-(www.google.com/maps/dir/?api=1&destination=) açılır.
+lib/services/directions_service.dart: DirectionsService, yol tarifini telefonun harita uygulamasında açar.
+- openTo(LatLng destination) → Future<bool>: iOS ve macOS'ta Apple Haritalar (maps.apple.com ?daddr=), diğerlerinde
+  Google Haritalar yol tarifi adresi (www.google.com/maps/dir/?api=1&destination=). Açılamazsa false döner.
+- openPage(Uri page) → Future<bool>: harita verisinin telif sayfası gibi web adreslerini açar.
 
-// lib/services/phone_service.dart
-// Telefonun arama ekranını numara yazılı olarak açar; aramayı kişi başlatır.
-abstract class PhoneService {
-  static PhoneService instance = DevicePhoneService();
-  // Açılamazsa (telefon özelliği olmayan cihaz) `false` döner.
-  Future<bool> dial(String number);
-}
-Numaradaki boşlukları temizle, `tel:` adresini aç; aramayı kişi kendisi başlatır.
+lib/services/phone_service.dart: PhoneService.
+- dial(number) → Future<bool>: numaradaki boşlukları temizleyip tel: adresini açar; aramayı kişi kendisi başlatır. Telefon
+  özelliği olmayan cihazda false döner.
 
-// lib/services/share_service.dart
-// Metni telefondaki uygulamalarla (mesaj, e-posta vb.) paylaşır.
-abstract class ShareService {
-  static ShareService instance = DeviceShareService();
-  // Paylaşım penceresi açılamazsa metin panoya kopyalanır ve `false` döner. [origin], iPad'de pencerenin
-  // açılacağı düğmenin yeridir.
-  Future<bool> shareText(String text, {String? subject, Rect? origin});
-}
+lib/services/share_service.dart: ShareService, metni telefondaki uygulamalarla paylaşır.
+- shareText(text, {String? subject, Rect? origin}) → Future<bool>: paylaşım penceresi açılamazsa (istisna ya da
+  ShareResultStatus.unavailable) metin panoya kopyalanır ve false döner. origin, iPad'de pencerenin açılacağı düğmenin yeridir.
 
-// lib/services/location_service.dart
-// dışa aktarır (export): package:latlong2/latlong.dart show LatLng, core/app_failure.dart
-// Konum alınamadı. [needsSettings] doğruysa izin yalnızca telefonun ayarlarından açılabilir.
-class LocationFailure extends AppFailure {
-  const LocationFailure(super.message, {this.needsSettings = false});
-  final bool needsSettings;  // varsayılan: false
-}
-// Telefonun konumu ve konumdan adres bulma.
-abstract class LocationService {
-  static LocationService instance = DeviceLocationService();
-  // Şu anki konum; gerekirse kullanıcıdan izin ister. Alınamazsa [LocationFailure] fırlatır.
-  Future<LatLng> current();
-  // İzin daha önce verildiyse şu anki konum; izin istemez, alınamazsa `null`.
-  Future<LatLng?> currentIfAllowed();
-  // Konumun mahalle ve sokak adı; bulunamazsa `null`.
-  Future<String?> addressOf(LatLng point);
-  // Telefonun ŞehirCep izinlerini açar.
-  Future<void> openSettings();
-}
-// "Kızılay Mah., Atatürk Bulvarı No: 28, Çankaya" biçiminde kısa adres.
-String? addressFromPlacemark(Placemark place);
-- Konum LocationAccuracy.high ile en çok 15 saniye, adres en çok 8 saniye beklenir.
+lib/services/location_service.dart: LatLng'yi (latlong2) ve core/app_failure.dart dosyasını da dışa aktarsın.
+- LocationFailure(message, {needsSettings}): AppFailure'dan türer. needsSettings (bool, varsayılan false) doğruysa izin
+  yalnızca telefonun ayarlarından açılabilir.
+- LocationService.current() → Future<LatLng>: şu anki konum; gerekirse izin ister, alınamazsa LocationFailure fırlatır.
+- currentIfAllowed() → Future<LatLng?>: izin daha önce verildiyse konum; izin istemez, alınamazsa null.
+- addressOf(LatLng point) → Future<String?>: konumun mahalle ve sokak adı; bulunamazsa ya da hata olursa null. Adres Türkçe
+  (Geocoding, tr_TR) sorulur.
+- openSettings() → Future: telefonun ŞehirCep izinlerini açar.
+- Konum yüksek doğrulukla (LocationAccuracy.high) en çok 15 saniye, adres en çok 8 saniye beklenir.
 - Hata açıklamaları: konum özelliği kapalı → "Telefonunuzun konum özelliği kapalı. Konumu açıp tekrar deneyin
   ya da yeri haritadan seçin."; izin kalıcı kapalı → "Konum izni kapalı. Ayarlardan izin verebilir ya da yeri
   haritadan seçebilirsiniz." (needsSettings); izin verilmedi → "Konum izni verilmedi. Yeri haritadan
   seçebilirsiniz."; diğer → "Konumunuz alınamadı. Tekrar deneyin ya da yeri haritadan seçin."
-- addressFromPlacemark: mahalle, "sokak No: kapı", ilçe; boş ve tekrar eden parçaları atla.
+- addressFromPlacemark(Placemark place) → String?: "Kızılay Mah., Atatürk Bulvarı No: 28, Çankaya" biçiminde kısa adres.
+  Parçalar sırasıyla: subLocality; cadde (thoroughfare, varsa " No: " ile subThoroughfare; thoroughfare boşsa street);
+  ilçe (subAdministrativeArea, boşsa locality). "Mah." gibi ek eklenmez, boş ve yinelenen parça atlanır, parçalar ", " ile
+  birleşir; hiç parça yoksa null.
 
-lib/services/web_data.dart:
-- fetchJson(client, url): 12 saniye bekler (TimeoutException); 200 dışındaki cevapta http.ClientException, JSON nesnesi olmayan
-  cevapta FormatException fırlatır.
-- polled(read, every): dinleme başlayınca hemen okur, sonra verilen aralıkla yeniler; okunamayan yenileme
-  hata olarak iletilir ama akış sürer; dinleme bitince zamanlayıcı kapanır.
-shareText: paylaşım penceresi açılamazsa (istisna ya da ShareResultStatus.unavailable) metin panoya kopyalanır ve false döner.
-addressFromPlacemark alanları: subLocality; thoroughfare + " No: " + subThoroughfare (thoroughfare boşsa street);
-subAdministrativeArea, boşsa locality. "Mah." gibi ek eklenmez.
-addressFromPlacemark parçaları sırasıyla subLocality, cadde (thoroughfare varsa "{cadde} No: {subThoroughfare}", numara yoksa yalnız
-cadde; thoroughfare boşsa street) ve ilçe (subAdministrativeArea, yoksa locality); boş ve yinelenen parça atlanır, ", " ile
-birleşir, hiç parça yoksa null. Adres Geocoding(locale: Locale('tr', 'TR')) ile sorulur; bulunamazsa ya da hata olursa null.
+lib/services/web_data.dart içinde internetten okuma işlevlerini yaz:
+- fetchJson(client, Uri url): 12 saniye bekler (TimeoutException); 200 dışındaki cevapta http.ClientException, JSON nesnesi
+  olmayan cevapta FormatException fırlatır.
+- polled(read, {Duration every}): dinleme başlayınca hemen okur, sonra verilen aralıkla yeniler; okunamayan yenileme hata olarak
+  iletilir ama akış sürer; dinleme bitince zamanlayıcı kapanır.
 
 fetchJson 200 dışında "Beklenmeyen cevap", nesne olmayan cevapta "JSON nesnesi bekleniyordu" açıklamalı hata verir; ekranda bu
 teknik metinler değil, P-8.2 açıklamaları görünür.
-
-Dışa açık imzalar (parametre adları ve varsayılanlar aynen):
-lib/services/web_data.dart
-- Future<Map<String, dynamic>> fetchJson(http.Client client, Uri url) → Herkese açık bir internet servisinden JSON
-  okur.
-- Stream<T> polled<T>(Future<T> Function() read, {required Duration every}) → Canlı izlenemeyen bir kaynağı (ör.
-  internet servisi) hemen okur, dinlendiği sürece every aralığıyla yeniler.
 ```
 
 ### Yerleşim ve ölçüler

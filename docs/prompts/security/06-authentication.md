@@ -9,33 +9,21 @@
 ### P-6.1 – Kimlik doğrulama servisi
 
 ```text
-// lib/services/auth_service.dart
-// dışa aktarır (export): core/app_failure.dart
-// Kimlik doğrulama işlemleri. Uygulama Firebase Authentication kullanır; testler [instance] yerine internete
-// bağlanmayan sahte bir servis koyar.
-abstract class AuthService {
-  static AuthService instance = FirebaseAuthService();
-  // Oturumu açık kullanıcının kimliği; oturum yoksa `null`.
-  String? get currentUserId;
-  // Uygulama açılırken önceki oturumun geri yüklenmesini bekler ve oturumu açık kullanıcının kimliğini döner.
-  // Web'de bu işlem birkaç an sürer.
-  Future<String?> restoreSession();
-  // Başarılı girişte kullanıcı kimliğini döner.
-  Future<String> signIn({required String email, required String password});
-  // Yeni hesap açar ve oturumu açar; kullanıcı kimliğini döner.
-  Future<String> register({required String email, required String password});
-  Future<void> sendPasswordReset(String email);
-  // Mevcut şifre doğrulandıktan sonra şifreyi değiştirir.
-  Future<void> changePassword({required String currentPassword, required String newPassword});
-  // Sistem Yöneticisinin eklediği personel için hesap açar ve kişiye şifresini belirlemesi için e-posta
-  // gönderir; yöneticinin oturumu açık kalır. [onCreated] kullanıcı belgesini yazar; yazılamazsa açılan hesap
-  // geri silinir ve hata fırlatılır. Yeni hesabın kimliğini döner.
-  Future<String> createStaffAccount({required String email, required Future<void> Function(String uid)
-      onCreated});
-  // Kayıt yarıda kalırsa (profil belgesi yazılamazsa) açılan hesabı siler.
-  Future<void> deleteCurrentAccount();
-  Future<void> signOut();
-}
+lib/services/auth_service.dart içinde soyut AuthService sınıfını ve Firebase Authentication ile çalışan FirebaseAuthService'i yaz.
+Örneğine instance alanıyla ulaşılır (P-1.2); testler internete bağlanmayan sahte bir servis koyar. Dosya core/app_failure.dart'ı
+da dışa aktarsın.
+- currentUserId getter'ı (String?): oturumu açık kullanıcının kimliği, oturum yoksa null.
+- restoreSession() → Future<String?>: uygulama açılırken önceki oturumun geri yüklenmesini bekler ve kullanıcının kimliğini
+  döner.
+- signIn({email, password}) → Future<String>: giriş yapar, kullanıcı kimliğini döner.
+- register({email, password}) → Future<String>: yeni hesap ve oturum açar, kimliğini döner.
+- sendPasswordReset(email) → Future.
+- changePassword({currentPassword, newPassword}) → Future: mevcut şifre doğrulandıktan sonra şifreyi değiştirir.
+- createStaffAccount({email, onCreated}) → Future<String>: Sistem Yöneticisinin eklediği personele hesap açar, şifresini
+  belirlemesi için e-posta gönderir; yöneticinin oturumu açık kalır. onCreated(uid), kullanıcı belgesini yazan ve Future
+  döndüren işlevdir; yazılamazsa açılan hesap geri silinir ve hata fırlatılır. Yeni hesabın kimliğini döner.
+- deleteCurrentAccount() → Future: kayıt yarıda kalırsa (profil belgesi yazılamazsa) açılan hesabı siler.
+- signOut() → Future.
 
 FirebaseAuthService:
 - restoreSession: currentUser yoksa authStateChanges'in ilk olayını bekler.
@@ -69,28 +57,18 @@ Personel hesabı ikinci bir Firebase uygulaması örneğiyle açılır; geçici 
 ### P-6.2 – Kullanıcı deposu
 
 ```text
-// lib/repositories/user_repository.dart
-// Kullanıcının hesap bilgileri ([user]) ile profilde girdiği ek bilgiler ([details]) ve gördüğü durumlar
-// ([seenStories]: durum kimliği ve görülen içeriğin yayım zamanı); hepsi Firestore'da aynı `users` belgesinde
-// durur.
-typedef UserProfile = ({AppUser user, ProfileDetails details, Map<String, DateTime> seenStories});
-// `users` koleksiyonu. Belge kimliği, Firebase Authentication'daki kullanıcı kimliğiyle (uid) aynıdır.
-abstract class UserRepository {
-  static UserRepository instance = FirestoreUserRepository();
-  // Kullanıcı belgesi yoksa `null` döner. [departmentNames] belgedeki birim kimliğini görünen ada çevirir
-  // (`departments` koleksiyonundan okunur).
-  Future<UserProfile?> fetch(String uid, { Map<String, String> departmentNames = const {}});
-  // Kayıt ekranından açılan hesap için belge oluşturur; rol her zaman Vatandaş'tır (güvenlik kuralları da başka
-  // rolü kabul etmez).
-  Future<void> createCitizen({required String uid, required String name, required String email, String phone =
-      ''});
-  // Kullanıcının kendi değiştirebildiği alanları kaydeder.
-  Future<void> saveProfile(String uid, { required String name, required ProfileDetails details});
-  Future<void> saveNotificationPrefs(String uid, Map<NotificationTopic, bool> prefs);
-  // Görülen durumları hesaba kaydeder; başka telefonda da görülmüş sayılır.
-  Future<void> saveSeenStories(String uid, Map<String, DateTime> seen);
-}
-
+lib/repositories/user_repository.dart içinde soyut UserRepository sınıfını ve Firestore ile çalışan FirestoreUserRepository'yi yaz
+(instance alanı, P-1.2). users koleksiyonunda belge kimliği, Authentication'daki kullanıcı kimliğiyle (uid) aynıdır.
+- UserProfile: aynı users belgesinden okunan üç bilgi; adlı alanlı kayıttır (record): user (AppUser), details (ProfileDetails),
+  seenStories (Map<String, DateTime>: durum kimliği ve görülen içeriğin yayım zamanı).
+- fetch(uid, {Map<String, String> departmentNames}) → Future<UserProfile?>: kullanıcı belgesi yoksa null. departmentNames
+  (varsayılan boş) belgedeki birim kimliğini görünen ada çevirir.
+- createCitizen({uid, name, email, phone}) → Future: kayıt ekranından açılan hesabın belgesi; phone varsayılan boş. Rol her
+  zaman Vatandaş'tır, güvenlik kuralları da başka rolü kabul etmez.
+- saveProfile(uid, {name, ProfileDetails details}) → Future: kullanıcının kendi değiştirebildiği alanlar.
+- saveNotificationPrefs(uid, Map<NotificationTopic, bool> prefs) → Future.
+- saveSeenStories(uid, Map<String, DateTime> seen) → Future: görülen durumlar başka telefonda da görülmüş sayılır.
+Belge ayrıntıları:
 - createCitizen: name, email, role 'citizen', departmentId null, active true, phone, district '',
   notificationPrefs (varsayılanlar), createdAt, updatedAt.
 - saveProfile yalnızca name, phone, district, notificationPrefs, updatedAt alanlarını günceller.
@@ -102,32 +80,17 @@ abstract class UserRepository {
 ### P-6.4 – Oturum
 
 ```text
-// lib/providers/session_store.dart
-// Uygulamadaki oturum: giriş yapmış kullanıcı ya da misafir. Misafir; duyuru, ulaşım, harita gibi herkese açık
-// bilgileri görebilir, ancak bildirim, talep, destek ve kişisel ekranlar için giriş yapmalıdır. Giriş ve kayıt
-// Firebase Authentication ile yapılır; kullanıcının adı, rolü ve birimi Firestore'daki `users` belgesinden,
-// birimler ve rol yetkileri `departments` ve `roles` koleksiyonlarından okunur.
-class SessionStore extends ChangeNotifier {
-  static final instance = SessionStore._();
-  AppUser? get user => _user;
-  bool get isGuest => _user == null;
-  // Oturumdaki kullanıcıyı ayarlar (giriş sonrası ve testlerde).
-  void signIn(AppUser user);
-  // E-posta ve şifreyle giriş. Hata olursa ekranda gösterilecek [AppFailure] fırlatılır ve oturum açık kalmaz.
-  Future<AppUser> signInWithEmail({required String email, required String password});
-  // Vatandaş kaydı: hesap açılır, `users` belgesi yazılır ve oturum açılır.
-  Future<AppUser> registerCitizen({required String name, required String email, required String phone, required
-      String password});
-  // Uygulama açılırken önceki oturumu geri yükler; oturum yoksa `null`.
-  Future<AppUser?> restoreSession();
-  // Kişisel Bilgiler ekranında değiştirilen ad ve ek bilgileri kaydeder. Kayıt başarısız olursa [AppFailure]
-  // fırlatılır, bilgiler değişmez.
-  Future<void> saveProfile({required String name, required ProfileDetails details});
-  void continueAsGuest() => signOut();
-  void signOut();
-}
-// Ad soyadın baş harfi; avatar ve menü başlığında kullanılır.
-String initialsOf(String name);
+lib/providers/session_store.dart içinde ChangeNotifier'dan türeyen, tek örnekli SessionStore sınıfını yaz. Oturumu tutar: giriş
+yapmış kullanıcı ya da misafir. Misafir duyuru, ulaşım ve harita gibi herkese açık bilgileri görür; bildirim, talep, destek ve
+kişisel ekranlar için giriş gerekir.
+- user getter'ı (AppUser?) ve isGuest (bool: user yoksa doğru).
+- signInWithEmail({email, password}) → Future<AppUser>: hata olursa AppFailure fırlatılır ve oturum açık kalmaz.
+- registerCitizen({name, email, phone, password}) → Future<AppUser>: hesap açılır, users belgesi yazılır, oturum açılır.
+- restoreSession() → Future<AppUser?>: uygulama açılırken önceki oturumu geri yükler; oturum yoksa null.
+- saveProfile({name, ProfileDetails details}) → Future: Kişisel Bilgiler ekranında değişenleri kaydeder; başarısızsa AppFailure
+  fırlatılır ve bilgiler değişmez.
+- signIn(AppUser user), signOut(), continueAsGuest() (signOut ile aynı işi yapar).
+- initialsOf(name) → String, sınıfın dışındadır: avatarda ve menü başlığında kullanılan baş harf.
 
 Oturum açma sırası (giriş, kayıt ve geri yükleme için ortak):
 1. OrganizationStore.load() → birimler ve rol yetkileri
@@ -136,9 +99,9 @@ Oturum açma sırası (giriş, kayıt ve geri yükleme için ortak):
 3. manageUsers yetkisi varsa kullanıcı listesini yükle
 4. Profil bilgilerini, görülen durumları ve (beklemeden) profil fotoğrafını yükle
 5. user'ı ayarla; OperationsStore ve CitizenFeedStore'u bu kullanıcıya bağla
-Sıra _openSession(uid) içinde tek yerdedir. 1–3. adımlarda AppFailure gelirse (bağlantı hatası dahil) Authentication
+Sıra, gizli bir openSession(uid) metodunda tek yerdedir. 1–3. adımlarda AppFailure gelirse (bağlantı hatası dahil) Authentication
 oturumu da kapatılır ve hata çağırana iletilir. signIn(user) yalnızca bellekteki kullanıcıyı ayarlar ve dinleyenlere haber
-verir; mağazaları _openSession bağlar.
+verir; mağazaları openSession bağlar.
 
 - E-posta kırpılıp küçük harfe çevrilir. Kayıtta kullanıcı belgesi yazılamazsa açılan hesap silinir.
 - signOut: kullanıcıyı, görülen durumları, fotoğrafı ve kullanıcı listesini bellekten siler, canlı izlemeleri
@@ -146,16 +109,13 @@ verir; mağazaları _openSession bağlar.
 - initialsOf: adın ilk harfi, Türkçe büyük harfle (i → İ); ad boşsa "?".
 
 ProfileStore (P-17.1), CityStoryStore (P-7.2), CitizenFeedStore (P-10.1) ve OperationsStore (P-11.1) kendi kümelerinde
-yazılır; imzaları o kümelerdeki sözleşmelerdir.
+yazılır; metot adları o promptlardadır.
 
-lib/core/navigation.dart – returnToLogin(context): oturumu kapatır, bütün ekran yığınını temizleyip giriş ekranını
+lib/core/navigation.dart içinde returnToLogin(context) işlevini yaz: oturumu kapatır, bütün ekran yığınını temizleyip
+giriş ekranını
 açar.
-SessionStore.signInCitizen({required String email, String? name}): yalnızca testler için (@visibleForTesting). Firebase'e gitmeden vatandaş
+SessionStore.signInCitizen({email, String? name}): yalnızca testler içindir (@visibleForTesting). Firebase'e gitmeden vatandaş
 rolünde (kimliği 'citizen-{email}') oturum açar ve CitizenFeedStore'u bağlar.
-
-Dışa açık imzalar (parametre adları ve varsayılanlar aynen):
-lib/core/navigation.dart
-- void returnToLogin(BuildContext context) → Oturumu kapatıp tüm ekran yığınını temizleyerek giriş ekranına döner.
 ```
 
 ### P-6.5 – Açılış ekranı
@@ -166,15 +126,12 @@ lib/screens/auth/startup_screen.dart – StartupScreen. Uygulama açılırken ot
 - 1600 ms'lik animasyon: SmartCityLogo (144) ortada başlar; adı ve sloganı sağında açılır. Açılma .10–.45
   (easeInOutCubic, SizeTransition yatay), belirme .25–.55 (easeOut). Uygulama adı 36/w800 SmartCityLogo.ink, harf
   aralığı −.4; slogan 14, 0xFF51647A; logodan 22 uzakta. Yazı ölçeğinden etkilenmez; sığmazsa küçülür (FittedBox).
-- Column: Spacer, marka, Expanded(durum alanı). Logo böylece tam ortada kalır, durum alanı altındadır. Animasyon bittiğinde oturum hâlâ açılıyorsa 28'lik gösterge ve
+- Column: Spacer, marka, Expanded(durum alanı). Logo böylece tam ortada kalır, durum alanı altındadır. Animasyon
+  bittiğinde oturum hâlâ açılıyorsa 28'lik gösterge ve
   "Oturumunuz açılıyor…".
 - Oturum varsa homeForUser(user), yoksa LoginScreen; animasyon bitmeden geçilmez.
 - Hata: cloud_off_rounded 36, açıklama, "Tekrar dene" (FilledButton, 50 yükseklik) ve "Giriş ekranına git"
   (yalnızca LoginScreen'i gösterir).
-
-Dışa açık imzalar (parametre adları ve varsayılanlar aynen):
-lib/screens/auth/startup_screen.dart
-- StartupScreen() → Uygulamanın açılış ekranı.
 ```
 
 ### P-6.6 – Giriş ekranı
@@ -206,12 +163,9 @@ Hesabın var olup olmadığı söylenmez.
 
 Simgeler: e-posta mail_outline_rounded, şifre lock_outline_rounded; göster/gizle visibility_outlined / visibility_off_outlined.
 
-Dışa açık imzalar (parametre adları ve varsayılanlar aynen):
-lib/screens/auth/login_screen.dart
-- LoginScreen()
-- Widget homeForUser(AppUser user) → Rolün açılış ekranı.
-- PasswordResetSheet({String initialEmail = ''}) → "Şifremi unuttum": e-posta adresine şifre yenileme bağlantısı
-  gönderir.
+Bileşenlerin ve işlevlerin parametreleri:
+login_screen.dart:
+- PasswordResetSheet({initialEmail}): initialEmail (varsayılan boş).
 ```
 
 ### P-6.7 – Vatandaş kaydı
@@ -223,9 +177,9 @@ lib/screens/auth/citizen_registration_screen.dart – CitizenRegistrationScreen.
 edebilirsiniz.", ardından 14 aralıkla alanlar:
 | alan | kural | açıklama |
 | Ad ve soyad | en az iki sözcük | "Adınızı ve soyadınızı girin." / "Adınızı ve soyadınızı birlikte girin." |
-| E-posta adresi (ipucu ornek@eposta.com) | ^[^@\s]+@[^@\s]+\.[A-Za-z]{2,}$ | "E-posta adresinizi girin." / "Geçerli bir e-posta adresi girin." |
-| Telefon numarası (ipucu 0 5XX XXX XX XX) | ^05\d{9}$ | "Telefon numaranızı girin." / "0 5XX XXX XX XX biçiminde bir cep telefonu girin." |
-| Şifre (yardım: "En az 8 karakter, harf ve rakam içermeli.") | ≥ 8, harf ve rakam | "Şifreniz en az 8 karakter olmalı." / "Şifreniz en az bir harf ve bir rakam içermeli." |
+| E-posta adresi (ipucu ornek@eposta.com) | boşluksuz ad@alan.uzantı; uzantı en az iki harf | "E-posta adresinizi girin." / "Geçerli bir e-posta adresi girin." |
+| Telefon numarası (ipucu 0 5XX XXX XX XX) | 05 ile başlayan 11 rakam | "Telefon numaranızı girin." / "0 5XX XXX XX XX biçiminde bir cep telefonu girin." |
+| Şifre (yardım: "En az 8 karakter, harf ve rakam içermeli.") | en az 8 karakter, harf ve rakam | "Şifreniz en az 8 karakter olmalı." / "Şifreniz en az bir harf ve bir rakam içermeli." |
 | Şifre (tekrar) | aynı | "Şifreler birbiriyle aynı değil." |
 Onay kutusu: "KVKK Aydınlatma Metni’ni ve Kullanım Koşulları’nı okudum, onaylıyorum."; iki ad altı çizili bağlantıdır
 ve metni açar. Onaysız gönderimde "Devam etmek için KVKK Aydınlatma Metni ve Kullanım Koşullarını onaylayın."
@@ -233,37 +187,30 @@ ve metni açar. Onaysız gönderimde "Devam etmek için KVKK Aydınlatma Metni v
 Başarıda ana sayfa açılır (geri dönülmez) ve "Hesabınız oluşturuldu, hoş geldiniz!" yazılır.
 
 lib/widgets/turkish_phone_formatter.dart – TurkishPhoneFormatter: en çok 11 rakam, 1-3-3-2-2 gruplama
-("0 532 123 45 67"). isTurkishMobile(value): rakamları ^05\d{9}$ ile eşleşir.
+("0 532 123 45 67"). isTurkishMobile(value) → bool: rakamları 05 ile başlar ve 11 tanedir.
 
-lib/widgets/legal_text_sheet.dart – showLegalTextSheet(context, LegalText.kvkk | LegalText.terms): kaydırılabilir alt
+lib/widgets/legal_text_sheet.dart – showLegalTextSheet(context, LegalText text): kaydırılabilir alt
 pencere (.62, en çok .92), başlık, paragraflar, "Anladım" düğmesi. Metinler:
 kvkk – "KVKK Aydınlatma Metni"
-  • Bu metin, 6698 sayılı Kişisel Verilerin Korunması Kanunu kapsamında, ŞehirCep uygulamasını kullanan vatandaşların kişisel verilerinin işlenmesine ilişkin bilgilendirme amacıyla hazırlanmıştır.
-  • İşlenen veriler: ad soyad, e-posta adresi, telefon numarası, bildirim sırasında paylaştığınız fotoğraf ve konum bilgileri, eklerseniz yalnızca sizin gördüğünüz profil fotoğrafınız.
-  • İşleme amacı: başvurularınızın ilgili belediye birimine iletilmesi, sürecin takibi ve size bilgilendirme yapılmasıdır. Verileriniz bu amaçlar dışında kullanılmaz ve üçüncü kişilerle paylaşılmaz.
+  • Bu metin, 6698 sayılı Kişisel Verilerin Korunması Kanunu kapsamında, ŞehirCep uygulamasını kullanan vatandaşların
+  kişisel verilerinin işlenmesine ilişkin bilgilendirme amacıyla hazırlanmıştır.
+  • İşlenen veriler: ad soyad, e-posta adresi, telefon numarası, bildirim sırasında paylaştığınız fotoğraf ve konum
+  bilgileri, eklerseniz yalnızca sizin gördüğünüz profil fotoğrafınız.
+  • İşleme amacı: başvurularınızın ilgili belediye birimine iletilmesi, sürecin takibi ve size bilgilendirme
+  yapılmasıdır. Verileriniz bu amaçlar dışında kullanılmaz ve üçüncü kişilerle paylaşılmaz.
   • Kanun’un 11. maddesi kapsamındaki haklarınızı kullanmak için belediyenin iletişim kanallarından başvurabilirsiniz.
 terms – "Kullanım Koşulları"
   • ŞehirCep, belediye hizmetlerine ilişkin bildirim ve taleplerin iletilmesi için sunulan bir uygulamadır.
-  • Bildirimlerde gerçeğe aykırı, yanıltıcı veya başkalarının haklarını ihlal eden içerik paylaşılmamalıdır. Bu tür bildirimler kapatılabilir ve hesap askıya alınabilir.
-  • Bildirimlere eklediğiniz fotoğraflarda kişilerin yüzleri ve araç plakaları gibi kişisel bilgilerin görünmemesine özen gösterin.
+  • Bildirimlerde gerçeğe aykırı, yanıltıcı veya başkalarının haklarını ihlal eden içerik paylaşılmamalıdır. Bu tür
+  bildirimler kapatılabilir ve hesap askıya alınabilir.
+  • Bildirimlere eklediğiniz fotoğraflarda kişilerin yüzleri ve araç plakaları gibi kişisel bilgilerin görünmemesine özen
+  gösterin.
   • Acil durumlarda uygulama yerine 112 Acil Çağrı Merkezi’ni arayın.
-LegalText bir enum'dur: kvkk ve terms; alanları String title ve List<String> paragraphs. Metinler bu promptta verilir.
+LegalText bir enum'dur: kvkk ve terms; alanları title ve paragraphs (List<String>). Metinler bu promptta verilir.
 
-Simgeler: ad person_outline_rounded, e-posta mail_outline_rounded, telefon phone_outlined, şifre lock_outline_rounded, göster/gizle
+Simgeler: ad person_outline_rounded, e-posta mail_outline_rounded, telefon phone_outlined, şifre lock_outline_rounded,
+göster/gizle
 visibility_outlined / visibility_off_outlined.
-
-Dışa açık imzalar (parametre adları ve varsayılanlar aynen):
-lib/screens/auth/citizen_registration_screen.dart
-- CitizenRegistrationScreen()
-lib/widgets/legal_text_sheet.dart
-- void showLegalTextSheet(BuildContext context, LegalText text) → Yasal metni alttan açılan, kaydırılabilir bir
-  pencerede gösterir.
-lib/widgets/turkish_phone_formatter.dart
-- TurkishPhoneFormatter() · TextInputFormatter → Yazılırken numarayı "0 5XX XXX XX XX" biçimine getirir; yalnızca
-  rakam alır.
-        TextEditingValue formatEditUpdate(TextEditingValue oldValue, TextEditingValue newValue)
-- bool isTurkishMobile(String value) → Biçimlendirilmiş ya da düz yazılmış numaranın "05XXXXXXXXX" cep telefonu olup
-  olmadığını denetler.
 ```
 
 ### Yerleşim ve ölçüler

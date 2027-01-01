@@ -32,28 +32,19 @@ lib/screens/admin/admin_widgets.dart
 - NoPermissionView: lock_outline_rounded, "Bu bölüme erişim yetkiniz yok." / "Yetkiler Sistem Yöneticisi tarafından rol
   ekranından verilir."
 
-Dışa açık imzalar (parametre adları ve varsayılanlar aynen):
-lib/screens/admin/admin_panel.dart
-- AdminPanel({required AppUser user, required ValueChanged<BuildContext> onLogout}) → Sistem Yöneticisinin paneli.
-lib/screens/admin/admin_widgets.dart
-- RoleBadge(UserRole role) → Yönetim ekranlarının ortak parçaları.
-- AdminTag(String label, {Color color = AppBrand.primaryDark, bool filled = false}) → Küçük, yuvarlak etiket (birim
-  adı, "Pasif" gibi).
-- AdminCard({required IconData icon, required String title, required String subtitle, VoidCallback? onTap, Widget?
-  trailing, Color iconColor = AppBrand.primaryDark}) → Yönetim ekranlarında beyaz, ince kenarlı, dokunulabilir kart.
-- AdminIcon(IconData icon, {Color color = AppBrand.primaryDark, double size = 44}) → Renkli, yumuşak zeminli kare ikon
-  (rol renkleri için).
-- AdminIntro(String text) → Ekran başındaki kısa açıklama yazısı.
-- AdminSectionTitle(String text) → Bölüm başlığı (ör. yetki grupları, form bölümleri).
-- NoPermissionView() → Yetkisi olmayan kullanıcı bir yönetim ekranına ulaşırsa gösterilir.
-- AdminEmptyNotice({required IconData icon, required String title, required String message}) → Liste boşken gösterilen
-  kart.
-- AdminPrimaryButton({required String label, required VoidCallback onPressed, IconData? icon, bool busy = false}) →
-  Yönetim ekranlarındaki ana düğme (Kaydet, Oluştur).
-        busy: Kayıt sürerken düğme kapanır ve yerinde ilerleme göstergesi döner.
-- AdminAddButton({required IconData icon, required String label, required VoidCallback onPressed}) → Yönetim
-  ekranlarındaki "yeni ekle" düğmesi.
-- Text adminDialogTitle(String text) → Yönetim ekranlarındaki onay ve giriş pencereleri için ortak başlık stili.
+Bileşenlerin ve işlevlerin parametreleri:
+admin_panel.dart:
+- AdminPanel({user, onLogout}): onLogout (context alan işlev).
+admin_widgets.dart:
+- AdminTag(label, {color, filled}): color (varsayılan primaryDark), filled (bool, varsayılan false).
+- AdminCard({icon, title, subtitle, onTap, trailing, iconColor}): onTap (isteğe bağlı), trailing (Widget?), iconColor
+  (Color, varsayılan primaryDark).
+- AdminIcon(icon, {color, size}): color (varsayılan primaryDark), size (double, varsayılan 44).
+- AdminPrimaryButton({label, onPressed, icon, busy}): icon (IconData?), busy (bool, varsayılan false: kayıt sürerken
+  düğme kapanır ve yerinde ilerleme göstergesi döner).
+- adminDialogTitle(text) → Text
+- AdminIntro(text), AdminSectionTitle(text), AdminEmptyNotice({icon, title, message}), AdminAddButton({icon, label,
+  onPressed}).
 ```
 
 ### P-18.2 – Yönetim sekmesi ve kullanıcılar
@@ -93,15 +84,12 @@ Simgeler: person_add_alt_1_rounded (yeni kullanıcı), check_rounded (kaydet), p
 "Aramayı temizle" close_rounded, bağlantı mark_email_read_outlined.
 Alan simgeleri: ad person_outline_rounded, e-posta mail_outline_rounded, rol verified_user_outlined, birim account_tree_outlined.
 
-Dışa açık imzalar (parametre adları ve varsayılanlar aynen):
-lib/screens/admin/admin_management_view.dart
-- AdminManagementView({required AppUser user, String? title}) → Kullanıcılar, roller, birimler ve cenaze duyuruları
-  bölümlerine giriş.
-        title: Verilirse en üstte büyük başlık olarak gösterilir (sekme).
-lib/screens/admin/user_management_screen.dart
-- UserManagementScreen({required AppUser user}) → Kullanıcı listesi: arama, role göre filtre, yeni kullanıcı ekleme.
-- UserFormScreen({required AppUser actor, AppUser? editing}) → Kullanıcı ekleme ve düzenleme formu: ad, e-posta, rol,
-  birim, aktiflik.
+Bileşenlerin ve işlevlerin parametreleri:
+admin_management_view.dart:
+- AdminManagementView({user, title}): title (String?: verilirse en üstte büyük başlık olarak gösterilir).
+user_management_screen.dart:
+- UserFormScreen({actor, editing}): actor (AppUser), editing (AppUser?).
+- UserManagementScreen({user}).
 ```
 
 ### P-18.3 – Roller ve yetkiler
@@ -118,12 +106,9 @@ lib/screens/admin/role_management_screen.dart
   önlemek için değiştirilemez."
 - Not: "Değişiklik kaydedilir; o roldeki kullanıcılar yeni yetkileri bir sonraki girişlerinde kullanır."
 
-Dışa açık imzalar (parametre adları ve varsayılanlar aynen):
-lib/screens/admin/role_management_screen.dart
-- RoleManagementScreen({required AppUser user}) → Rollerin listesi; her rolün işlem bazında yetkileri buradan
-  yönetilir.
-- RolePermissionsScreen({required AppUser user, required UserRole role}) → Tek bir rolün yetki anahtarları, gruplara
-  ayrılmış hâlde.
+Bileşenlerin ve işlevlerin parametreleri:
+role_management_screen.dart:
+- RoleManagementScreen({user}), RolePermissionsScreen({user, role}).
 ```
 
 ### P-18.4 – Birimler ve ekipler
@@ -138,15 +123,14 @@ silinemez."
 - Silme penceresi "Birimi sil": "{birim} birimi silinsin mi? Kullanıcısı veya talebi olan birim silinemez.", "Sil"
   (0xFFB3261E) → "{birim} birimi silindi." Redleri OrganizationStore verir (P-6.3).
 - Boşken "Henüz birim yok" / "Yeni Birim düğmesiyle ilk birimi ekleyin."
-Karta dokununca ManagerRecordsPage(title: birim adı, department: birim adı, onlyOpen: false) açılır.
+Karta dokununca ManagerRecordsPage açılır: başlığı ve birim süzgeci birimin adıdır, kapanan talepler de listelenir.
 "Yeni Birim" ve kaldırma pencereleri kapandıktan sonra işlem yapılır; sonuç ya da hata SnackBar ile yazılır.
 
 Simgeler: birim account_tree_outlined, ekle add_rounded, sil delete_outline_rounded.
 
-Dışa açık imzalar (parametre adları ve varsayılanlar aynen):
-lib/screens/admin/department_management_screen.dart
-- DepartmentManagementScreen({required AppUser user}) → Belediye birimleri ve her birimin yöneticisi, saha ekibi ve
-  açık talepleri.
+Bileşenlerin ve işlevlerin parametreleri:
+department_management_screen.dart:
+- DepartmentManagementScreen({user}).
 ```
 
 ### Yerleşim ve ölçüler

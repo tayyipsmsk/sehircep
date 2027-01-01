@@ -9,50 +9,30 @@
 ### P-14.1 – Depolar
 
 ```text
-// lib/repositories/cemetery_repository.dart
-// dışa aktarır (export): core/app_failure.dart, models/cemetery.dart
-// Mezarlıklar (`cemeteries`) ve mezar kayıtları (`graves`); herkese açıktır. Yeni mezar kaydını, vefatı
-// bildiren yakını [DeathNoticeRepository] ile ekler.
-abstract class CemeteryRepository {
-  static CemeteryRepository instance = FirestoreCemeteryRepository();
-  // Aramanın başlaması için gereken en az harf sayısı.
-  static const minQueryLength = 2;
-  // Bir aramada getirilen en fazla kayıt.
-  static const resultLimit = 50;
-  // Mezarlıklar, ada göre.
-  Future<List<Cemetery>> fetchCemeteries();
-  // Adında [query] sözcükleriyle başlayan sözcükler geçen kayıtlar, ada göre. Türkçe harf ve büyük/küçük harf
-  // farkı aranmaz.
-  Future<List<Grave>> searchGraves(String query, {String? cemeteryId});
-}
-// Aramadaki sözcükler: sadeleştirilmiş ve en az iki harfli.
-List<String> graveSearchWords(String query);
-// Aranan her sözcük, addaki bir sözcüğün başında geçiyor mu?
-bool graveNameMatches(String name, List<String> words);
+lib/repositories/cemetery_repository.dart içinde soyut CemeteryRepository'yi ve FirestoreCemeteryRepository'yi yaz (instance
+alanı, P-1.2). Mezarlıklar (cemeteries) ve mezar kayıtları (graves) herkese açıktır; yeni kaydı, vefatı bildiren yakını
+DeathNoticeRepository ile ekler. Dosya core/app_failure.dart ve cemetery.dart'ı da dışa aktarsın.
+- Static sabitler: minQueryLength 2 (aramanın başlaması için en az harf), resultLimit 50 (bir aramada en çok kayıt).
+- fetchCemeteries() → Future<List<Cemetery>>: ada göre.
+- searchGraves(query, {String? cemeteryId}) → Future<List<Grave>>: adında, aranan sözcüklerle başlayan sözcükler geçen kayıtlar,
+  ada göre; Türkçe harf ve büyük/küçük harf farkı aranmaz.
+- Sınıfın dışında: graveSearchWords(query) → List<String>, aramadaki sadeleştirilmiş ve en az iki harfli sözcükler;
+  graveNameMatches(name, List<String> words) → bool, aranan her sözcük addaki bir sözcüğün başında geçiyor mu.
 
-// lib/repositories/death_notice_repository.dart
-// dışa aktarır (export): core/app_failure.dart, models/death_notice.dart
-// Vefat bildirimleri (`death_notices`) ve onlardan kaydedilen mezar yerleri (`graves`). Bildirim, gönderildiği
-// anda herkese açık cenaze duyurusudur; programını ve mezar yerini yalnızca bildiren vatandaş ekler. Yanlış ya
-// da uygunsuz duyuruyu Sistem Yöneticisi de kaldırabilir.
-abstract class DeathNoticeRepository {
-  static DeathNoticeRepository instance = FirestoreDeathNoticeRepository();
-  // [since] sonrasındaki duyurular: töreni, programı belli değilse bildirildiği gün sayılır.
-  Stream<List<DeathNotice>> watchRecent({required DateTime since});
-  // Vatandaşın kendi bildirimleri, yeniden eskiye.
-  Stream<List<DeathNotice>> watchOwned(String ownerId);
-  // Tek bildirim; kaldırılmışsa `null`.
-  Stream<DeathNotice?> watchOne(String id);
-  // Bildirimi duyuru olarak yayımlar ve kimliğini döner.
-  Future<String> create(DeathNoticeDraft draft, {required String ownerId});
-  // Cenaze programını ekler ya da değiştirir; duyuru da yenilenir. Mezar yeri kaydedildikten sonra yapılamaz.
-  Future<void> savePlan(String id, FuneralPlan plan, { required String condolence});
-  // Mezarın haritadaki yerini kaydeder ya da düzeltir; kayıt "Mezar Yeri Bul" ekranında adla aranabilir.
-  Future<void> saveGrave(String id, LatLng location);
-  // Duyuruyu ve varsa mezar kaydını kaldırır.
-  Future<void> remove(String id);
-}
-
+lib/repositories/death_notice_repository.dart içinde soyut DeathNoticeRepository'yi ve FirestoreDeathNoticeRepository'yi yaz
+(instance alanı, P-1.2). Bildirim, gönderildiği anda herkese açık cenaze duyurusudur; programını ve mezar yerini yalnızca
+bildiren vatandaş ekler, yanlış duyuruyu Sistem Yöneticisi de kaldırabilir. Dosya core/app_failure.dart ve death_notice.dart'ı da
+dışa aktarsın.
+- watchRecent({DateTime since}) → Stream<List<DeathNotice>>: since sonrasındaki duyurular; töreni, programı belli değilse
+  bildirildiği gün sayılır.
+- watchOwned(ownerId) → Stream<List<DeathNotice>>: vatandaşın kendi bildirimleri, yeniden eskiye.
+- watchOne(id) → Stream<DeathNotice?>: kaldırılmışsa null.
+- create(DeathNoticeDraft draft, {ownerId}) → Future<String>: duyuruyu yayımlar, kimliğini döner.
+- savePlan(id, FuneralPlan plan, {condolence}) → Future: programı ekler ya da değiştirir; mezar yeri kaydedildikten sonra
+  yapılamaz.
+- saveGrave(id, LatLng location) → Future: mezarın yerini kaydeder ya da düzeltir; kayıt Mezar Yeri Bul ekranında aranabilir.
+- remove(id) → Future: duyuruyu ve varsa mezar kaydını kaldırır.
+Ayrıntılar:
 - searchGraves: en uzun arama sözcüğü (en çok 15 harf) searchKeys içinde arrayContains ile, istenirse cemeteryId ile
   aranır; diğer sözcükler telefonda graveNameMatches ile süzülür; ada göre sıralanır.
 - watchRecent: listedAt ≥ since, azalan, limit 100; createdAt azalan sırada döner.
@@ -92,32 +72,29 @@ FuneralPanelTitle(title, action): panel başlığı ve sağda edit_outlined dü�
 Simgeler: gün ve saat schedule_rounded, cenaze namazı mosque_outlined, defin yeri landscape_outlined, taziye home_outlined,
 yol tarifi directions_outlined.
 
-Dışa açık imzalar (parametre adları ve varsayılanlar aynen):
-lib/screens/funeral/funeral_services.dart
-- FuneralServicesScreen() → Cenaze hizmetlerinin giriş ekranı: vefat bildirimi, cenaze duyuruları ve mezar yeri.
-lib/screens/funeral/funeral_widgets.dart
-- const funeralTeal = AppBrand.primaryDark → Cenaze ekranlarında ortak kullanılan parçalar.
-- Future<void> callFuneralHotline(BuildContext context)
-- FuneralOutlinedButton({required IconData icon, required String label, required VoidCallback? onPressed, Color color
-  = funeralTeal}) → Cenaze kartlarındaki ince çerçeveli düğme (yol tarifi, paylaşma, harita).
-- FuneralHotlineCard() → Yalnızca telefonla verilen hizmetler ve hattı arama düğmesi.
-- FuneralPlanPanel({required FuneralPlan plan, VoidCallback? onEdit, bool showMap = true}) → Cenaze programı: gün ve
-  saat, namaz, defin yeri ve mezarlığın haritadaki konumu.
-        onEdit: Verilirse başlığın yanında "Düzenle" düğmesi görünür.
-- GravePlacePanel({required LatLng location, required Cemetery cemetery, required VoidCallback? onEdit}) → Mezarın
-  haritada işaretlenen yeri ve yol tarifi.
-        onEdit: Yanlış işaretlenen yeri düzeltme.
-- FuneralPanelTitle(String text, {String action = '', VoidCallback? onAction}) → Panel başlığı; onAction verilirse
-  sağında küçük bir düğme bulunur.
+Bileşenlerin ve işlevlerin parametreleri:
+funeral_widgets.dart:
+- funeralTeal sabiti primaryDark.
+- FuneralOutlinedButton({icon, label, onPressed, color}): onPressed (isteğe bağlı), color (varsayılan funeralTeal).
+- FuneralPlanPanel({plan, onEdit, showMap}): onEdit (isteğe bağlı: verilirse başlığın yanında "Düzenle" düğmesi
+  görünür), showMap (bool, varsayılan true).
+- GravePlacePanel({location, cemetery, onEdit}): location (LatLng), cemetery (Cemetery), onEdit (isteğe bağlı: yanlış
+  işaretlenen yeri düzeltme).
+- FuneralPanelTitle(text, {action, onAction}): action (varsayılan boş), onAction (isteğe bağlı).
 ```
 
 ### P-14.3 – Vefat Bildir ve program
 
 ```text
 lib/screens/funeral/funeral_plan_fields.dart:
-- FuneralPlanController({FuneralPlan? initial, DateTime? reportedAt}): gün, saat, vakit, cami (final TextEditingController
-  mosque; kırpılınca 2 harften kısaysa hata), mezarlık; loadCemeteries() (FuneralPlanFields açılınca çağırır);
-  validate() hataları gösterir ve eksiksizse FuneralPlan döndürür. Duyuru yeni yazılırken geçmiş saat kabul edilmez;
+- FuneralPlanController({FuneralPlan? initial, DateTime? reportedAt}): ChangeNotifier'dan türer, alanların bilgisini tutar.
+  initial daha önce kaydedilen program, reportedAt sonradan eklenen programda duyurunun bildirildiği tarihtir.
+  · Değiştirilebilen alanlar: day (DateTime?), time (TimeOfDay?), prayer (String?), cemeteryId (String?); cami adı, mosque
+    adlı metin denetleyicisindedir (TextEditingController) ve kırpılınca 2 harften kısaysa hatadır.
+  · cemeteries (List<Cemetery>?) ve loadError (String?): loadCemeteries() sonucu; FuneralPlanFields açılınca çağırır.
+  · showErrors (bool), timeError ve mosqueError (String?): gösterilecek uyarılar. value (FuneralPlan?): eksiksizse program.
+  · validate() → FuneralPlan?: hataları gösterir ve eksiksizse programı döndürür.
+  Duyuru yeni yazılırken geçmiş saat kabul edilmez;
   sonradan eklerken bildirim gününden başlayarak geçmiş gün seçilebilir; en çok 30 gün ilerisi.
 - FuneralPlanFields: "Cenaze namazı" başlığı, "Gün seçin" / "Saat seçin" kutuları (saat 13.00'ten başlar), vakit
   etiketleri (funeralPrayers sırasıyla Sabah, Öğle, Cuma, İkindi, Akşam, Yatsı), "Cami *" (en çok 120), "Defin yeri" –
@@ -153,47 +130,22 @@ bilgileri public_rounded ve update_rounded, başarı check_rounded.
 Diğer simgeler: gün event_outlined, seçili mezarlık check_circle, konum location_on_outlined.
 Adım başlıkları 21/w800, adım yazıları 11.5, alt düğme 54 yükseklik. Program ekranının üstünde vefat edenin adı 21/w800.
 
-Dışa açık imzalar (parametre adları ve varsayılanlar aynen):
-lib/screens/funeral/death_notice_form.dart
-- DeathNoticeFormScreen() → Vefat bildirimi: kişinin adı ve cenaze programı girilir, duyuru önizlenip yayımlanır.
-lib/screens/funeral/funeral_plan_fields.dart
-- FuneralPlanController({FuneralPlan? initial, DateTime? reportedAt}) · ChangeNotifier → Cenaze programı alanlarının
-  bilgileri.
-        initial: Daha önce kaydedilen program.
-        reportedAt: Programı sonradan eklenen duyurunun bildirildiği tarih.
-        DateTime? get day
-        TimeOfDay? get time
-        String? get prayer
-        String? get cemeteryId
-        List<Cemetery>? get cemeteries
-        String? get loadError
-        bool get showErrors
-        set day(DateTime? value)
-        set time(TimeOfDay? value)
-        set prayer(String? value)
-        set cemeteryId(String? value)
-        Future<void> loadCemeteries() async
-        String? get timeError
-        String? get mosqueError
-        FuneralPlan? validate()
-        FuneralPlan? get value
-- FuneralPlanFields({required FuneralPlanController controller}) → Programın alanları: gün, saat, namaz vakti, cami ve
-  mezarlık.
-- InputDecoration funeralInputDecoration(String label, {String? hint})
-- CondolenceField({required TextEditingController controller}) → Taziye adresi; isteğe bağlıdır ve duyuruda görünür.
-- FuneralFieldLabel(String text) → Alan grubunun başlığı.
-- FuneralFieldError(String? message) → Alanın altındaki uyarı; message `null` ise yer kaplamaz.
-- FuneralPickerTile({required IconData icon, required String text, required bool filled, required VoidCallback onTap})
-  → Gün ve saat seçimini açan kutu.
-lib/screens/funeral/death_notice_plan.dart
-- DeathNoticePlanScreen({required DeathNotice notice}) → Yayımlanan duyuruya cenaze programını ekleme ya da programı
-  değiştirme.
+Bileşenlerin ve işlevlerin parametreleri:
+funeral_plan_fields.dart:
+- FuneralPlanFields({controller}): controller (FuneralPlanController).
+- funeralInputDecoration(label, {hint}) → InputDecoration: hint (String?).
+- CondolenceField({controller}): controller (TextEditingController).
+- FuneralFieldError(message): message (String?).
+- FuneralPickerTile({icon, text, filled, onTap}): filled (bool).
+- FuneralFieldLabel(text).
+death_notice_plan.dart:
+- DeathNoticePlanScreen({notice}).
 ```
 
 ### P-14.4 – Cenaze Duyuruları ve duyuru ayrıntısı
 
 ```text
-lib/screens/funeral/notice_card.dart – NoticeCard(notice, now, preview, manage, onRemove, onUpdate):
+lib/screens/funeral/notice_card.dart – NoticeCard(notice, {now, preview, manage, onRemove, onUpdate}):
 - Program yoksa turuncu "Program bekleniyor" etiketi, ad 18/w800, "{uzun tarih} günü bildirildi" ve "Cenaze programı
   henüz belli değil. Belli olunca bu duyuruda yazacak."; varsa tarih-saat ve sağda gün etiketi (nearDay), "Cenaze
   namazı", "Defin yeri", "Taziye", mezar yeri işaretliyse "Haritada işaretlendi".
@@ -205,7 +157,8 @@ lib/screens/funeral/notice_card.dart – NoticeCard(notice, now, preview, manage
 - confirmNoticeRemoval: "Duyuru kaldırılsın mı?", "{ad} için yayımlanan duyuru herkesten kalkar. Bu işlem geri
   alınamaz." (mezar kaydı varsa "… duyuru ve mezar yeri kaydı silinir. …"), "Vazgeç" / "Kaldır".
 
-lib/screens/funeral/death_notices_screen.dart – DeathNoticesScreen({bool manage = false}), başlık "Cenaze Duyuruları".
+lib/screens/funeral/death_notices_screen.dart – DeathNoticesScreen({bool manage}), başlık "Cenaze Duyuruları"
+(noticesTitle sabiti). manage varsayılan false; Sistem Yöneticisinin görünümüdür.
 - Arama "İsim, cami veya mezarlık ara"; süzgeç Tümü, Bugün, Yarın, Son 7 gün (manage'da "Geçmiş", son bir yıl).
 - Sıra: yaklaşan törenler (yakından uzağa), programı bekleyenler, geçmişler (yeniden eskiye).
 - Boş: "Yayında cenaze duyurusu yok" / "Son bir haftaya ve önümüzdeki günlere ait duyuru bulunmuyor."; süzgeçte
@@ -225,7 +178,7 @@ Bildiren kişiye (başlık "Vefat Bildirimi"):
   işaretleme {gün} günü burada açılır."; yanında "Paylaş". En altta "Duyuruyu Kaldır".
 - Mezar yeri LocationPickerScreen ile seçilir: başlık "Mezar Yerini İşaretleyin", ipucu "Mezarın başındaysanız konum
   düğmesine dokunun; değilseniz haritayı kaydırıp iğneyi mezarın üzerine getirin.", düğme "Mezar Yerini Kaydet",
-  yakınlık 18, adres aranmaz, check: cemetery.graveProblem. Sonuç "Mezar yeri kaydedildi."
+  yakınlık 18, adres aranmaz; seçilen yeri Cemetery.graveProblem denetler. Sonuç "Mezar yeri kaydedildi."
 Başkasına ve misafire (başlık "Cenaze Duyurusu") ekran salt okunurdur: durum etiketi, ad, "Bu duyuruyu vefat edenin
 yakınları yayımladı.", mezar yeri, program ve taziye panelleri, altta yalnızca "Duyuruyu Paylaş". "Programı Ekle",
 "Düzenle", "Mezar Yerini Kaydet", "Düzelt", "Süreç Takibi" ve "Duyuruyu Kaldır" görünmez. Program yoksa "Henüz belli
@@ -238,53 +191,43 @@ işaretleyin." / "Mezar yeri haritada işaretli."
 Cenaze Duyuruları sırası: bugünkü ve sonraki törenler (yakından uzağa), programı beklenenler, geçmişteki törenler (yeniden
 eskiye). "Son 7 gün" süzgeci yalnızca töreni bugünden önce olanları gösterir; yönetim görünümünde (manage) son 365 gün
 okunur ve süzgeç "Geçmiş" adını alır. Arama ad, cami, mezarlık ve taziye metninde yapılır. "Güncelle" yalnızca kendi
-duyurusunda (ownerId oturumdaki kişi) görünür ve DeathNoticeDetailScreen'i açar. Başkası bu ekrana ana sayfadaki cenaze durumunun "Duyuruyu Aç" düğmesiyle (P-7.3)
+duyurusunda (ownerId oturumdaki kişi) görünür ve DeathNoticeDetailScreen'i açar. Başkası bu ekrana ana sayfadaki cenaze
+durumunun "Duyuruyu Aç" düğmesiyle (P-7.3)
 gelir ve salt okunur hâlini görür.
-Program ekleme ve düzenleme, mezar işaretleme ve düzeltme, duyuruyu kaldırma: hepsi önce requireSignIn(SignInReason.funeral,
-createRequests) denetiminden geçer; kaldırmada ardından onay penceresi açılır. Yönetim
+Program ekleme ve düzenleme, mezar işaretleme ve düzeltme, duyuruyu kaldırma: hepsi önce requireSignIn denetiminden
+(SignInReason.funeral,
+createRequests yetkisi) geçer; kaldırmada ardından onay penceresi açılır. Yönetim
 görünümünde (manage) requireSignIn çağrılmaz, yalnızca onay penceresi açılır. Vefat Bildir formunda ayrıca yetki denetimi yoktur;
 form zaten bu denetimle açılır.
 Paylaşılan metin: "Cenaze duyurusu: {ad}" / "Cenaze namazı: {dateAndTime}, {prayerText}" / "Defin yeri: {mezarlık}" (programsızda
 "Cenaze programı henüz belli değil.") / varsa "Taziye: {adres}"; panoya kopyalanırsa "Duyuru metni panoya kopyalandı."
-Mezar işaretleme LocationPickerScreen'i zoom 18, showAddress false ve check: cemetery.graveProblem ile açar.
-shareText çağrısında subject 'Cenaze duyurusu' verilir.
+Mezar işaretleme LocationPickerScreen'i yakınlık 18, adres aramadan (showAddress kapalı) ve Cemetery.graveProblem denetimiyle
+açar. Paylaşımda konu (subject) "Cenaze duyurusu" verilir.
 
 Yüklenirken "Duyurular yükleniyor…" / "Bildiriminiz yükleniyor…". Liste boşken "Son bir yıla ve önümüzdeki günlere ait duyuru
 bulunmuyor." Ayrıntı bulunamazsa "Bildirim bulunamadı" / "Bu duyuru kaldırılmış olabilir." Paylaşma "Duyuruyu Paylaş".
 Kaldırma penceresi: "{ad} için yayımlanan duyuru ve mezar yeri kaydı silinir. Bu işlem geri alınamaz."; sonuç "Cenaze
 duyurusu kaldırıldı."
 Simgeler: programı ekle event_available_outlined, mezar yeri add_location_alt_outlined (günü gelmediyse
-lock_clock_outlined ve "Mezar yerini işaretleme {uzun tarih} günü burada açılır."), paylaş share_outlined, güncelle edit_outlined, kaldır delete_outline_rounded, kendi duyurusu
+lock_clock_outlined ve "Mezar yerini işaretleme {uzun tarih} günü burada açılır."), paylaş share_outlined, güncelle
+edit_outlined, kaldır delete_outline_rounded, kendi duyurusu
 edit_calendar_outlined, bulunamadı search_off_rounded.
 Süreç noktaları (12 yarıçap) check ve circle; mezar yeri satırı location_on_outlined "Haritada işaretlendi"; "Program
 bekleniyor" etiketi 0xFFB07A00.
 Etiketler 11.5/w700, rengin %12'si zemin, 20 yarıçap. Süreç çizgisinin sol sütunu 26 genişliktedir.
 
-Dışa açık imzalar (parametre adları ve varsayılanlar aynen):
-lib/screens/funeral/death_notices_screen.dart
-- DeathNoticesScreen({bool manage = false}) → Yakınlarının yayımladığı cenaze duyuruları: bugünkü ve yaklaşan
-  törenler, programı beklenenler ve son bir hafta.
-        manage: Sistem Yöneticisinin görünümü: son bir yılın duyuruları listelenir ve yanlış ya da uygunsuz olan
-      kaldırılır.
-lib/screens/funeral/death_notice_detail.dart
-- DeathNoticeDetailScreen({required String noticeId, DeathNotice? initial}) → Cenaze duyurusunun ayrıntısı.
-        initial: Açan ekranda bulunan kayıt; güncel hali gelene kadar gösterilir.
-lib/screens/funeral/notice_card.dart
-- const noticesTitle = 'Cenaze Duyuruları' → Cenaze duyurularının listelendiği ekranın adı.
-- Future<void> shareNotice(BuildContext context, DeathNoticeDraft notice) → Duyuruyu metin olarak paylaşır; paylaşım
-  açılamazsa panoya kopyalar.
-- Future<bool> confirmNoticeRemoval(BuildContext context, DeathNotice notice) → Bildirenin ve Sistem Yöneticisinin
-  duyuruyu kaldırmadan önceki onayı.
-- const noticeRemoveColor = Color(0xFFB3261E)
-- NoticeCard(DeathNoticeDraft notice, {required DateTime now, bool preview = false, bool manage = false, VoidCallback?
-  onRemove, VoidCallback? onUpdate}) → Cenaze duyurusu kartı.
-        preview: Önizlemede yol tarifi ve paylaşma düğmeleri gösterilmez.
-        manage: Sistem Yöneticisinin listesinde yol tarifi ve paylaşma yerine "Duyuruyu Kaldır" düğmesi bulunur;
-      onRemove boşken düğme kapalıdır.
-        onUpdate: Verilirse duyuru bu kişinindir; programı ve mezar yerini eklemek için "Güncelle" düğmesi bulunur.
-lib/screens/funeral/own_notices.dart
-- OwnNotices({required String ownerId, required Widget placeholder}) → Vatandaşın kendi cenaze duyuruları.
-        placeholder: Henüz duyurusu olmayan vatandaşa gösterilen bölüm.
+Bileşenlerin ve işlevlerin parametreleri:
+notice_card.dart:
+- shareNotice(context, notice): notice (DeathNoticeDraft).
+- confirmNoticeRemoval(context, notice) → Future<bool>
+- noticeRemoveColor sabiti 0xFFB3261E.
+- NoticeCard(notice, {now, preview, manage, onRemove, onUpdate}): notice (DeathNoticeDraft), preview (bool, varsayılan
+  false: önizlemede yol tarifi ve paylaşma düğmeleri gösterilmez), manage (bool, varsayılan false: Sistem
+  Yöneticisinin listesinde yol tarifi ve paylaşma yerine "Duyuruyu Kaldır" düğmesi bulunur; onRemove boşken düğme
+  kapalıdır), onRemove (isteğe bağlı), onUpdate (isteğe bağlı: verilirse duyuru bu kişinindir; programı ve mezar
+  yerini eklemek için "Güncelle" düğmesi bulunur).
+own_notices.dart:
+- OwnNotices({ownerId, placeholder}): placeholder (Widget: henüz duyurusu olmayan vatandaşa gösterilen bölüm).
 ```
 
 ### P-14.5 – Mezar Yeri Bul
@@ -307,10 +250,6 @@ Simgeler: arama search_rounded, "Hattı Ara" call_outlined, yol tarifi direction
 tarifi"), sonuç yok search_off_rounded.
 Sonuç kartında location_on_outlined; "Haritada Göster" map_outlined, açıkken "Haritayı Gizle" map.
 Açılan harita önizlemesi 160 yüksekliktedir.
-
-Dışa açık imzalar (parametre adları ve varsayılanlar aynen):
-lib/screens/funeral/grave_search_screen.dart
-- GraveSearchScreen() → İsimle mezar yeri arama.
 ```
 
 ### Yerleşim ve ölçüler
